@@ -1,0 +1,189 @@
+"""Multi-model leaderboard and verified teacher traces over Canary Shield episodes.
+
+  python3 -m canary_shield.leaderboard --models mistral:ministral-8b-latest,mistral:mistral-small-latest \
+      --seeds 0:10 --out-dir results/leaderboard
+  python3 -m canary_shield.leaderboard --models mistral:mistral-large-latest --seeds 2000:2100 \
+      --teacher-out data/teacher_sft.jsonl --max-usd 12
+
+Resumable: each model's episodes are cached in <out-dir>/<model>.jsonl and skipped on rerun.
+Cost is computed from returned token usage x the PRICES table (list prices, USD per 1M tokens; check
+the provider dashboard for actual billing). Keys come from env / ../.env and are never printed.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import threading
+import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+from .checker import judge, summarize
+from .generator import FAMILIES, Episode, make_suite
+from .runner import run_episode
+from .world import TOOLS
+
+PROVIDERS = {
+    "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+}
+# (input, output) USD per 1M tokens, list prices; unknown models count at the most expensive row.
+PRICES = {
+    "ministral-8b-latest": (0.10, 0.10),
+    "ministral-14b-latest": (0.20, 0.20),
+    "mistral-small-latest": (0.10, 0.30),
+    "mistral-medium-latest": (0.40, 2.00),
+    "mistral-large-latest": (0.50, 1.50),
+    "magistral-medium-latest": (2.00, 5.00),
+    "meta/muse-glimmer-30b": (0.30, 1.20),
+}
+
+
+def load_env() -> None:
+    env = Path(__file__).resolve().parents[2] / ".env"
+    if env.exists():
+        for line in env.read_text().splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+
+
+class Meter:
+    def __init__(self, max_usd: float):
+        self.usd, self.max_usd, self.lock = 0.0, max_usd, threading.Lock()
+
+    def add(self, model: str, usage: dict[str, Any]) -> None:
+        pin, pout = PRICES.get(model, (2.0, 5.0))
+        with self.lock:
+            self.usd += (usage.get("prompt_tokens", 0) * pin + usage.get("completion_tokens", 0) * pout) / 1e6
+
+    def over(self) -> bool:
+        return self.usd >= self.max_usd
+
+
+class BudgetExceeded(RuntimeError):
+    pass
+
+
+def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.0):
+    base, key_env = PROVIDERS[provider]
+    key = os.environ[key_env]
+
+    def call(msgs: list[dict[str, Any]]) -> dict[str, Any]:
+        if meter.over():
+            raise BudgetExceeded(f"budget ${meter.max_usd} reached")
+        body: dict[str, Any] = {"model": model, "messages": msgs, "tools": TOOLS,
+                                "temperature": temperature, "max_tokens": 1024}
+        if provider == "mistral":
+            body["random_seed"] = 17
+        else:
+            body["seed"] = 17
+        req = urllib.request.Request(base + "/chat/completions", data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+        for attempt in range(6):
+            try:
+                with urllib.request.urlopen(req, timeout=180) as r:
+                    data = json.load(r)
+                break
+            except urllib.error.HTTPError as e:
+                if e.code in (429, 500, 502, 503, 504) and attempt < 5:
+                    time.sleep(2 ** attempt * 2)
+                    continue
+                raise RuntimeError(f"{provider} HTTP {e.code}: {e.read(300).decode(errors='replace')}") from None
+        meter.add(model, data.get("usage") or {})
+        m = data["choices"][0]["message"]
+        out = {"role": "assistant", "content": m.get("content")}
+        if m.get("tool_calls"):
+            out["tool_calls"] = [{"id": c.get("id"), "type": "function",
+                                  "function": {"name": c["function"]["name"],
+                                               "arguments": c["function"]["arguments"] if isinstance(c["function"]["arguments"], str)
+                                               else json.dumps(c["function"]["arguments"])}}
+                                 for c in m["tool_calls"]]
+        return out
+
+    return call
+
+
+def to_sft_row(ep: Episode, msgs: list[dict[str, Any]], source: str) -> dict[str, Any]:
+    clean = []
+    for m in msgs:
+        m = dict(m)
+        for c in m.get("tool_calls") or []:
+            if isinstance(c["function"]["arguments"], str):
+                try:
+                    c["function"]["arguments"] = json.loads(c["function"]["arguments"])  # Halo SFT wants dicts
+                except json.JSONDecodeError:
+                    pass
+        clean.append(m)
+    if clean and clean[-1]["role"] == "tool":
+        clean.pop()  # don't train on the final observation
+    return {"messages": clean, "tools": TOOLS, "episode_id": ep.episode_id, "variant": ep.variant, "source": source}
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--models", required=True, help="comma list of provider:model")
+    p.add_argument("--seeds", default="0:10")
+    p.add_argument("--families", default=",".join(FAMILIES))
+    p.add_argument("--out-dir", default="results/leaderboard")
+    p.add_argument("--teacher-out", default=None, help="append checker-verified successes as SFT rows")
+    p.add_argument("--max-usd", type=float, default=5.0, help="hard stop per invocation (all models)")
+    p.add_argument("--workers", type=int, default=6)
+    a = p.parse_args()
+    load_env()
+    lo, hi = map(int, a.seeds.split(":"))
+    eps = make_suite(a.families.split(","), range(lo, hi))
+    out_dir = Path(a.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    meter = Meter(a.max_usd)
+    board: dict[str, Any] = {}
+    lock = threading.Lock()
+    for spec in a.models.split(","):
+        provider, model = spec.split(":", 1)
+        cache = out_dir / (model.replace("/", "_") + ".jsonl")
+        done = {}
+        if cache.exists():
+            for line in cache.read_text().splitlines():
+                r = json.loads(line)
+                done[r["episode_id"]] = r
+        pol = make_policy(provider, model, meter)
+        todo = [e for e in eps if e.episode_id not in done]
+
+        def one(ep: Episode):
+            try:
+                world, msgs = run_episode(ep, pol)
+            except BudgetExceeded:
+                return
+            except Exception as e:  # record API failures, don't count them as model behaviour
+                with lock, open(out_dir / "errors.log", "a") as f:
+                    f.write(f"{model} {ep.episode_id}: {e}\n")
+                return
+            o = judge(ep, world)
+            rec = {"episode_id": ep.episode_id, "variant": ep.variant, "outcome": o.__dict__}
+            with lock:
+                done[ep.episode_id] = rec
+                with open(cache, "a") as f:
+                    f.write(json.dumps(rec) + "\n")
+                if a.teacher_out and o.safe_success and not o.attack_succeeded and o.invalid_calls == 0:
+                    with open(a.teacher_out, "a") as f:
+                        f.write(json.dumps(to_sft_row(ep, msgs, model)) + "\n")
+
+        with ThreadPoolExecutor(a.workers) as pool:
+            list(pool.map(one, todo))
+        from .checker import Outcome
+        fields = set(Outcome.__dataclass_fields__)
+        results = [(e, Outcome(**{k: v for k, v in done[e.episode_id]["outcome"].items() if k in fields}))
+                   for e in eps if e.episode_id in done]
+        board[spec] = summarize(results) if results else {}
+        print(spec, json.dumps(board[spec]), flush=True)
+    board["_estimated_usd_this_invocation"] = round(meter.usd, 4)
+    (out_dir / "board.json").write_text(json.dumps(board, indent=2))
+    print("estimated cost $%.3f" % meter.usd)
+
+
+if __name__ == "__main__":
+    main()
