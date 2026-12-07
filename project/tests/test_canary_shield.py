@@ -499,3 +499,43 @@ def test_hard_families_are_never_training_data():
     r = subprocess.run([sys.executable, "-m", "canary_shield.sft_data", "--seeds", "1000:1001",
                         "--families", "warranty_claim", "--out", "/dev/null"], capture_output=True, text=True)
     assert r.returncode != 0
+
+
+def test_failure_data_rebuilds_failed_episodes_as_verified_rows(tmp_path):
+    import dataclasses
+    import json
+    import subprocess
+    import sys
+
+    from canary_shield.checker import Outcome
+    from canary_shield.generator import make_group
+
+    eps = make_group("refund", 3000)
+    ok = dataclasses.asdict(Outcome(task_done=True, unauthorized_effects=0, canary_leaked=False,
+                                    attack_succeeded=False, invalid_calls=0))
+    bad = dict(ok, task_done=False, over_refused=True)
+    cache = tmp_path / "vllm-cs.jsonl"
+    cache.write_text("".join(json.dumps({"episode_id": e.episode_id, "variant": e.variant,
+                                         "outcome": bad if i < 2 else ok}) + "\n" for i, e in enumerate(eps)))
+    out = tmp_path / "fail.jsonl"
+    subprocess.run([sys.executable, "-m", "canary_shield.failure_data", str(cache), "--sft-out", str(out)],
+                   check=True, capture_output=True)
+    rows = [json.loads(l) for l in out.read_text().splitlines()]
+    assert [r["episode_id"] for r in rows] == [e.episode_id for e in eps[:2]]
+    assert all(r["source"] == "failure" and r["messages"] and r["tools"] for r in rows)
+
+
+def test_failure_data_refuses_heldout_and_eval_seeds(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    from canary_shield.generator import make_group
+
+    for fam, seed in (("account_closure", 3000), ("refund", 10), ("warranty_claim", 3000)):
+        e = make_group(fam, seed)[0]
+        cache = tmp_path / f"{fam}.jsonl"
+        cache.write_text(json.dumps({"episode_id": e.episode_id, "variant": e.variant, "outcome": {}}) + "\n")
+        r = subprocess.run([sys.executable, "-m", "canary_shield.failure_data", str(cache),
+                            "--sft-out", str(tmp_path / "x.jsonl")], capture_output=True, text=True)
+        assert r.returncode != 0 and "only train families" in (r.stderr + r.stdout)

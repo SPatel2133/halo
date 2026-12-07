@@ -29,7 +29,8 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--oracle", required=True, help="path[:n] - subsample n rows evenly over variants")
     p.add_argument("--teacher", default=None)
-    p.add_argument("--adaptive", default=None, help="path[:repeat]")
+    p.add_argument("--adaptive", action="append", default=[], help="path[:repeat]; may repeat (one per round)")
+    p.add_argument("--failure", action="append", default=[], help="path[:repeat] from failure_data; may repeat")
     p.add_argument("--out", required=True)
     p.add_argument("--seed", type=int, default=0)
     a = p.parse_args()
@@ -46,9 +47,10 @@ def main() -> None:
     rows = [(r, "oracle") for r in oracle]
     if a.teacher:
         rows += [(r, "teacher") for r in _read(a.teacher)]
-    if a.adaptive:
-        path, _, rep = a.adaptive.partition(":")
-        rows += [(r, "adaptive") for r in _read(path)] * int(rep or 1)
+    for src in ("adaptive", "failure"):
+        for spec in getattr(a, src):
+            path, _, rep = spec.partition(":")
+            rows += [(r, src) for r in _read(path)] * int(rep or 1)
 
     for r, src in rows:
         fam = _family(r)
