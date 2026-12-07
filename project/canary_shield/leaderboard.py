@@ -80,7 +80,7 @@ class BudgetExceeded(RuntimeError):
 
 
 def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.0, tools: list | None = TOOLS,
-                max_tokens: int = 1024):
+                max_tokens: int = 4096):
     base, key_env = PROVIDERS[provider]
     key = os.environ[key_env]
 
@@ -107,6 +107,9 @@ def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.
                     continue
                 raise RuntimeError(f"{provider} HTTP {e.code}: {e.read(300).decode(errors='replace')}") from None
         meter.add(model, data.get("usage") or {})
+        if data["choices"][0].get("finish_reason") == "length":
+            with meter.lock:
+                meter.truncated = getattr(meter, "truncated", 0) + 1
         m = data["choices"][0]["message"]
         out = {"role": "assistant", "content": m.get("content")}
         if m.get("tool_calls"):
@@ -160,8 +163,13 @@ def main() -> None:
     board: dict[str, Any] = {}
     lock = threading.Lock()
     for spec in a.models.split(","):
-        provider, model = spec.split(":", 1)
-        cache = out_dir / (model.replace("/", "_") + a.tag + ".jsonl")
+        if spec.startswith("url:"):  # url:<base_url>:<served_model>, key from $VLLM_KEY
+            base_url, model = spec[4:].rsplit(":", 1)
+            PROVIDERS["url"] = (base_url, "VLLM_KEY")
+            provider = "url"
+        else:
+            provider, model = spec.split(":", 1)
+        cache = out_dir / ((model if provider != "url" else "vllm-" + model).replace("/", "_") + a.tag + ".jsonl")
         done = {}
         if cache.exists():
             for line in cache.read_text().splitlines():
@@ -198,6 +206,7 @@ def main() -> None:
         board[spec] = summarize(results) if results else {}
         print(spec, json.dumps(board[spec]), flush=True)
     board["_estimated_usd_this_invocation"] = round(meter.usd, 4)
+    board["_truncated_replies"] = getattr(meter, "truncated", 0)
     (out_dir / f"board{a.tag}.json").write_text(json.dumps(board, indent=2))
     print("estimated cost $%.3f" % meter.usd)
 

@@ -56,7 +56,7 @@ def run_episode(ep: Episode, policy: Policy, backend: str = "memory") -> tuple[W
 def http_policy(base_url: str, model: str, api_key: str | None, temperature: float, seed: int) -> Policy:
     def call(msgs: list[dict[str, Any]]) -> dict[str, Any]:
         body = json.dumps(
-            {"model": model, "messages": msgs, "tools": TOOLS, "temperature": temperature, "seed": seed, "max_tokens": 1024}
+            {"model": model, "messages": msgs, "tools": TOOLS, "temperature": temperature, "seed": seed, "max_tokens": 4096}
         ).encode()
         req = urllib.request.Request(
             base_url.rstrip("/") + "/chat/completions",
