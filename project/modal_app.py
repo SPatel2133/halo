@@ -192,3 +192,45 @@ def eval_when_trained(run_name: str = "sft-v1", seeds: str = "0:50", eval_base: 
     VOL.commit()
     print(json.dumps(out, indent=2))
     return out
+
+
+@app.function(image=train_image, gpu="B200", volumes={V: VOL}, timeout=90 * 60)
+def grpo_smoke(run_name: str = "grpo-smoke", max_steps: int = 4, data: str = "grpo_smoke.jsonl") -> str:
+    """A few LoRA offline-GRPO steps on one B200 (the plan's untested path): finite loss, adapter saves."""
+    import yaml
+
+    base = yaml.safe_load(open("/workspace/examples/grpo/offline/muse_glimmer/offline-grpo-muse-glimmer-30b-gsm8k.yaml"))
+    lora = yaml.safe_load(open("/workspace/examples/sft/muse_glimmer/muse-glimmer-30b-ultrachat-lora.yaml"))
+    base.update({k: lora[k] for k in ("use_peft", "lora_r", "lora_alpha", "lora_target_modules") if k in lora})
+    base.update({
+        "dataset": [f"/workspace/project/data/{data}"],
+        "tools_field": "tools",
+        "test_size": 0.05,
+        "max_steps": max_steps,
+        "gradient_accumulation_steps": 4,
+        "learning_rate": 1.0e-05,
+        "warmup_steps": 1,
+        "max_prompt_length": 4096,
+        "max_completion_length": 256,
+        "output_dir": f"{V}/ckpt/{run_name}",
+        "save_steps": max_steps,
+        "eval_strategy": "no",
+        "report_to": "none",
+    })
+    meta = Path(f"{V}/runs/{run_name}")
+    meta.mkdir(parents=True, exist_ok=True)
+    cfg_path = meta / "config.yaml"
+    cfg_path.write_text(yaml.safe_dump(base, sort_keys=False))
+    env = {**os.environ, "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}
+    log = open(meta / "train.log", "w")
+    proc = subprocess.Popen(["python", "scripts/training/grpo/offline.py", str(cfg_path)], cwd="/workspace", env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in proc.stdout:
+        print(line, end="")
+        log.write(line)
+        log.flush()
+    rc = proc.wait()
+    VOL.commit()
+    if rc != 0:
+        raise RuntimeError(f"offline GRPO exited {rc}; see {meta}/train.log")
+    return str(meta)
