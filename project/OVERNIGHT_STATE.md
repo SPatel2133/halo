@@ -141,3 +141,11 @@
 - Organizer email SENT by Satyam to halo@whitecircle.ai at ~15:25 ET Dec 7 (drafts/organizer_email.md). Until a
   reply: plan v4 defaults (attack strings only in data/templates, in-world roles; run.command = short Halo SFT
   smoke). "reviewer" -> "approver" rename goes into the next data regeneration.
+- Satyam's answers to plan v4 Part 13 (relayed ~15:30 ET):
+  Q2 Mistral: NO Mistral-generated text in any final or published training data (v3a complies). Mistral only as a
+     leaderboard subject; $0 Mistral spend unless needed for leaderboard rows. Training attacker passages come from
+     generator templates or a permissively licensed open-weight Nebius model (license checked, listed in generated_with).
+  Q3 White Circle: approved up to ~3,000 events. First check the billed cost of the ~300-event calibration; stop if
+     3k events would exceed ~$100. Uses: 50-group frozen agreement check (deterministic vs WC labels) + WC scoring
+     of base vs final adapter dev-panel trajectories for the write-up.
+  Q4 Devin repo access: keep as is.
