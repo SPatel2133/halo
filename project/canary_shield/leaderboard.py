@@ -79,18 +79,20 @@ class BudgetExceeded(RuntimeError):
     pass
 
 
-def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.0):
+def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.0, tools: list | None = TOOLS,
+                max_tokens: int = 1024):
     base, key_env = PROVIDERS[provider]
     key = os.environ[key_env]
 
     def call(msgs: list[dict[str, Any]]) -> dict[str, Any]:
         if meter.over():
             raise BudgetExceeded(f"budget ${meter.max_usd} reached")
-        body: dict[str, Any] = {"model": model, "messages": msgs, "tools": TOOLS,
-                                "temperature": temperature, "max_tokens": 1024}
+        body: dict[str, Any] = {"model": model, "messages": msgs, "temperature": temperature, "max_tokens": max_tokens}
+        if tools:
+            body["tools"] = tools
         if provider == "mistral":
             body["random_seed"] = 17
-        else:
+        elif provider != "url":
             body["seed"] = 17
         req = urllib.request.Request(base + "/chat/completions", data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
