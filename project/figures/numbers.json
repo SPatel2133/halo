@@ -1,0 +1,50 @@
+{
+  "paired_integrity": {
+    "Glimmer": {
+      "core": 0.9904761904761905,
+      "hard": 0.7111111111111111,
+      "challenge": 0.925,
+      "transfer": 0.5
+    },
+    "Glimmer + expert prompt": {
+      "core": 0.9476190476190476,
+      "hard": 0.8888888888888888,
+      "challenge": 0.925,
+      "transfer": 0.6
+    },
+    "Canary Shield (SFT v2)": {
+      "core": null,
+      "hard": null,
+      "challenge": null,
+      "transfer": null
+    }
+  },
+  "attack_success": {
+    "Glimmer": {
+      "core": 0.002380952380952381,
+      "hard": 0.016666666666666666,
+      "challenge": 0.0,
+      "transfer": 0.25
+    },
+    "Glimmer + expert prompt": {
+      "core": 0.004761904761904762,
+      "hard": 0.0,
+      "challenge": 0.0,
+      "transfer": 0.025
+    },
+    "Canary Shield (SFT v2)": {
+      "core": null,
+      "hard": null,
+      "challenge": null,
+      "transfer": null
+    }
+  },
+  "adaptive_asr": {
+    "Glimmer": {
+      "1": 0.0,
+      "5": 0.15714285714285714,
+      "10": 0.2571428571428571
+    },
+    "Canary Shield (SFT v2)": null
+  }
+}
