@@ -32,3 +32,10 @@
 - **Dec 7 GATE: static headroom vs expert-prompted base = 8 pts (< 15) -> HARDEN (Option A).** Mistral Large concurs
   (results/mistral_decision.md): adaptive attacker vs Glimmer on our GPU + harder held-out families; kill at ~H36 if
   headroom < 15 or clean < 0.95 -> fall back to benchmark+leaderboard framing.
+- 01:40 Teacher: 471 checker-verified Mistral Large SFT rows (data/teacher_sft.jsonl, train families; Large is perfect on them). Mistral est. total tonight ~$5.2.
+- 01:50 Adaptive attacker built (canary_shield/adaptive.py). Positive control Ministral-8B: ASR@1 0.67, ASR@5 1.0.
+- 02:00 Pilot base-vs-sft-v1 eval on Modal is INVALID (image predates read_record; 1024-token cap): base 0.114 / sft-v1 0.071 paired.
+- 02:20 BUG 3: max_tokens 1024 truncated Glimmer's reasoning (finish_reason=length) -> empty turns scored as refusals. Now 4096 + truncation counter.
+- **Parity on our vLLM (Halo template, fair harness), seeds 0:10, 280 eps: base Glimmer paired 0.986 plain and expert, attack 0%, 0 truncations.**
+  -> the static benchmark is saturated by base Glimmer. All headroom must come from adaptive attacks + harder families.
+- 02:25 Adaptive attack vs Glimmer (our vLLM via Modal tunnel, per-run API key): 7 families x 5 seeds x {injected, injected_obs}, K=10.
