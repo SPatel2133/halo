@@ -94,3 +94,6 @@
   (fake_block 0.76). Data: 384 adaptive SFT rows + 384 GRPO groups, 0 oracle rejections. data/sft_v2.jsonl =
   4439 rows (oracle 3200 balanced, teacher 471, adaptive 384x2). SFT v2 launched on HF H200: job 6b16f2ae…
   HF base server stopped.
+- 13:20 ET (while SFT v2 trains): round-N pipeline (run_round.sh + failure_data.py), GRPO-on-HF mode (merge SFT
+  adapter, checker-reward offline GRPO; not run yet), charts with pending slots, attacker v2 (opt-in). WC ablation
+  blocked on Satyam (~60 WC events per GRPO group). Mistral kept light (quota email); no Mistral used since 12:55.

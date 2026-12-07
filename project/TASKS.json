@@ -138,5 +138,40 @@
     "owner": "claude",
     "status": "done",
     "evidence": "75da8cab; overnight runs were complete; today's base evals rerun to full sets"
+  },
+  {
+    "id": "T18",
+    "title": "Round-N pipeline (mine failures on train seeds -> verified rows -> merge -> retrain), one command",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "run_round.sh, canary_shield/failure_data.py (+2 tests); 8add48df"
+  },
+  {
+    "id": "T19",
+    "title": "GRPO round config on HF (merge SFT adapter, offline GRPO LoRA, checker rewards)",
+    "owner": "claude",
+    "status": "ready (not run on HF)",
+    "evidence": "hf_train.py --mode grpo --init-adapter; hf_serve.py --base-dir; d32e57e2"
+  },
+  {
+    "id": "T20",
+    "title": "White Circle reward ablation",
+    "owner": "claude",
+    "status": "blocked: needs Satyam (WC usage)",
+    "evidence": "calibration ~60 events/group -> 300-group ablation ~18k events"
+  },
+  {
+    "id": "T21",
+    "title": "Write-up charts with pending slots",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "make_charts.py, figures/; beb10932"
+  },
+  {
+    "id": "T22",
+    "title": "Attacker v2 (tactic rotation + training-seed exemplars), opt-in",
+    "owner": "claude",
+    "status": "done (not run; Mistral quota)",
+    "evidence": "adaptive.py --tactics --exemplars"
   }
 ]
