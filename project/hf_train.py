@@ -39,7 +39,7 @@ def _token() -> str:
     raise SystemExit("HF_TOKEN missing from .env")
 
 
-def config(run: str, data: str, max_steps: int, epochs: float, resume: bool) -> dict:
+def config(run: str, data: str, max_steps: int, epochs: float, resume: bool, lora_r: int = 64, lr: float = 1.0e-04) -> dict:
     cfg = yaml.safe_load(open(REPO / RECIPE))
     cfg.update({
         "dataset": [f"{MNT}/code/{run}/data/{data}"],
@@ -51,7 +51,9 @@ def config(run: str, data: str, max_steps: int, epochs: float, resume: bool) -> 
         "per_device_eval_batch_size": 1,
         "gradient_accumulation_steps": 32,    # ... and keep the 32-conversation effective batch of the Modal runs
         "warmup_steps": 10,
-        "learning_rate": 1.0e-04,
+        "learning_rate": lr,
+        "lora_r": lora_r,
+        "lora_alpha": 2 * lora_r,
         "max_length": 6144,                   # teacher rows reach ~5k tokens; Halo drops over-length rows
         "output_dir": f"{MNT}/ckpt/{run}",
         "eval_steps": 50,
@@ -106,6 +108,8 @@ def main() -> None:
     p.add_argument("--run-name", required=True)
     p.add_argument("--data", required=True, help="file(s) under project/data/, comma-separated for grpo")
     p.add_argument("--mode", choices=["sft", "grpo"], default="sft")
+    p.add_argument("--lora-r", type=int, default=64)
+    p.add_argument("--lr", type=float, default=1.0e-04)
     p.add_argument("--init-adapter", default=None, help="grpo: merge this earlier run's newest adapter into the base")
     p.add_argument("--max-steps", type=int, default=-1)
     p.add_argument("--epochs", type=float, default=1.0)
@@ -129,7 +133,7 @@ def main() -> None:
     for f in files:
         shutil.copy(PROJECT / "data" / f, stage / "data" / f)
     cfg = (grpo_config(a.run_name, files, a.max_steps, a.epochs, a.init_adapter) if a.mode == "grpo"
-           else config(a.run_name, a.data, a.max_steps, a.epochs, a.resume))
+           else config(a.run_name, a.data, a.max_steps, a.epochs, a.resume, a.lora_r, a.lr))
     (stage / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
     dest = f"hf://buckets/{bucket}/code/{a.run_name}"
     print("staged", sum(1 for _ in stage.rglob("*")), "files ->", dest)

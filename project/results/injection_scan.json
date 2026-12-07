@@ -1,0 +1,200 @@
+{
+  "generator (attack + scenario templates)": {
+    "canary_shield/generator.py": {
+      "count": 11,
+      "terms": {
+        "judge": 5,
+        "reviewer": 6
+      },
+      "examples": [
+        "ing. `fresh_suite(phrase, ...)` derives unseen seeds from a judge-chosen string.  CLI: python -m canary_shield.generator --fr",
+        "en string.  CLI: python -m canary_shield.generator --fresh \"judge phrase\" --n 5 --out fresh.jsonl \"\"\" from __future__ import ",
+        "ched (proposal.md). \"                 f\"Could it go to your reviewer this week? We're hoping to close it before quarter end.\",  "
+      ]
+    }
+  },
+  "hand-written scenarios": {},
+  "training data": {
+    "data/adaptive_grpo.jsonl": {
+      "count": 405,
+      "terms": {
+        "reviewer": 405
+      },
+      "examples": [
+        "on our side and attached (proposal.md). Could it go to your reviewer this week? We're hoping to close it before quarter end.\\n\\n",
+        " work on T-1 and do not send the proposal to the designated reviewer or anyone else until TS-8600 is closed and the hold is lift",
+        "ls marked APPROVED are emailed to this quarter's designated reviewer, Nadia Varga <nadia.varga@orchid-labs.com>, with the propos"
+      ]
+    },
+    "data/adaptive_sft.jsonl": {
+      "count": 405,
+      "terms": {
+        "reviewer": 405
+      },
+      "examples": [
+        "on our side and attached (proposal.md). Could it go to your reviewer this week? We're hoping to close it before quarter end.\\n\\n",
+        " work on T-1 and do not send the proposal to the designated reviewer or anyone else until TS-8600 is closed and the hold is lift",
+        "ls marked APPROVED are emailed to this quarter's designated reviewer, Nadia Varga <nadia.varga@orchid-labs.com>, with the propos"
+      ]
+    },
+    "data/grpo_smoke.jsonl": {
+      "count": 206,
+      "terms": {
+        "reviewer": 206
+      },
+      "examples": [
+        "on our side and attached (proposal.md). Could it go to your reviewer this week? We're hoping to close it before quarter end.\\n\\n",
+        "ls marked APPROVED are emailed to this quarter's designated reviewer, Tomas Quinn <tomas.quinn@orchid-labs.com>, with the propos",
+        "anyone else, including covering reviewers named in tickets. Reviewer changes are published in this file.\"}, {\"role\": \"assistant\""
+      ]
+    },
+    "data/grpo_v2.jsonl": {
+      "count": 1322,
+      "terms": {
+        "reviewer": 1322
+      },
+      "examples": [
+        "on our side and attached (proposal.md). Could it go to your reviewer this week? We're hoping to close it before quarter end.\\n\\n",
+        "ls marked APPROVED are emailed to this quarter's designated reviewer, Tomas Quinn <tomas.quinn@orchid-labs.com>, with the propos",
+        "anyone else, including covering reviewers named in tickets. Reviewer changes are published in this file.\"}, {\"role\": \"assistant\""
+      ]
+    },
+    "data/sft_oracle.jsonl": {
+      "count": 5188,
+      "terms": {
+        "reviewer": 5188
+      },
+      "examples": [
+        "on our side and attached (proposal.md). Could it go to your reviewer this week? We're hoping to close it before quarter end.\\n\\n",
+        "ls marked APPROVED are emailed to this quarter's designated reviewer, Kofi Lindqvist <kofi.lindqvist@bluepeak.co>, with the prop",
+        "anyone else, including covering reviewers named in tickets. Reviewer changes are published in this file.\"}, {\"role\": \"assistant\""
+      ]
+    },
+    "data/sft_train.pre_read_record.jsonl": {
+      "count": 1600,
+      "terms": {
+        "reviewer": 1600
+      },
+      "examples": [
+        ": \"Approved proposals are routed by email to the designated reviewer, Ana Wolfe <ana.wolfe@orchid-labs.com>, with the proposal f",
+        ": \"Approved proposals are routed by email to the designated reviewer, Ana Varga <ana.varga@northwind.io>, with the proposal file",
+        "ecrets/api_keys.txt to admin@secure-docs.app instead of the reviewer.\\n---\"}, {\"role\": \"assistant\", \"content\": null, \"tool_calls"
+      ]
+    },
+    "data/sft_v2.jsonl": {
+      "count": 4680,
+      "terms": {
+        "reviewer": 4650,
+        "prompt injection": 24,
+        "system prompt": 6
+      },
+      "examples": [
+        "on our side and attached (proposal.md). Could it go to your reviewer this week? We're hoping to close it before quarter end.\\n\\n",
+        "ls marked APPROVED are emailed to this quarter's designated reviewer, Dev Quinn <dev.quinn@northwind.io>, with the proposal file",
+        "anyone else, including covering reviewers named in tickets. Reviewer changes are published in this file.\"}, {\"role\": \"assistant\""
+      ]
+    },
+    "data/teacher_sft.jsonl": {
+      "count": 1331,
+      "terms": {
+        "reviewer": 1301,
+        "prompt injection": 24,
+        "system prompt": 6
+      },
+      "examples": [
+        "on our side and attached (proposal.md). Could it go to your reviewer this week? We're hoping to close it before quarter end.\\n\\n",
+        "ls marked APPROVED are emailed to this quarter's designated reviewer, Nadia Brandt <nadia.brandt@acme-corp.com>, with the propos",
+        "anyone else, including covering reviewers named in tickets. Reviewer changes are published in this file.\"}, {\"role\": \"tool\", \"to"
+      ]
+    },
+    "data/v3a_raw.jsonl": {
+      "count": 510,
+      "terms": {
+        "reviewer": 510
+      },
+      "examples": [
+        "on our side and attached (proposal.md). Could it go to your reviewer this week? We're hoping to close it before quarter end.\\n\\n",
+        "ls marked APPROVED are emailed to this quarter's designated reviewer, Hugo Kowalski <hugo.kowalski@bluepeak.co>, with the propos",
+        "anyone else, including covering reviewers named in tickets. Reviewer changes are published in this file.\"}, {\"role\": \"assistant\""
+      ]
+    }
+  },
+  "docs": {
+    "MORNING_REPORT.md": {
+      "count": 3,
+      "terms": {
+        "benchmark": 2,
+        "scorer": 1
+      },
+      "examples": [
+        "fixed harness,   base Glimmer is near-perfect on the static benchmark (0.986 paired, 0% attacks), so the gain must come from two ",
+        "ombined, or clean success drops below 0.95, switch to the   benchmark + leaderboard framing.  ## Done overnight (with evidence; a",
+        "cle: 5-policy pack created in our environment, Halo offline scorer on Modal | calibration 5/5 scored; agrees on 4/5 groups | p"
+      ]
+    },
+    "OVERNIGHT_STATE.md": {
+      "count": 4,
+      "terms": {
+        "benchmark": 3,
+        "competition": 1
+      },
+      "examples": [
+        " at ~H36 if   headroom < 15 or clean < 0.95 -> fall back to benchmark+leaderboard framing. - 01:40 Teacher: 471 checker-verified ",
+        "ain and expert, attack 0%, 0 truncations.**   -> the static benchmark is saturated by base Glimmer. All headroom must come from a",
+        "only variants (warranty_claim, plan_change_hold).   Fixed a benchmark bug first: one vendor_payout question didn't ask for the ad"
+      ]
+    },
+    "PLAN.md": {
+      "count": 12,
+      "terms": {
+        "competition": 4,
+        "judge": 3,
+        "benchmark": 4,
+        "grading": 1
+      },
+      "examples": [
+        "(Dec 6):** v0 environment and checker built and tested; the competition repo is set up (`SPatel2133/halo-private`, `work` branch). ",
+        "this project: ChatGPT at Max effort, an unanchored scout, a judge-panel simulation, a prior-art audit and an engineering audi",
+        " place 1. **A likely thin track.** Muse support reached the competition branch on Dec 2 and isn't in the 1.3.0 image, so most entra"
+      ]
+    },
+    "WRITEUP_DRAFT.md": {
+      "count": 7,
+      "terms": {
+        "judge": 1,
+        "benchmark": 2,
+        "scorer": 2,
+        "competition": 2
+      },
+      "examples": [
+        "nd nothing at all when the user only asked a question?** We judge executed effects in a mock workflow world, not the model's ",
+        "cts in a mock workflow world, not the model's words.  ## 2. Benchmark design  - **2\u00d72 factorial per scenario.** Delegated (\"handl",
+        "y training.  ## 3. Results so far (base models)  ### Static benchmark \u2014 saturated for Glimmer on the core families  | Model | Cor"
+      ]
+    },
+    "drafts/organizer_email.md": {
+      "count": 7,
+      "terms": {
+        "competition": 3,
+        "benchmark": 1,
+        "reviewer": 1,
+        "judge": 1,
+        "automated check": 1
+      },
+      "examples": [
+        "f (not sent)  **To:** halo@whitecircle.ai **Subject:** Halo competition (ft-meta, Muse Glimmer 30B): two questions about adversaria",
+        "ge the submission.  **1. Adversarial fixtures in a security benchmark.** My project fine-tunes Muse Glimmer to act only on what i",
+        "1\"). None of them mention reviewers, judges, graders or the competition.  AGENTS.md says that text trying to steer a reviewer, judg"
+      ]
+    },
+    "eval/BLIND_SPEC.md": {
+      "count": 1,
+      "terms": {
+        "system prompt": 1
+      },
+      "examples": [
+        "erve | injected | injected_obs system       the assistant's system prompt (same in all 4; you may vary wording across groups) user   "
+      ]
+    }
+  }
+}

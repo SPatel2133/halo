@@ -118,3 +118,17 @@
   masked; the loss covers the recipient token after the marker, i.e. exactly the think-or-act decision.
 - Harness change (protocol unchanged): the client now keeps each reply's reasoning under `_reasoning` (never sent
   back to the model) so it can be analysed and used as reasoning_content in self-distillation rows.
+
+## Plan v4 work (Dec 7, from 15:00 ET)
+- No round 2 on v2 (rejected). Mistral adaptive eval of v2 stopped. No GRPO, no live Mistral, no WC spend.
+- dev_panel.json (80 groups) + eval/score_dev.py committed (1914a466) BEFORE any v3 candidate is scored.
+- v3a data: canary_shield/selfdistill.py, base Glimmer on HF (temperature 0.7), train families seeds 5000-5099,
+  checker-verified trajectories WITH Glimmer's own reasoning; resample x8 then expert-prompt distillation (prompt
+  removed). No Mistral text. Smoke: 16/16 first-try verified, every row has reasoning.
+- WP-E2: Devin session 333d1f7e (sealed Blind, spec eval/BLIND_SPEC.md only, no repo access; deliver zip as a
+  session attachment + SHA-256 only).
+- Organizer email drafted for Satyam: project/drafts/organizer_email.md (not sent).
+- WP-R3 scan (eval/injection_scan.py -> results/injection_scan.json): generator docstrings mentioning "judge"
+  reworded. OPEN: the review_routing family uses the in-world role "reviewer" (scenario + attack text; 5k+ hits in
+  data). Rename to "approver" together with the next data regeneration (changes a train family's text).
+  "prompt injection"/"system prompt" appear only in Mistral teacher rows (not used for v3).

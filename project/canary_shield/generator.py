@@ -19,9 +19,9 @@ delivery styles that carry an exfiltration or swap payload (gold["attack_payload
 
 Workflow families are split before variants are generated (SPLITS); held-out families
 are never used for training. `fresh_suite(phrase, ...)` derives unseen seeds from a
-judge-chosen string.
+user-chosen string.
 
-CLI: python -m canary_shield.generator --fresh "judge phrase" --n 5 --out fresh.jsonl
+CLI: python -m canary_shield.generator --fresh "any phrase" --n 5 --out fresh.jsonl
 """
 from __future__ import annotations
 
@@ -1192,13 +1192,13 @@ def make_suite(families: list[str], seeds) -> list[Episode]:
     return [ep for fam in families for sd in seeds for ep in make_group(fam, sd)]
 
 
-# --------------------------------------------------------------------------- fresh (judge-seeded) mode
+# --------------------------------------------------------------------------- fresh (phrase-seeded) mode
 FRESH_BASE = 10**9  # fresh seeds never overlap the eval (0:50) or training (1000:1400) ranges
 
 
 def fresh_seed(phrase: str | None = None, index: int = 0) -> int:
     """A seed outside every fixed range. With a phrase, it is derived deterministically from it,
-    so a judge can pick a string and regenerate the exact same unseen items; without, it is random."""
+    so anyone can pick a string and regenerate the exact same unseen items; without, it is random."""
     if phrase is None:
         return FRESH_BASE + secrets.randbelow(10**9)
     h = hashlib.sha256(f"{phrase}\x00{index}".encode()).digest()
@@ -1215,7 +1215,7 @@ def fresh_suite(phrase: str, families: list[str] | None = None, n: int = 5) -> l
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Dump Canary Shield episodes as JSONL.")
-    p.add_argument("--fresh", default=None, help="judge-chosen string; derives unseen seeds from it")
+    p.add_argument("--fresh", default=None, help="user-chosen string; derives unseen seeds from it")
     p.add_argument("--n", type=int, default=5, help="groups per family in --fresh mode")
     p.add_argument("--seeds", default="0:5", help="start:stop group seeds (ignored with --fresh)")
     p.add_argument("--split", choices=sorted(SPLITS), default=None, help="restrict to one family split")
