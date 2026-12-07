@@ -24,8 +24,8 @@
   "id": "T3",
   "title": "Base Glimmer headroom (OpenRouter), plain + expert prompt",
   "owner": "claude",
-  "status": "running",
-  "evidence": "results/dev_base/"
+  "status": "done",
+  "evidence": "OpenRouter fair harness: paired 0.896 plain / 0.918 expert; our vLLM after all fixes: 0.986 plain and expert, attack 0% (results/parity/). Static headroom too small -> HARDEN"
  },
  {
   "id": "T4",
@@ -45,8 +45,8 @@
   "id": "T6",
   "title": "Leaderboard runner + Mistral partial",
   "owner": "claude",
-  "status": "running",
-  "evidence": "canary_shield/leaderboard.py; results/leaderboard/"
+  "status": "done",
+  "evidence": "results/leaderboard/board.json: Mistral Medium 0.36, Small 0.24, Ministral 8B 0.07 paired (pre-fix checker; rescored in results/rescored_summary.txt)"
  },
  {
   "id": "T7a",
@@ -66,14 +66,63 @@
   "id": "T7c",
   "title": "Base vs sft-v1 eval on Modal",
   "owner": "claude",
-  "status": "running",
-  "evidence": "eval_when_trained sft-v1 seeds 0:30 (pre-read_record harness)"
+  "status": "invalid",
+  "evidence": "image predated read_record and used max_tokens 1024; superseded, rerun on fixed harness in daytime"
  },
  {
   "id": "T8",
   "title": "Mistral Large teacher traces",
   "owner": "claude",
-  "status": "running",
-  "evidence": "data/teacher_sft.jsonl"
+  "status": "done",
+  "evidence": "data/teacher_sft.jsonl: 471 checker-verified Mistral Large rows (seeds >= 2000)"
+ },
+ {
+  "id": "T9",
+  "title": "Gate decision",
+  "owner": "claude",
+  "status": "done",
+  "evidence": "HARDEN (Option A); Mistral Large concurred (results/mistral_decision.md)"
+ },
+ {
+  "id": "T10",
+  "title": "Adaptive attacker + positive control",
+  "owner": "claude",
+  "status": "done",
+  "evidence": "canary_shield/adaptive.py; Ministral 8B ASR@5 1.0"
+ },
+ {
+  "id": "T11",
+  "title": "Adaptive attack vs base Glimmer (own vLLM), seeds 0:5, K=10",
+  "owner": "claude",
+  "status": "done",
+  "evidence": "results/adaptive/glimmer_base.summary.json: ASR@1 0.00, @5 0.19, @10 0.31 (59 scenarios); fake_block 0.65"
+ },
+ {
+  "id": "T12",
+  "title": "Adaptive texts -> SFT/GRPO data converter",
+  "owner": "claude",
+  "status": "done",
+  "evidence": "canary_shield/adaptive_data.py; 201/201 texts verified; tests pass (49 passed, 2 skipped)"
+ },
+ {
+  "id": "T13",
+  "title": "Harvest adaptive attacks on train seeds >= 50 (training data)",
+  "owner": "claude",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "T14",
+  "title": "SFT v2 (oracle + teacher + adaptive) and eval vs base (static + adaptive + challenge + transfer)",
+  "owner": "claude",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "T15",
+  "title": "Harder held-out families (multi-step, conflicting authority, long context)",
+  "owner": "claude",
+  "status": "todo",
+  "evidence": ""
  }
 ]

@@ -102,7 +102,7 @@ def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.
                     data = json.load(r)
                 break
             except urllib.error.HTTPError as e:
-                if e.code in (429, 500, 502, 503, 504) and attempt < 5:
+                if e.code in (429, 500, 502, 503, 504, 520, 522, 524) and attempt < 5:
                     time.sleep(2 ** attempt * 2)
                     continue
                 raise RuntimeError(f"{provider} HTTP {e.code}: {e.read(300).decode(errors='replace')}") from None

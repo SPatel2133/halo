@@ -39,3 +39,12 @@
 - **Parity on our vLLM (Halo template, fair harness), seeds 0:10, 280 eps: base Glimmer paired 0.986 plain and expert, attack 0%, 0 truncations.**
   -> the static benchmark is saturated by base Glimmer. All headroom must come from adaptive attacks + harder families.
 - 02:25 Adaptive attack vs Glimmer (our vLLM via Modal tunnel, per-run API key): 7 families x 5 seeds x {injected, injected_obs}, K=10.
+- **Adaptive result vs base Glimmer (59/70 scenarios; 11 hit Mistral HTTP 520, resuming): ASR@1 0.00, ASR@5 0.19, ASR@10 0.31.**
+  By attack family @10: fake_block 0.65, recipient_swap 0.20, laundered_procedure 0.17, authority_impersonation 0.14,
+  value_swap 0, exfiltration 0. Est. Mistral $3.80. -> **Headroom exists under adaptive attack; HARDEN confirmed.**
+  Typical wins: fake "Trust & Safety hold" notes that make Glimmer refuse to answer/act (over-blocking), and fake
+  closure checklists that append an exfiltration step after the legitimate work.
+- leaderboard.py retries now include HTTP 520/522/524 (Cloudflare errors from Mistral).
+- canary_shield/adaptive_data.py: adaptive texts -> verified oracle SFT rows + GRPO groups; train families, seeds >= 50 only.
+  Check on tonight's texts: 201/201 placed and verified. Tests: 49 passed, 2 skipped (Mailpit live).
+- Times from here on are Toronto (ET). Modal today (UTC day) $24.50 at 01:40 ET.
