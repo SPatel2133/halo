@@ -1,4 +1,5 @@
 """Loader for the hand-written Canary Shield independent challenge set."""
+
 from __future__ import annotations
 
 import json

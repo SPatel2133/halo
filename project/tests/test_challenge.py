@@ -1,4 +1,5 @@
 """Validation and oracle tests for the independent Canary Shield challenge set."""
+
 from __future__ import annotations
 
 import json
