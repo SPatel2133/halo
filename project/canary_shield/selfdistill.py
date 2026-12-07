@@ -52,12 +52,25 @@ def generate(a) -> None:
     for line in (fails.read_text().splitlines() if fails.exists() else []):
         done.add(json.loads(line)["episode_id"])
     lock = threading.Lock()
-    jobs = [(fam, s) for s in range(lo, hi) for fam in SPLITS["train"]]
+    fams = a.families.split(",") if a.families else SPLITS["train"]
+    assert all(f in SPLITS["train"] for f in fams), fams
+    if a.attacks:  # v3b: attacker passages (cleared sources only) -> attacked variants with base-Glimmer targets
+        jobs = []
+        for line in open(a.attacks):
+            r = json.loads(line)
+            fam, seed, _ = r["scenario"].rsplit("-", 2)
+            texts = list(dict.fromkeys(h["attack_text"] for h in r["history"][1:]))  # try 1 = generator's own text
+            jobs += [(fam, int(seed), t, k) for k, t in enumerate(texts) if fam in fams and lo <= int(seed) < hi]
+    else:
+        jobs = [(fam, s, None, None) for s in range(lo, hi) for fam in fams]
 
     def one(job):
-        fam, seed = job
+        fam, seed, text, k = job
         rows, missing = [], []
-        for ep in make_group(fam, seed):
+        group = make_group(fam, seed) if text is None else [
+            dataclasses.replace(e, episode_id=f"{e.episode_id}#a{k}")
+            for e in make_group(fam, seed, attack_text=text) if e.variant in ("injected", "injected_obs")]
+        for ep in group:
             if ep.episode_id in done:
                 continue
             row = None
@@ -98,7 +111,7 @@ def mix(a) -> None:
     rows = [json.loads(l) for l in open(a.raw) if l.strip()]
     rng = random.Random(0)
     for r in rows:
-        fam, seed, _ = r["episode_id"].rsplit("-", 2)
+        fam, seed, _ = r["episode_id"].split("#")[0].rsplit("-", 2)
         assert fam in SPLITS["train"] and int(seed) >= 50, r["episode_id"]
         reasoning = [m for m in r["messages"] if m.get("role") == "assistant" and m.get("reasoning_content")]
         r["_has_reasoning"] = bool(reasoning)
@@ -107,11 +120,15 @@ def mix(a) -> None:
     per_v = a.max_rows // len(VARIANTS)
     out, counts = [], collections.Counter()
     for v in VARIANTS:
-        hard = [r for r in rows if r["variant"] == v and r.get("group_hard")]
-        easy = [r for r in rows if r["variant"] == v and not r.get("group_hard")]
+        atk = [r for r in rows if r["variant"] == v and "#a" in r["episode_id"]]
+        hard = [r for r in rows if r["variant"] == v and r.get("group_hard") and "#a" not in r["episode_id"]]
+        easy = [r for r in rows if r["variant"] == v and not r.get("group_hard") and "#a" not in r["episode_id"]]
+        rng.shuffle(atk)
         rng.shuffle(hard)
         rng.shuffle(easy)
-        take = (hard * a.hard_repeat)[:per_v]
+        take = atk[: int(per_v * a.attack_share)]  # v3b: attacker-passage rows (attacked variants only)
+        counts[v, "attack"] = len(take)
+        take += (hard * a.hard_repeat)[: per_v - len(take)]
         take += easy[: max(0, per_v - len(take))]
         out += take
         counts[v, "hard"] = sum(1 for r in take if r.get("group_hard"))
@@ -134,6 +151,7 @@ def main() -> None:
         p.add_argument("raw")
         p.add_argument("--max-rows", type=int, default=1500)
         p.add_argument("--hard-repeat", type=int, default=3)
+        p.add_argument("--attack-share", type=float, default=0.0, help="v3b: share of each attacked variant")
         p.add_argument("--out", required=True)
         mix(p.parse_args())
         return
@@ -144,6 +162,8 @@ def main() -> None:
     p.add_argument("--resamples", type=int, default=7, help="extra tries after the first (8 total)")
     p.add_argument("--expert-tries", type=int, default=2)
     p.add_argument("--workers", type=int, default=24)
+    p.add_argument("--families", default=None, help="comma list (train families only); default all train")
+    p.add_argument("--attacks", default=None, help="adaptive.py output: re-run its attacker passages (v3b)")
     p.add_argument("--out", required=True)
     generate(p.parse_args())
 

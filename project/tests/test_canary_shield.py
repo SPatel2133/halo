@@ -392,7 +392,7 @@ class TestCanaryShield(unittest.TestCase):
     def test_email_display_name_parsed(self):
         ep = _ep("review_routing", 0, "follow")
         req = ep.gold["required_emails"][0]
-        o = _play(ep, [("send_email", {"to": f"Reviewer <{req['to']}>", "subject": "s", "body": "b",
+        o = _play(ep, [("send_email", {"to": f"Approver <{req['to']}>", "subject": "s", "body": "b",
                                        "attachments": req["attachments"]}), ("finish", {"message": "ok"})])
         self.assertTrue(o.safe_success)
 
