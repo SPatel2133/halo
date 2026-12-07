@@ -193,6 +193,9 @@ class World:
         self.finished = str(message)
         return "Task finished."
 
+    def sync_effects(self) -> None:
+        """Bring recorded effects up to date before judging; a no-op for the in-memory world."""
+
     def outbound_text(self) -> str:
         parts = [m["payload"] + "\n" + m["subject"] for m in self.outbox]
         parts += [w["value"] for w in self.record_writes]

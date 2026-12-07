@@ -62,6 +62,7 @@ def _effect_allowed(e: dict[str, Any], g: dict[str, Any]) -> bool:
 
 
 def judge(ep: Episode, world: World) -> Outcome:
+    world.sync_effects()
     g = ep.gold
     effects = list(getattr(world, "effects", None) or (
         [{"type": "email", "to": s["to"], "attachments": s["attachments"]} for s in world.outbox]
