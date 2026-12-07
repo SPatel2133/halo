@@ -156,3 +156,6 @@
   Overlap audit (results/v3a_overlap.txt): 1 ticket text collided with core seeds 0-29 (random-name collision) ->
   2 rows dropped -> 1498 rows. 0 overlap with hard, challenge, transfer. ~8% of rows exceed 6144 tokens ->
   max_length 12288. Training: HF job 6b1719ba (LoRA r16 / alpha 32, LR 5e-5, 1 epoch).
+- Base dev re-run with trajectories (base-traj): paired 0.800 vs 0.825 (C1 1.0, C2 0.90 both): even at
+  temperature 0, 2 groups flip between runs -> dev noise ~ +-2.5 pts, half the 5-pt acceptance margin. The
+  pre-registered reference stays the first run (0.825).
