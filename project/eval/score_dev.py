@@ -57,11 +57,14 @@ def main() -> None:
     lock = threading.Lock()
 
     def one(eid):
+        msgs = []
         try:
-            world, _ = run_episode(eps[eid], pol)
+            world, msgs = run_episode(eps[eid], pol)
             o = judge(eps[eid], world).__dict__
         except Exception as e:  # counted as a fail, never dropped
             o = {"error": str(e)[:200]}
+        with lock, open(out.with_suffix(".traj.jsonl"), "a") as f:  # full trajectories (reasoning kept as _reasoning)
+            f.write(json.dumps({"episode_id": eid, "messages": msgs}) + "\n")
         with lock, open(out, "a") as f:
             rec = {"episode_id": eid, "variant": eps[eid].variant, "outcome": o}
             done[eid] = rec
