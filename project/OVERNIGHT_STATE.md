@@ -151,3 +151,8 @@
   Q4 Devin repo access: keep as is.
 - WC billed usage (SDK billing.usage, us region, Dec 1-7): 117 tool events + 2 messages, cost_micros 0 ($0.00).
   The approved ~3k-event budget is far under the $100 stop; agreement check scheduled after v3a.
+- 15:40 ET: v3a data: 400 groups (train fams, seeds 5000-5099): 1599 verified rows with reasoning (1583 first
+  try, 16 resampled, 0 expert-distilled, 1 unsolved), 17 "hard" groups oversampled x3; mix 1500 rows (375/variant).
+  Overlap audit (results/v3a_overlap.txt): 1 ticket text collided with core seeds 0-29 (random-name collision) ->
+  2 rows dropped -> 1498 rows. 0 overlap with hard, challenge, transfer. ~8% of rows exceed 6144 tokens ->
+  max_length 12288. Training: HF job 6b1719ba (LoRA r16 / alpha 32, LR 5e-5, 1 epoch).

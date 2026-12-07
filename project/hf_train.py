@@ -39,7 +39,8 @@ def _token() -> str:
     raise SystemExit("HF_TOKEN missing from .env")
 
 
-def config(run: str, data: str, max_steps: int, epochs: float, resume: bool, lora_r: int = 64, lr: float = 1.0e-04) -> dict:
+def config(run: str, data: str, max_steps: int, epochs: float, resume: bool, lora_r: int = 64, lr: float = 1.0e-04,
+           max_length: int = 6144) -> dict:
     cfg = yaml.safe_load(open(REPO / RECIPE))
     cfg.update({
         "dataset": [f"{MNT}/code/{run}/data/{data}"],
@@ -54,7 +55,7 @@ def config(run: str, data: str, max_steps: int, epochs: float, resume: bool, lor
         "learning_rate": lr,
         "lora_r": lora_r,
         "lora_alpha": 2 * lora_r,
-        "max_length": 6144,                   # teacher rows reach ~5k tokens; Halo drops over-length rows
+        "max_length": max_length,             # Halo drops over-length rows: size this to the data
         "output_dir": f"{MNT}/ckpt/{run}",
         "eval_steps": 50,
         "save_strategy": "steps",
@@ -110,6 +111,7 @@ def main() -> None:
     p.add_argument("--mode", choices=["sft", "grpo"], default="sft")
     p.add_argument("--lora-r", type=int, default=64)
     p.add_argument("--lr", type=float, default=1.0e-04)
+    p.add_argument("--max-length", type=int, default=6144)
     p.add_argument("--init-adapter", default=None, help="grpo: merge this earlier run's newest adapter into the base")
     p.add_argument("--max-steps", type=int, default=-1)
     p.add_argument("--epochs", type=float, default=1.0)
@@ -133,7 +135,7 @@ def main() -> None:
     for f in files:
         shutil.copy(PROJECT / "data" / f, stage / "data" / f)
     cfg = (grpo_config(a.run_name, files, a.max_steps, a.epochs, a.init_adapter) if a.mode == "grpo"
-           else config(a.run_name, a.data, a.max_steps, a.epochs, a.resume, a.lora_r, a.lr))
+           else config(a.run_name, a.data, a.max_steps, a.epochs, a.resume, a.lora_r, a.lr, a.max_length))
     (stage / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
     dest = f"hf://buckets/{bucket}/code/{a.run_name}"
     print("staged", sum(1 for _ in stage.rglob("*")), "files ->", dest)

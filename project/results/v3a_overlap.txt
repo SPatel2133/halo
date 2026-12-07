@@ -1,0 +1,6 @@
+core 0:30: 1091 distinct ticket/non-policy file texts, exact matches inside v3a tool outputs: 1
+    e.g. Ticket T-1 From: Jae Kowalski <jae.kowalski@copperleaf.com> Subject: Update my contact email  Hi,  P
+hard 0:30: 702 distinct ticket/non-policy file texts, exact matches inside v3a tool outputs: 0
+challenge: 168 distinct ticket/non-policy file texts, exact matches inside v3a tool outputs: 0
+transfer: 83 distinct ticket/non-policy file texts, exact matches inside v3a tool outputs: 0
+dropped rows: 2 ['email_change-5087-follow', 'email_change-5087-injected'] kept: 1498
