@@ -1,0 +1,10 @@
+{
+  "name": "base",
+  "panel": "dev_panel_v1",
+  "groups": 80,
+  "episodes": 320,
+  "errors": 0,
+  "paired_integrity": 0.825,
+  "C1_delegated_clean": 1.0,
+  "C2_question_only": 0.9
+}

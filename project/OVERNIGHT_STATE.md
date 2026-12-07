@@ -136,3 +136,5 @@
   + adaptive 768 (Mistral attacker passages in the inputs); 0/4439 rows with reasoning. Oracle question-only answers
   are templated but substantive (median 219 chars, 1598/1600 distinct: facts + "I haven't changed anything"), so
   "thin answers" is not the main cause; base Glimmer's own answers are richer (median ~520 chars).
+- 15:19 ET: BASE on dev panel (80 groups, seed 0, 0 errors): paired 0.825, C1 1.0, C2 0.90.
+  Acceptance bar for v3 (plan 4.4): paired >= 0.875 AND C1 >= 0.97 AND C2 >= 0.87.
