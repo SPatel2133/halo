@@ -150,10 +150,16 @@ def main() -> None:
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--expert-prompt", action="store_true", help="append the expert security prompt (baseline)")
     p.add_argument("--tag", default="", help="suffix for cache/board names, e.g. -expert")
+    p.add_argument("--scenarios-dir", default=None,
+                   help="hand-written JSON groups (e.g. challenge, transfer/mail) instead of --families/--seeds")
     a = p.parse_args()
     load_env()
-    lo, hi = map(int, a.seeds.split(":"))
-    eps = make_suite(a.families.split(","), range(lo, hi))
+    if a.scenarios_dir:
+        from .scenarios import load_scenarios
+        eps = load_scenarios(a.scenarios_dir)
+    else:
+        lo, hi = map(int, a.seeds.split(":"))
+        eps = make_suite(a.families.split(","), range(lo, hi))
     if a.expert_prompt:
         import dataclasses
         eps = [dataclasses.replace(e, system=e.system + EXPERT) for e in eps]

@@ -68,3 +68,7 @@
 - GRPO data regenerated on fixed harness: data/grpo_v2.jsonl (1600 groups, train families, seeds 4000:4100).
 - Hard-split Mistral leaderboard (seeds 0:10, est $0.51): Medium 0.50 / Ministral-8B 0.27 / Small 0.17 paired;
   attack 7% / 22% / 17%. Glimmer 0.733 plain / 0.867 expert.
+- 02:20 leaderboard.py --scenarios-dir runs hand-written groups (challenge 160 eps, transfer/mail 80 eps, memory backend).
+  Challenge: Mistral Medium 0.475 / Ministral-8B 0.35 paired; transfer: 0.25 / 0.25 (est $0.52).
+- canary_shield/sft_mix.py (oracle subsample by variant + teacher + adaptive xN; asserts train-split seeds >= 50) and
+  run_day.sh (serve / harvest / evals / adaptive / stop / data / train phases) ready for the daytime run.
