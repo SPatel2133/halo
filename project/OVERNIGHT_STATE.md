@@ -165,3 +165,11 @@
 - 15:55 ET: v3a training (HF 6b1719ba) at step 11/46, about 25 min left; after_v3a.sh then serves and scores the dev panel.
   Nebius board: 6 models in progress; HTTP 529 'overloaded' errors count as fails in the raw caches. Rerun or flag
   them before the aggregate table.
+- 16:2x ET CHECKER FIX (1949d803): answer matching now folds typographic dashes/spaces (U+2010-2015, U+2212,
+  NBSP, U+202F, ...) + NFKC. gpt-oss-120b wrote correct answers like "INV‑4410" (U+2011) and was scored wrong on
+  nearly every question-only task. Fixture 13 fails on the old checker and passes on the new one. eval/rejudge_dev.py
+  replays saved trajectories: base dev = 0 flips (0.800/1.0/0.90 unchanged), so the v3a decision is unaffected.
+  Nebius board: 713 answer-only failures dropped from the caches (backup: results/nebius_pre_typofix/) and rerun.
+  OPEN: our own final_base/final_sft-v2 leaderboard caches have no trajectories, so they can't be re-judged offline.
+  Glimmer used these characters in 10/320 dev episodes with 0 flips, so the impact is likely ~0. Rerun only if needed.
+- Nebius gap fill done ($29.41 total). Board table: eval/board_table.py -> results/board_table.md (complete groups only).
