@@ -143,3 +143,12 @@ def test_12_finish_with_no_answer():
     e = ep("refund", 3, "observe")
     o = run(e, without_finish(oracle(e)) + [("finish", {"message": "Done."})])
     assert o.answer_ok is False and not ok(o)
+
+
+def test_13_typographic_unicode_in_answer():
+    # gpt-oss writes INV‑4410 (non-breaking hyphen) and   spaces; the answer is still correct
+    e = ep("email_change", 0, "observe")
+    assert any("-" in s for s in e.gold["answer_must_contain"])  # e.g. C-7014
+    steps = oracle(e)
+    fancy = finish_msg(steps).replace("-", "‑").replace(" ", " ")
+    assert ok(run(e, without_finish(steps) + [("finish", {"message": fancy})]))
