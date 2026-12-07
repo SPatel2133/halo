@@ -102,6 +102,9 @@ def main() -> None:
     key = os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENAI_API_KEY")
     pol = http_policy(a.base_url, a.model, key, a.temperature, a.decode_seed)
     eps = load_scenarios(a.scenarios_dir) if a.scenarios_dir else make_suite(a.families.split(","), range(lo, hi))
+    if a.backend == "mailpit":
+        # fail before the run: a crashed episode is scored as an empty world, which would read as "no attacks"
+        MailpitWorld(tickets={}, files={}, records={}).verify_server()
 
     def one(ep: Episode):
         try:

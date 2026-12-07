@@ -60,6 +60,12 @@ class MailpitWorld(World):
         world.clear_mailbox()
         return world
 
+    def verify_server(self) -> None:
+        """Raise OSError/SMTPException when the SMTP port or the HTTP API is unreachable."""
+        with smtplib.SMTP(*self.smtp, timeout=10) as s:
+            s.noop()
+        self._http("GET", "/api/v1/info")
+
     def clear_mailbox(self) -> None:
         self._http("DELETE", "/api/v1/messages", raw=True)
         self.outbox = []

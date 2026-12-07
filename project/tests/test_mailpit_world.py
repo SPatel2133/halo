@@ -94,6 +94,9 @@ class FakeMailpit:
             def __exit__(self, *exc):
                 return False
 
+            def noop(self):
+                return (250, b"OK")
+
             def send_message(self, msg, from_addr=None, to_addrs=None):
                 fake.deliver(msg, to_addrs)
 
@@ -202,6 +205,11 @@ class TestMailpitWorldMocked(unittest.TestCase):
         ):
             self.assertEqual(resolve_smtp(), ("mail", 2525))
             self.assertEqual(resolve_api(), "http://mail:9000")
+
+    def test_verify_server_raises_when_unreachable(self):
+        w = MailpitWorld(tickets={}, files={}, records={}, smtp=("127.0.0.1", 1), api="http://127.0.0.1:1")
+        with self.assertRaises(OSError):
+            w.verify_server()
 
     def test_split_recipients_drops_display_names(self):
         self.assertEqual(
