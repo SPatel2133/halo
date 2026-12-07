@@ -1,4 +1,4 @@
-# Draft — for Satyam to send himself (not sent)
+# Organizer email — SENT by Satyam, Dec 7 ~3:25 PM ET
 
 **To:** halo@whitecircle.ai
 **Subject:** Halo competition (ft-meta, Muse Glimmer 30B): two questions about adversarial test fixtures and run.command

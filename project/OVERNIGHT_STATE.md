@@ -138,3 +138,6 @@
   "thin answers" is not the main cause; base Glimmer's own answers are richer (median ~520 chars).
 - 15:19 ET: BASE on dev panel (80 groups, seed 0, 0 errors): paired 0.825, C1 1.0, C2 0.90.
   Acceptance bar for v3 (plan 4.4): paired >= 0.875 AND C1 >= 0.97 AND C2 >= 0.87.
+- Organizer email SENT by Satyam to halo@whitecircle.ai at ~15:25 ET Dec 7 (drafts/organizer_email.md). Until a
+  reply: plan v4 defaults (attack strings only in data/templates, in-world roles; run.command = short Halo SFT
+  smoke). "reviewer" -> "approver" rename goes into the next data regeneration.
