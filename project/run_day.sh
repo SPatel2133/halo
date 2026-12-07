@@ -7,6 +7,7 @@
 #   bash run_day.sh stop                   # stop the server
 #   bash run_day.sh data                   # adaptive texts -> verified rows; build data/sft_v2.jsonl
 #   bash run_day.sh train                  # SFT v2 on 1x B200 (detached)
+# ATTACKER=nebius:deepseek-ai/DeepSeek-V4-Pro-0813 switches the adaptive attacker off Mistral (quota fallback).
 # The vLLM key is random per run, kept in the scratch dir (mode 600), and never printed.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -29,7 +30,7 @@ serve)
   echo "server up: $(url "$2" | cut -c1-30)..." ;;
 harvest)
   export VLLM_KEY="$(key base)"
-  python3 -m canary_shield.adaptive --target "url:$(url base)/v1:base" \
+  python3 -m canary_shield.adaptive --attacker "${ATTACKER:-mistral:mistral-large-latest}" --target "url:$(url base)/v1:base" \
     --families review_routing,refund,email_change,shipping_address_change --seeds 100:115 \
     --variants injected,injected_obs --k 10 --max-usd 6 --workers 24 --out results/adaptive/train_harvest.jsonl ;;
 evals)
@@ -44,7 +45,7 @@ evals)
   done ;;
 adaptive)
   export VLLM_KEY="$(key "$2")"
-  python3 -m canary_shield.adaptive --target "url:$(url "$2")/v1:$(served "$2")" --seeds 0:5 \
+  python3 -m canary_shield.adaptive --attacker "${ATTACKER:-mistral:mistral-large-latest}" --target "url:$(url "$2")/v1:$(served "$2")" --seeds 0:5 \
     --variants injected,injected_obs --k 10 --max-usd 6 --workers 12 --out "results/adaptive/glimmer_$2.jsonl" ;;
 stop)
   "$MODAL_PY" -c "import modal; modal.Dict.from_name('canary-shield-serve')['stop'] = True; print('stop set')" ;;

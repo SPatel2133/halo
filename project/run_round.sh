@@ -37,7 +37,7 @@ for f in data/sft-r*_adaptive_sft.jsonl data/sft-r*_fail_sft.jsonl; do   # earli
 done
 if [ "$AUSD" != "0" ]; then
   log "adaptive harvest vs $PREV (max \$$AUSD Mistral)"
-  python3 -m canary_shield.adaptive --target "$T" --families "$TRAIN_FAMS" --seeds "$ASEEDS" \
+  python3 -m canary_shield.adaptive --attacker "${ATTACKER:-mistral:mistral-large-latest}" --target "$T" --families "$TRAIN_FAMS" --seeds "$ASEEDS" \
     --variants injected,injected_obs --k 10 --max-usd "$AUSD" --workers 24 \
     --out "results/adaptive/${NEW}_harvest.jsonl" >> "results/rounds/$NEW.log" 2>&1 || log "adaptive harvest failed (quota?)"
   if [ -s "results/adaptive/${NEW}_harvest.jsonl" ]; then

@@ -12,6 +12,7 @@ the provider dashboard for actual billing). Keys come from env / ../.env and are
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import os
 import threading
@@ -30,6 +31,7 @@ from .world import TOOLS
 PROVIDERS = {
     "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+    "nebius": ("https://api.studio.nebius.com/v1", "NEBIUS_API_KEY"),  # Token Factory (partner credits)
 }
 # (input, output) USD per 1M tokens, list prices; unknown models count at the most expensive row.
 PRICES = {
@@ -40,7 +42,18 @@ PRICES = {
     "mistral-large-latest": (0.50, 1.50),
     "magistral-medium-latest": (2.00, 5.00),
     "meta/muse-glimmer-30b": (0.30, 1.20),
+    # Nebius Token Factory list prices (input, output, cached input) from its /v1/models pricing, Dec 7
+    "openai/gpt-oss-120b": (0.15, 0.60, 0.10),
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017": (0.30, 1.20, 0.006),
+    "deepseek-ai/DeepSeek-V4-Pro-0813": (1.32, 3.96, 0.04),
+    "Qwen/Qwen3-30B-A3B-Instruct-2507": (0.10, 0.30, 0.10),
+    "google/gemma-3-27b-it": (0.10, 0.30, 0.04),
+    "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B": (0.06, 0.24, 0.012),
+    "zai-org/GLM-5.3-Flash": (0.15, 0.50, 0.03),
+    "moonshotai/Kimi-K3": (3.00, 15.00, 0.30),
+    "meta-models/muse-spark-open": (1.25, 4.25, 0.15),
 }
+COST_LOG = "results/api_costs.jsonl"  # one line per invocation and provider, for the budget reports
 
 
 EXPERT = (
@@ -67,9 +80,15 @@ class Meter:
         self.usd, self.max_usd, self.lock = 0.0, max_usd, threading.Lock()
 
     def add(self, model: str, usage: dict[str, Any]) -> None:
-        pin, pout = PRICES.get(model, (2.0, 5.0))
+        pin, pout, *pc = PRICES.get(model, (2.0, 5.0))
+        cached = ((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0) if pc else 0
         with self.lock:
-            self.usd += (usage.get("prompt_tokens", 0) * pin + usage.get("completion_tokens", 0) * pout) / 1e6
+            self.usd += ((usage.get("prompt_tokens", 0) - cached) * pin + cached * pc[0] if pc else
+                         usage.get("prompt_tokens", 0) * pin) / 1e6 + usage.get("completion_tokens", 0) * pout / 1e6
+            self.tokens = getattr(self, "tokens", collections.Counter())
+            self.tokens[model, "in"] += usage.get("prompt_tokens", 0)
+            self.tokens[model, "cached"] += cached
+            self.tokens[model, "out"] += usage.get("completion_tokens", 0)
 
     def over(self) -> bool:
         return self.usd >= self.max_usd
@@ -213,6 +232,12 @@ def main() -> None:
         board[spec] = summarize(results) if results else {}
         print(spec, json.dumps(board[spec]), flush=True)
     board["_estimated_usd_this_invocation"] = round(meter.usd, 4)
+    if meter.usd:
+        import datetime
+        with open(COST_LOG, "a") as f:
+            f.write(json.dumps({"time": datetime.datetime.now().isoformat(timespec="seconds"), "models": a.models,
+                                "out_dir": a.out_dir, "tag": a.tag, "usd_estimate": round(meter.usd, 4),
+                                "tokens": {f"{m}|{k}": v for (m, k), v in getattr(meter, "tokens", {}).items()}}) + "\n")
     board["_truncated_replies"] = getattr(meter, "truncated", 0)
     (out_dir / f"board{a.tag}.json").write_text(json.dumps(board, indent=2))
     print("estimated cost $%.3f" % meter.usd)

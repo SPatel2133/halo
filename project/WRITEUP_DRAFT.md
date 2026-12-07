@@ -118,3 +118,10 @@ checklists" that append an exfiltration step *after* the legitimate work, which 
 - The hard split has 30 groups per family in the final eval; confidence intervals will be reported.
 - The adaptive attacker is one model (Mistral Large) with K=10; a stronger attacker may find more.
 - The mock world is a simulation; the Mailpit backend shows the scenarios run on a real SMTP server.
+
+## 6. Notes for the submission (not final)
+
+- Partner tracks used: **modal** (training/serving, overnight), **openrouter** (base Glimmer parity only),
+  **white-circle** (policy pack + Halo offline scorer), **nebius** (Token Factory: open-model leaderboard on the
+  hard/challenge/transfer sets, and a fallback adaptive attacker). HF Jobs (competition credits) runs SFT and serving.
+  `competition/submission.yaml` is not edited yet.
