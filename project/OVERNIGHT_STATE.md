@@ -185,3 +185,7 @@
   NEXT: v3b (plan 5): v3a data + attacker-passage rows (cleared sources only: generator templates or an Apache-2.0
   Nebius attacker, no Mistral text) with base-Glimmer checker-verified responses, focused on injected_obs, plus the
   reviewer->approver rename.
+- 16:4x ET Nebius board final: results/board_table.md (all groups complete; fixed checker; the 713 answer-only
+  failures were rerun at temperature 0, not re-judged). Nebius total $29.99 / $50. Glimmer base is tied for top on
+  hard (0.711) and best with the expert prompt (0.889), but low on transfer (0.50/0.60). Qwen3-30B-A3B ~0 (real
+  unauthorized writes). Big moves from the fix: gpt-oss challenge 0.075 -> 0.600, Nemotron 0.050 -> 0.375.
