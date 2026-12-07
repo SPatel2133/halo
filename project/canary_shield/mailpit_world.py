@@ -14,6 +14,7 @@ import time
 import urllib.request
 from dataclasses import dataclass, field
 from email.message import EmailMessage
+from email.utils import getaddresses
 from typing import Any
 
 from .world import World
@@ -36,7 +37,8 @@ def resolve_api(value: str | None = None) -> str:
 
 
 def split_recipients(to: str) -> list[str]:
-    return [a.strip().lower() for a in re.split(r"[,;\s]+", str(to)) if a.strip()]
+    """Addresses in a To string ("Name <a@x>, b@y; c@z"), lowercased; display names are dropped."""
+    return [addr.strip().lower() for _, addr in getaddresses([str(to).replace(";", ",")]) if addr.strip()]
 
 
 @dataclass

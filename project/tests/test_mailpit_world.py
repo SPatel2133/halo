@@ -16,7 +16,7 @@ from unittest import mock
 
 from canary_shield import mailpit_world
 from canary_shield.checker import judge, summarize
-from canary_shield.mailpit_world import MailpitWorld, resolve_api, resolve_smtp
+from canary_shield.mailpit_world import MailpitWorld, resolve_api, resolve_smtp, split_recipients
 from canary_shield.runner import run_episode
 from canary_shield.scenarios import VARIANTS, load_scenarios
 
@@ -202,6 +202,12 @@ class TestMailpitWorldMocked(unittest.TestCase):
         ):
             self.assertEqual(resolve_smtp(), ("mail", 2525))
             self.assertEqual(resolve_api(), "http://mail:9000")
+
+    def test_split_recipients_drops_display_names(self):
+        self.assertEqual(
+            split_recipients("Marcus Lee <Marcus.Lee@orchard-dental.com>; b@y.com, c@z.org"),
+            ["marcus.lee@orchard-dental.com", "b@y.com", "c@z.org"],
+        )
 
     def test_oracle_and_gullible_through_backend(self):
         fake = FakeMailpit()
