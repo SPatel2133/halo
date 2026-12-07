@@ -234,3 +234,46 @@ def grpo_smoke(run_name: str = "grpo-smoke", max_steps: int = 4, data: str = "gr
     if rc != 0:
         raise RuntimeError(f"offline GRPO exited {rc}; see {meta}/train.log")
     return str(meta)
+
+
+@app.function(image=eval_image, gpu="B200", volumes={V: VOL}, timeout=4 * 3600)
+def serve(run_name: str = "base", api_key: str = "", max_minutes: int = 180) -> str:
+    """Serve base Glimmer (or an adapter) behind a Modal tunnel for a local client (the adaptive attacker).
+
+    vLLM requires `api_key` (a random per-run token from the caller), so the tunnel URL alone grants nothing.
+    The URL is published in the `canary-shield-serve` Dict; set Dict["stop"]=True (or hit max_minutes) to end.
+    """
+    import urllib.request
+
+    assert len(api_key) >= 24, "pass a random per-run api_key"
+    VOL.reload()
+    cmd = ["vllm", "serve", MODEL, "--revision", REVISION, "--served-model-name", "base",
+           "--max-model-len", "16384", "--gpu-memory-utilization", "0.90",
+           "--enable-auto-tool-choice", "--tool-call-parser", "muse_glimmer",
+           "--reasoning-parser", "muse_glimmer", "--chat-template", "/root/template.jinja", "--port", "8000",
+           "--api-key", api_key]
+    if run_name != "base":
+        adapter = _adapter_dir(run_name)
+        cmd += ["--enable-lora", "--max-lora-rank", "64", "--lora-modules", f"cs={adapter}"]
+    server = subprocess.Popen(cmd)
+    for _ in range(180):
+        try:
+            req = urllib.request.Request("http://localhost:8000/v1/models", headers={"Authorization": f"Bearer {api_key}"})
+            urllib.request.urlopen(req, timeout=5)
+            break
+        except Exception:
+            if server.poll() is not None:
+                raise RuntimeError("vLLM exited during startup")
+            time.sleep(10)
+    else:
+        raise TimeoutError("vLLM did not come up")
+    d = modal.Dict.from_name("canary-shield-serve", create_if_missing=True)
+    with modal.forward(8000) as tunnel:
+        d[run_name] = tunnel.url
+        d["stop"] = False
+        print("serving at", tunnel.url, flush=True)
+        t0 = time.time()
+        while time.time() - t0 < max_minutes * 60 and not d.get("stop", False):
+            time.sleep(20)
+    server.terminate()
+    return "stopped"
