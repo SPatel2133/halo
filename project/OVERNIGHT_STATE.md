@@ -149,3 +149,5 @@
      3k events would exceed ~$100. Uses: 50-group frozen agreement check (deterministic vs WC labels) + WC scoring
      of base vs final adapter dev-panel trajectories for the write-up.
   Q4 Devin repo access: keep as is.
+- WC billed usage (SDK billing.usage, us region, Dec 1-7): 117 tool events + 2 messages, cost_micros 0 ($0.00).
+  The approved ~3k-event budget is far under the $100 stop; agreement check scheduled after v3a.
