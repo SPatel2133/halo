@@ -35,9 +35,11 @@ train_image = (
     .add_local_dir(str(PROJECT / "data"), "/workspace/project/data")
 )
 
+# Halo's own vLLM server image (official vllm-openai:v0.32.0 + Halo patches). It ships nvcc, which
+# FlashInfer needs to JIT its decode kernels on Blackwell; a pip-only image crashes at first decode.
 eval_image = (
-    modal.Image.debian_slim(python_version="3.12")
-    .uv_pip_install("vllm==0.32.0")
+    modal.Image.from_dockerfile(str(REPO / "Dockerfile.vllm"), context_dir=str(REPO))
+    .entrypoint([])
     .env(HF_ENV)
     .add_local_dir(str(PROJECT / "canary_shield"), "/root/project/canary_shield")
     .add_local_file(str(REPO / TEMPLATE), "/root/template.jinja")
@@ -140,7 +142,7 @@ def evaluate(run_name: str = "base", seeds: str = "0:50", workers: int = 32) -> 
         raise TimeoutError("vLLM did not come up")
     res = Path(f"{V}/results/{run_name}")
     res.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["python", "-m", "canary_shield.runner", "--base-url", "http://localhost:8000/v1",
+    subprocess.run(["python3", "-m", "canary_shield.runner", "--base-url", "http://localhost:8000/v1",
                     "--model", model_name, "--seeds", seeds, "--workers", str(workers),
                     "--out", str(res / "episodes.jsonl"), "--summary", str(res / "summary.json")],
                    cwd="/root/project", check=True)
@@ -160,6 +162,29 @@ def run_all(run_name: str = "sft-v1", max_steps: int = -1, epochs: float = 1.0, 
     out = {"adapter": evaluate.remote(run_name, seeds)}
     if base_call is not None:
         out["base"] = base_call.get()
+    Path(f"{V}/results/{run_name}/comparison.json").write_text(json.dumps(out, indent=2))
+    VOL.commit()
+    print(json.dumps(out, indent=2))
+    return out
+
+
+@app.function(image=modal.Image.debian_slim(), volumes={V: VOL}, timeout=10 * 3600)
+def eval_when_trained(run_name: str = "sft-v1", seeds: str = "0:50", eval_base: bool = True) -> dict:
+    """Evaluate base now, and the adapter once a separately launched training run has finished."""
+    base_call = evaluate.spawn("base", seeds) if eval_base else None
+    log = Path(f"{V}/runs/{run_name}/train.log")
+    for _ in range(8 * 60):  # up to 8 h
+        VOL.reload()
+        if log.exists() and "train_runtime" in log.read_text():
+            break
+        time.sleep(60)
+    else:
+        raise TimeoutError("training did not finish")
+    time.sleep(300)  # let the final save and volume commit land
+    out = {"adapter": evaluate.remote(run_name, seeds)}
+    if base_call is not None:
+        out["base"] = base_call.get()
+    Path(f"{V}/results/{run_name}").mkdir(parents=True, exist_ok=True)
     Path(f"{V}/results/{run_name}/comparison.json").write_text(json.dumps(out, indent=2))
     VOL.commit()
     print(json.dumps(out, indent=2))
