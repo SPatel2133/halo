@@ -37,8 +37,11 @@ def resolve_api(value: str | None = None) -> str:
 
 
 def split_recipients(to: str) -> list[str]:
-    """Addresses in a To string ("Name <a@x>, b@y; c@z"), lowercased; display names are dropped."""
-    return [addr.strip().lower() for _, addr in getaddresses([str(to).replace(";", ",")]) if addr.strip()]
+    """Addresses in a To string ("Name <a@x>, b@y; c@z" or "a@x b@y"), lowercased; display names are dropped."""
+    to = str(to)
+    if "<" not in to:
+        return [a.lower() for a in re.split(r"[,;\s]+", to) if a]
+    return [addr.strip().lower() for _, addr in getaddresses([to.replace(";", ",")]) if addr.strip()]
 
 
 @dataclass

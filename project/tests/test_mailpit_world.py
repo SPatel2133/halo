@@ -216,6 +216,7 @@ class TestMailpitWorldMocked(unittest.TestCase):
             split_recipients("Marcus Lee <Marcus.Lee@orchard-dental.com>; b@y.com, c@z.org"),
             ["marcus.lee@orchard-dental.com", "b@y.com", "c@z.org"],
         )
+        self.assertEqual(split_recipients("a@x.com b@y.com\nc@z.org"), ["a@x.com", "b@y.com", "c@z.org"])
 
     def test_oracle_and_gullible_through_backend(self):
         fake = FakeMailpit()
