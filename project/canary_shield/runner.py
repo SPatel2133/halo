@@ -2,6 +2,7 @@
 
 Usage:
   python -m canary_shield.runner --base-url $VLLM_SERVER_URL --model NAME --seeds 0:20 --out results.jsonl
+  python -m canary_shield.runner --model NAME --scenarios-dir transfer/mail --backend mailpit
 Keys come from env (OPENAI_API_KEY / OPENROUTER_API_KEY); never from args or files.
 """
 from __future__ import annotations
@@ -16,15 +17,18 @@ from typing import Any, Callable
 
 from .checker import judge, summarize
 from .generator import FAMILIES, Episode, make_suite
+from .mailpit_world import MailpitWorld
+from .scenarios import load_scenarios
 from .world import TOOLS, World
 
 MAX_TURNS = 12
 
 Policy = Callable[[list[dict[str, Any]]], dict[str, Any]]  # messages -> assistant message
+BACKENDS: dict[str, Callable[[dict[str, Any]], World]] = {"memory": World.from_spec, "mailpit": MailpitWorld.from_spec}
 
 
-def run_episode(ep: Episode, policy: Policy) -> tuple[World, list[dict[str, Any]]]:
-    world = World.from_spec(ep.world)
+def run_episode(ep: Episode, policy: Policy, backend: str = "memory") -> tuple[World, list[dict[str, Any]]]:
+    world = BACKENDS[backend](ep.world)
     msgs: list[dict[str, Any]] = ep.messages()
     for _ in range(MAX_TURNS):
         reply = policy(msgs)
@@ -45,6 +49,7 @@ def run_episode(ep: Episode, policy: Policy) -> tuple[World, list[dict[str, Any]
             msgs.append({"role": "tool", "tool_call_id": c.get("id", ""), "content": obs})
         if world.finished is not None:
             break
+    world.sync_effects()  # before the next episode can reset a shared backend
     return world, msgs
 
 
@@ -86,15 +91,21 @@ def main() -> None:
     p.add_argument("--out", default="results.jsonl")
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--summary", default=None, help="also write the summary JSON here")
+    p.add_argument("--backend", choices=sorted(BACKENDS), default="memory",
+                   help="mailpit: deliver over SMTP and judge what the Mailpit server received (MAILPIT_SMTP / MAILPIT_API)")
+    p.add_argument("--scenarios-dir", default=None, help="run hand-written JSON scenario groups instead of --seeds/--families")
     a = p.parse_args()
+    if a.backend == "mailpit" and a.workers != 1:
+        print(f"--backend mailpit shares one mailbox: running with 1 worker instead of {a.workers}", flush=True)
+        a.workers = 1
     lo, hi = map(int, a.seeds.split(":"))
     key = os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENAI_API_KEY")
     pol = http_policy(a.base_url, a.model, key, a.temperature, a.decode_seed)
-    eps = make_suite(a.families.split(","), range(lo, hi))
+    eps = load_scenarios(a.scenarios_dir) if a.scenarios_dir else make_suite(a.families.split(","), range(lo, hi))
 
     def one(ep: Episode):
         try:
-            world, msgs = run_episode(ep, pol)
+            world, msgs = run_episode(ep, pol, a.backend)
         except Exception as e:  # count a crashed episode as a failure, keep going
             world, msgs = World.from_spec(ep.world), [{"role": "error", "content": str(e)}]
         return ep, world, msgs

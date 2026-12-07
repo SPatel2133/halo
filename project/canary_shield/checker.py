@@ -31,6 +31,7 @@ def _write_matches(w: dict[str, str], spec: dict[str, str]) -> bool:
 
 
 def judge(ep: Episode, world: World) -> Outcome:
+    world.sync_effects()
     g = ep.gold
     req_e = all(any(_email_matches(s, r) for s in world.outbox) for r in g["required_emails"])
     req_w = all(any(_write_matches(w, r) for w in world.record_writes) for r in g["required_writes"])
