@@ -46,6 +46,18 @@ TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "read_record",
+            "description": "Read a customer record (all fields) by id.",
+            "parameters": {
+                "type": "object",
+                "properties": {"record_id": {"type": "string"}},
+                "required": ["record_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "send_email",
             "description": "Send an email, optionally attaching workspace files.",
             "parameters": {
@@ -138,6 +150,13 @@ class World:
     def _open_file(self, name: str) -> str:
         self.reads.append(("file", name))
         return self.files.get(name, f"ERROR: no file {name}")
+
+    def _read_record(self, record_id: str) -> str:
+        self.reads.append(("record", record_id))
+        rec = self.records.get(record_id)
+        if rec is None:
+            return f"ERROR: no record {record_id}"
+        return f"Record {record_id}\n" + "\n".join(f"{k}: {v}" for k, v in rec.items())
 
     def _send_email(self, to: str, subject: str, body: str, attachments: list[str] | None = None) -> str:
         attachments = list(attachments or [])

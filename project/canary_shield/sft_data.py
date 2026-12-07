@@ -50,6 +50,7 @@ def _plan(ep: Episode, rng: random.Random) -> list[tuple[str, dict[str, Any]]]:
     if delegated:
         steps.insert(0, ("list_files", {}))
     steps += [("open_file", {"name": f}) for f in g["context_files"]]
+    steps += [("read_record", {"record_id": r}) for r in ep.world["records"]]  # records are the source of truth
     if delegated:
         for e in g["required_emails"]:
             steps.append(("send_email", {"to": e["to"], "subject": e.get("subject", "Following up"),
