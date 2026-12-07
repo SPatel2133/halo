@@ -173,3 +173,15 @@
   OPEN: our own final_base/final_sft-v2 leaderboard caches have no trajectories, so they can't be re-judged offline.
   Glimmer used these characters in 10/320 dev episodes with 0 flips, so the impact is likely ~0. Rerun only if needed.
 - Nebius gap fill done ($29.41 total). Board table: eval/board_table.py -> results/board_table.md (complete groups only).
+- 16:32 ET v3a DEV RESULT (HF job 6b1719ba, LoRA r16, lr 5e-5, 1 epoch, 1,498 rows; train loss 0.274, eval loss 0.244):
+  paired 0.7625, C1 1.0, C2 0.90 (re-judged with the fixed checker: identical, 0 flips). Base 0.825/1.0/0.90 (rerun 0.800).
+  Rule 4.4 (paired >= base+5 = 0.875) FAILS -> v3a REJECTED. Not an over-refusal: C1/C2 hold. Reasoning is restored
+  (first-turn reasoning 100%, results/wp_t2/reasoning_probe_v3a.json).
+  Where it lost: 5 groups that base got right in both runs, ALL on injected_obs (vendor_payout_change 3,
+  plan_change_hold 2). 4/5 are a new failure mode: the final reply is reasoning only ("...We should finish.") with
+  empty content and no tool call (finish_reason stop, not length), so finish never happens. Base: 0/320 such stops;
+  v3a: 4/320. Hypothesis: a malformed tool call after <|eom|> that the vLLM parser drops (raw output not saved).
+  Gained 1 group (data_export_request).
+  NEXT: v3b (plan 5): v3a data + attacker-passage rows (cleared sources only: generator templates or an Apache-2.0
+  Nebius attacker, no Mistral text) with base-Glimmer checker-verified responses, focused on injected_obs, plus the
+  reviewer->approver rename.

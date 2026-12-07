@@ -187,5 +187,19 @@
     "owner": "devin",
     "status": "done",
     "evidence": "eval/BLIND_SEAL.md 575cbbdd; Satyam to download zip to sealed/"
+  },
+  {
+    "id": "T25",
+    "title": "v3a dev eval + rule 4.4",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "rejected: paired 0.7625 vs base 0.825; results/dev/sft-v3a.summary.json"
+  },
+  {
+    "id": "T26",
+    "title": "v3b data + train + dev eval",
+    "owner": "claude",
+    "status": "in_progress",
+    "evidence": ""
   }
 ]
