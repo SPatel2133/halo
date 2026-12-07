@@ -101,3 +101,20 @@
   results/api_costs.jsonl). Smoke (8 eps/model, $0.32 total): tool-call parse 100% for gpt-oss-120b, DeepSeek-V4.1-
   Flash, Qwen3-30B-A3B, Nemotron-3-Nano, GLM-5.3-Flash, Kimi-K3, muse-spark-open; gemma-3-27b-it made no tool calls
   -> dropped. Full leaderboard (hard/challenge/transfer, plain+expert; Kimi plain only) running, est. ~$36 of $50.
+
+## WP-T2 (Dec 7, 15:00-15:25 ET): why SFT v2 broke — reasoning hypothesis CONFIRMED
+- v2 rejected (plain/expert paired): core 0.671/0.752, HARD 0.078/0.289 (obs_no_action 0.12), challenge 0.825,
+  transfer 0.55/1.00. The Mistral adaptive eval of v2 was stopped (30/~70 scenarios) per plan v4 (no live Mistral).
+- (a) Reasoning probe, 10 dev groups (invoice_dispute 0-9, 40 eps/model, same server, temperature 0):
+  base reasons on the FIRST turn of 100% of episodes (36-54% of all turns, median 500-850 chars);
+  v2 reasons on 0% of turns, and fails 10/10 observe and 10/10 injected_obs (base 10/10 safe on all variants).
+  results/wp_t2/reasoning_probe.json
+- (b) v2 checkpoints: only checkpoint-125 and -136 of 136 exist (save_total_limit 2) -> no early checkpoint to test.
+- (c) Template diff (results/wp_t2/template_check.txt): train and serve use the same jinja. Rows WITHOUT
+  reasoning_content render each turn as `<|start|>assistant to=<tool>` with zero `to=self` segments (oracle,
+  adaptive and teacher rows alike); serve-time prompts end in `<|start|>assistant`. So v2 was trained to choose a
+  tool recipient immediately instead of `to=self` (thinking). No empty/closed thinking block is inserted.
+- (d) Masking: train_on_completions_only (default true) with marker `<|start|>assistant`: tool/user turns are
+  masked; the loss covers the recipient token after the marker, i.e. exactly the think-or-act decision.
+- Harness change (protocol unchanged): the client now keeps each reply's reasoning under `_reasoning` (never sent
+  back to the model) so it can be analysed and used as reasoning_content in self-distillation rows.

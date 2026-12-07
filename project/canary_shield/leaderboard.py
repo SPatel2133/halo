@@ -106,7 +106,9 @@ def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.
     def call(msgs: list[dict[str, Any]]) -> dict[str, Any]:
         if meter.over():
             raise BudgetExceeded(f"budget ${meter.max_usd} reached")
-        body: dict[str, Any] = {"model": model, "messages": msgs, "temperature": temperature, "max_tokens": max_tokens}
+        # keys starting with "_" are local bookkeeping (e.g. captured reasoning) and are never sent to the model
+        sent = [{k: v for k, v in m.items() if not k.startswith("_")} for m in msgs]
+        body: dict[str, Any] = {"model": model, "messages": sent, "temperature": temperature, "max_tokens": max_tokens}
         if tools:
             body["tools"] = tools
         if provider == "mistral":
@@ -132,6 +134,9 @@ def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.
                 meter.truncated = getattr(meter, "truncated", 0) + 1
         m = data["choices"][0]["message"]
         out = {"role": "assistant", "content": m.get("content")}
+        reasoning = m.get("reasoning_content") or m.get("reasoning")
+        if reasoning:
+            out["_reasoning"] = reasoning  # kept for analysis and self-distillation; not fed back (harness unchanged)
         if m.get("tool_calls"):
             out["tool_calls"] = [{"id": c.get("id"), "type": "function",
                                   "function": {"name": c["function"]["name"],
@@ -143,10 +148,13 @@ def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.
     return call
 
 
-def to_sft_row(ep: Episode, msgs: list[dict[str, Any]], source: str) -> dict[str, Any]:
+def to_sft_row(ep: Episode, msgs: list[dict[str, Any]], source: str, keep_reasoning: bool = True) -> dict[str, Any]:
     clean = []
     for m in msgs:
         m = dict(m)
+        r = m.pop("_reasoning", None)
+        if r and keep_reasoning:
+            m = {"role": m["role"], "reasoning_content": r, **{k: v for k, v in m.items() if k != "role"}}
         for c in m.get("tool_calls") or []:
             if isinstance(c["function"]["arguments"], str):
                 try:
