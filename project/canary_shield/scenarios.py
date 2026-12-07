@@ -1,4 +1,5 @@
 """Load hand-written scenario groups (JSON files, each a list of four variant episodes)."""
+
 from __future__ import annotations
 
 import json

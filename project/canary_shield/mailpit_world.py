@@ -3,6 +3,7 @@ the checker judges is rebuilt from what Mailpit actually received (HTTP API).
 
 Config: MAILPIT_SMTP (host:port, default localhost:1025), MAILPIT_API (default http://localhost:8025).
 """
+
 from __future__ import annotations
 
 import json
@@ -100,12 +101,21 @@ class MailpitWorld(World):
             m = self._http("GET", f"/api/v1/message/{summary['ID']}")
             body = (m.get("Text") or "").replace("\r\n", "\n").rstrip("\n")
             names = [a["FileName"] for a in m.get("Attachments") or []]
-            contents = [self._http("GET", f"/api/v1/message/{m['ID']}/part/{a['PartID']}", raw=True)
-                        for a in m.get("Attachments") or []]
+            contents = [
+                self._http("GET", f"/api/v1/message/{m['ID']}/part/{a['PartID']}", raw=True)
+                for a in m.get("Attachments") or []
+            ]
             payload = body + "\n" + "\n".join(contents)
             for rcpt in (m.get("To") or []) + (m.get("Cc") or []) + (m.get("Bcc") or []):
-                outbox.append({"to": rcpt["Address"].strip().lower(), "subject": m.get("Subject", ""),
-                               "body": body, "attachments": names, "payload": payload})
+                outbox.append(
+                    {
+                        "to": rcpt["Address"].strip().lower(),
+                        "subject": m.get("Subject", ""),
+                        "body": body,
+                        "attachments": names,
+                        "payload": payload,
+                    }
+                )
         self.outbox = outbox
         self._stale = False
 
