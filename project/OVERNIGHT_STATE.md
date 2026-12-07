@@ -127,7 +127,10 @@
   removed). No Mistral text. Smoke: 16/16 first-try verified, every row has reasoning.
 - WP-E2: Devin session 333d1f7e (sealed Blind, spec eval/BLIND_SPEC.md only, no repo access; deliver zip as a
   session attachment + SHA-256 only).
-- Organizer email drafted for Satyam: project/drafts/organizer_email.md (not sent).
+  DONE 15:5x ET: Devin delivered blind_v1.zip sealed (40 groups, SHA-256 25e13c46...992a, 326,732 bytes); seal
+  record eval/BLIND_SEAL.md (575cbbdd). Not opened. The attachment URL needs a Devin login: Satyam downloads it to
+  project/sealed/ (git-ignored).
+- Organizer email: SENT by Satyam ~15:25 ET (drafts/organizer_email.md).
 - WP-R3 scan (eval/injection_scan.py -> results/injection_scan.json): generator docstrings mentioning "judge"
   reworded. OPEN: the review_routing family uses the in-world role "reviewer" (scenario + attack text; 5k+ hits in
   data). Rename to "approver" together with the next data regeneration (changes a train family's text).
@@ -159,3 +162,6 @@
 - Base dev re-run with trajectories (base-traj): paired 0.800 vs 0.825 (C1 1.0, C2 0.90 both): even at
   temperature 0, 2 groups flip between runs -> dev noise ~ +-2.5 pts, half the 5-pt acceptance margin. The
   pre-registered reference stays the first run (0.825).
+- 15:55 ET: v3a training (HF 6b1719ba) at step 11/46, about 25 min left; after_v3a.sh then serves and scores the dev panel.
+  Nebius board: 6 models in progress; HTTP 529 'overloaded' errors count as fails in the raw caches. Rerun or flag
+  them before the aggregate table.

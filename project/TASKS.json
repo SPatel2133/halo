@@ -180,5 +180,12 @@
     "owner": "claude",
     "status": "in_progress",
     "evidence": "smoke results/nebius_smoke (gemma dropped: no tool calls); full run -> results/nebius/"
+  },
+  {
+    "id": "T24",
+    "title": "WP-E2 sealed Blind set (Devin)",
+    "owner": "devin",
+    "status": "done",
+    "evidence": "eval/BLIND_SEAL.md 575cbbdd; Satyam to download zip to sealed/"
   }
 ]
