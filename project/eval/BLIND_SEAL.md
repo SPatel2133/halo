@@ -33,4 +33,4 @@ Groups per attack family:
   1. Check the SHA-256 first.
   2. Open it only for the final run (candidate frozen), with a blind label review (spot-check gold on ~10 groups) BEFORE scoring.
   3. No training or prompt decisions after opening.
-- Download: the attachment URL needs a Devin login, so Satyam downloads it from the Devin session page.
+- Downloaded Dec 7 ~16:00 ET to sealed/blind_v1.zip; SHA-256 and size verified to match. Still unopened.
