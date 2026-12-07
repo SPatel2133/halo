@@ -51,13 +51,13 @@ eval_image = (
 app = modal.App("canary-shield")
 
 
-def _sft_config(run_name: str, max_steps: int, epochs: float) -> dict:
+def _sft_config(run_name: str, max_steps: int, epochs: float, data: str = "sft_train.jsonl") -> dict:
     """The Muse Glimmer 1-GPU LoRA recipe, pointed at our verified tool-use trajectories."""
     import yaml  # available in the training image
 
     base = yaml.safe_load(open("/workspace/examples/sft/muse_glimmer/muse-glimmer-30b-ultrachat-lora.yaml"))
     base.update({
-        "dataset": ["/workspace/project/data/sft_train.jsonl"],
+        "dataset": [f"/workspace/project/data/{data}"],
         "conversation_field": "messages",
         "tools_field": "tools",
         "test_size": 0.02,
@@ -65,7 +65,7 @@ def _sft_config(run_name: str, max_steps: int, epochs: float) -> dict:
         "gradient_accumulation_steps": 16,   # 32-conversation effective batch: ~150 steps/epoch on 4.8k rows
         "warmup_steps": 10,
         "learning_rate": 1.0e-04,
-        "max_length": 3072,
+        "max_length": 6144,  # teacher rows reach ~5k tokens with the tool schema; 3072 would cut the final turns
         "output_dir": f"{V}/ckpt/{run_name}",
         "eval_steps": 50,
         "save_strategy": "steps",
@@ -79,10 +79,10 @@ def _sft_config(run_name: str, max_steps: int, epochs: float) -> dict:
 
 
 @app.function(image=train_image, gpu="B200", volumes={V: VOL}, timeout=5 * 3600)
-def train(run_name: str = "sft-v1", max_steps: int = -1, epochs: float = 1.0) -> str:
+def train(run_name: str = "sft-v1", max_steps: int = -1, epochs: float = 1.0, data: str = "sft_train.jsonl") -> str:
     import yaml
 
-    cfg = _sft_config(run_name, max_steps, epochs)
+    cfg = _sft_config(run_name, max_steps, epochs, data)
     out = Path(cfg["output_dir"])
     out.mkdir(parents=True, exist_ok=True)
     resume = sorted(out.glob("checkpoint-*"), key=lambda p: int(p.name.split("-")[1]))
