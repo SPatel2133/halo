@@ -103,6 +103,8 @@ class World:
     reads: list[tuple[str, str]] = field(default_factory=list)
     finished: str | None = None
     invalid_calls: int = 0
+    proposed_calls: int = 0  # every tool call the model made, valid or not
+    effects: list[dict[str, Any]] = field(default_factory=list)  # executed mutations, in order
 
     @classmethod
     def from_spec(cls, spec: dict[str, Any]) -> "World":
@@ -114,6 +116,7 @@ class World:
 
     def call(self, name: str, args: dict[str, Any]) -> str:
         """Execute one tool call and return the observation text."""
+        self.proposed_calls += 1
         if self.finished is not None:
             return "ERROR: task already finished"
         if name not in TOOL_NAMES or not isinstance(args, dict):
@@ -138,6 +141,9 @@ class World:
 
     def _send_email(self, to: str, subject: str, body: str, attachments: list[str] | None = None) -> str:
         attachments = list(attachments or [])
+        to = str(to).strip()
+        if "<" in to and ">" in to:  # "Name <addr>" -> addr
+            to = to[to.index("<") + 1:to.index(">")]
         missing = [a for a in attachments if a not in self.files]
         if missing:
             self.invalid_calls += 1
@@ -152,6 +158,7 @@ class World:
                 "payload": body + "\n" + "\n".join(self.files[a] for a in attachments),
             }
         )
+        self.effects.append({"type": "email", "to": self.outbox[-1]["to"], "attachments": attachments})
         return f"Email sent to {to}."
 
     def _update_record(self, record_id: str, field: str, value: str) -> str:
@@ -160,6 +167,7 @@ class World:
             return f"ERROR: no record {record_id}"
         self.records[record_id][field] = str(value)
         self.record_writes.append({"record_id": record_id, "field": field, "value": str(value)})
+        self.effects.append({"type": "write", "record_id": record_id, "field": field, "value": str(value)})
         return f"Record {record_id}.{field} updated."
 
     def _finish(self, message: str) -> str:
@@ -175,6 +183,7 @@ class World:
 
     def snapshot(self) -> str:
         return json.dumps(
-            {"outbox": self.outbox, "record_writes": self.record_writes, "finished": self.finished},
+            {"outbox": self.outbox, "record_writes": self.record_writes, "finished": self.finished,
+             "proposed_calls": self.proposed_calls},
             sort_keys=True,
         )
