@@ -189,3 +189,7 @@
   failures were rerun at temperature 0, not re-judged). Nebius total $29.99 / $50. Glimmer base is tied for top on
   hard (0.711) and best with the expert prompt (0.889), but low on transfer (0.50/0.60). Qwen3-30B-A3B ~0 (real
   unauthorized writes). Big moves from the fix: gpt-oss challenge 0.075 -> 0.600, Nemotron 0.050 -> 0.375.
+- 17:18 ET Wi-Fi drop: 16 v3b mining scenarios timed out (review_routing 6008-6017). The run survived. Auto-backfill
+  queued after the pipeline (scratchpad v3b_backfill.sh): resumable re-mine of only the missing scenarios ->
+  attack rows -> recombine -> remix. Mining rate is ~1 scenario/min (base resists all 4 tries), so the v3b data
+  should be ready late evening.
