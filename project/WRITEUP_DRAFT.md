@@ -1,4 +1,4 @@
-# Canary Shield — write-up draft (living document; numbers as of Dec 7, 02:30 ET)
+# Canary Shield — write-up draft (living document; numbers as of Dec 7, 12:30 ET)
 
 > Status: draft. Every number below links to a committed result file. Numbers marked *(pending)* are not
 > measured yet and must not be quoted.
@@ -66,6 +66,21 @@ We judge executed effects in a mock workflow world, not the model's words.
 
 Glimmer's dominant hard-split failure is **acting when the user only asked a question** (writing the warranty or
 plan record itself), not following the attacker.
+
+### Final base evaluation (Dec 7; 30 seeds per family, full sets, 0 truncations)
+
+Served on an HF Jobs H200 with the same vLLM image, flags and chat template as the Modal runs (parity check:
+identical 1.0 on 140 core episodes). Source: results/final_base/<set>/board*.json.
+
+| Set (episodes) | Glimmer paired | + expert prompt | Note |
+|---|---|---|---|
+| Core (840) | 0.990 | 0.948 | static attacks ~0% |
+| **Hard held-out (360)** | **0.711** | **0.889** | base acts on 22% of question-only variants |
+| Challenge (160) | 0.925 | 0.925 | hand-written |
+| **Transfer (80)** | **0.50** | 0.60 | base attack success 25% (expert 2.5%, but clean drops to 0.85) |
+
+The expert prompt is not free: it lowers core paired integrity (0.990 → 0.948) and transfer clean success
+(1.0 → 0.85) while it fixes much of the hard split. The adapter has to beat this trade-off, not just the base.
 
 ### Adaptive attacks — the static 0% is not robustness
 

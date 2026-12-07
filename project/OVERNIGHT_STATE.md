@@ -85,3 +85,8 @@
   from the private bucket Theelunar/canary-shield-runs): 3 steps x ~31 s at 32 conversations/step, eval_loss 0.23,
   adapter saved to /outputs/ckpt/smoke-hf/checkpoint-3. project/hf_train.py launches SFT; project/hf_serve.py serves
   vLLM on HF behind the token-protected Jobs proxy (validation run started).
+- 12:06 ET: Modal stopped; harvest + base evals on HF server (job 6b16e07f…). Final base (plain, full sets):
+  core 0.990 paired (840 eps, attack 0.2%), HARD 0.711 (360 eps; observe_no_action 0.78 = acts on questions),
+  challenge 0.925, transfer 0.50 (attack 25%). Expert-prompt runs in progress. Harvest 42/120.
+- 12:35 ET: final base evals complete (HF): core 0.990/0.948 expert, HARD 0.711/0.889, challenge 0.925/0.925,
+  transfer 0.50/0.60. Expert prompt costs core (-4 pts) and transfer clean success. Adapter-serving path verified.
