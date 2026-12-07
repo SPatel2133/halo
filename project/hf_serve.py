@@ -49,7 +49,12 @@ def start(run: str, timeout: str, adapter: str | None) -> None:
            "--reasoning-parser", "muse_glimmer", "--chat-template", f"{MNT}/serve/template.jinja",
            "--host", "0.0.0.0", "--port", "8000"]
     if run != "base":
-        cmd += ["--enable-lora", "--max-lora-rank", "64", "--lora-modules", f"cs={MNT}/ckpt/{adapter or run}"]
+        # Halo leaves the adapter in checkpoint-<step> dirs only: serve the newest one (or the root, if it holds one).
+        d = f"{MNT}/ckpt/{adapter or run}"
+        resolve = (f'A={d}; [ -f $A/adapter_config.json ] || A=$(ls -d {d}/checkpoint-* | sort -t- -k2 -n | tail -1); '
+                   'echo "serving adapter $A"; ')
+        cmd = ["bash", "-lc", resolve + "exec " + " ".join(cmd) +
+               ' --enable-lora --max-lora-rank 64 --lora-modules "cs=$A"']
     job = run_job(image=IMAGE, command=cmd, flavor="h200", timeout=timeout, name=f"canary-shield-serve-{run}",
                   env={"HF_HOME": "/tmp/hf", "HF_HUB_DISABLE_TELEMETRY": "1"}, secrets={"HF_TOKEN": tok},
                   volumes=[Volume(type="bucket", source=bucket, mount_path=MNT, read_only=True)],
