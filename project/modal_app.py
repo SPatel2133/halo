@@ -35,11 +35,14 @@ train_image = (
     .add_local_dir(str(PROJECT / "data"), "/workspace/project/data")
 )
 
-# Halo's own vLLM server image (official vllm-openai:v0.32.0 + Halo patches). It ships nvcc, which
+# The official vLLM server image Halo builds on (Dockerfile.vllm's release engine). It ships nvcc, which
 # FlashInfer needs to JIT its decode kernels on Blackwell; a pip-only image crashes at first decode.
+# (Modal builds every Dockerfile stage, and Halo's Inkling-2 stage fails, so we start from the base image;
+# Halo's release patches are gpt-oss/harmony specific and don't touch Muse Glimmer.)
 eval_image = (
-    modal.Image.from_dockerfile(str(REPO / "Dockerfile.vllm"), context_dir=str(REPO))
+    modal.Image.from_registry("vllm/vllm-openai:v0.32.0")
     .entrypoint([])
+    .run_commands("ln -sf $(which python3) /usr/local/bin/python && python --version && which nvcc")
     .env(HF_ENV)
     .add_local_dir(str(PROJECT / "canary_shield"), "/root/project/canary_shield")
     .add_local_file(str(REPO / TEMPLATE), "/root/template.jinja")
