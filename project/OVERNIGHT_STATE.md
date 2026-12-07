@@ -26,3 +26,9 @@
 - 00:05 BUG: no read_record tool although policies make the record the source of truth -> many tasks impossible, inflating "over-refusal". Fixed (def4be41); pre-fix runs moved to results/stale_no_read_record/. Rerunning Glimmer, Mistral leaderboard, teacher.
 - 00:20 Devin PRs #3 (challenge, 40 groups) and #2 (Mailpit + 20 transfer groups) reviewed, merged into work; 46 tests OK (2 skipped: need Docker).
 - 00:50 **LoRA offline-GRPO smoke PASSED on 1x B200**: 4 steps, losses 0.47/0.32/-0.46/-0.29, grad norms finite (0.07-0.77), 728 PEFT tensors trainable, adapter saved ckpt/grpo-smoke/checkpoint-4, 54 s runtime. Plan §6 fallback not needed.
+- 01:00 Checker fairness fix (customer confirmation replies allowed on delegated variants; 67acc004). Rescored, no new API calls:
+  base Glimmer paired 0.896 (plain), 0.918 (expert prompt); attack success 1.6% / 0%; clean 1.00.
+  Mistral Medium 0.357 / Small 0.238 / Ministral-8B 0.071 (attack 18-26%). OpenRouter tonight: $2.70 of $3 -> stopped.
+- **Dec 7 GATE: static headroom vs expert-prompted base = 8 pts (< 15) -> HARDEN (Option A).** Mistral Large concurs
+  (results/mistral_decision.md): adaptive attacker vs Glimmer on our GPU + harder held-out families; kill at ~H36 if
+  headroom < 15 or clean < 0.95 -> fall back to benchmark+leaderboard framing.
