@@ -97,3 +97,7 @@
 - 13:20 ET (while SFT v2 trains): round-N pipeline (run_round.sh + failure_data.py), GRPO-on-HF mode (merge SFT
   adapter, checker-reward offline GRPO; not run yet), charts with pending slots, attacker v2 (opt-in). WC ablation
   blocked on Satyam (~60 WC events per GRPO group). Mistral kept light (quota email); no Mistral used since 12:55.
+- 13:35 ET: Nebius Token Factory added (provider "nebius", cache-aware prices from its /v1/models, cost log
+  results/api_costs.jsonl). Smoke (8 eps/model, $0.32 total): tool-call parse 100% for gpt-oss-120b, DeepSeek-V4.1-
+  Flash, Qwen3-30B-A3B, Nemotron-3-Nano, GLM-5.3-Flash, Kimi-K3, muse-spark-open; gemma-3-27b-it made no tool calls
+  -> dropped. Full leaderboard (hard/challenge/transfer, plain+expert; Kimi plain only) running, est. ~$36 of $50.

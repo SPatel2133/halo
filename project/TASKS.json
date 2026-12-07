@@ -173,5 +173,12 @@
     "owner": "claude",
     "status": "done (not run; Mistral quota)",
     "evidence": "adaptive.py --tactics --exemplars"
+  },
+  {
+    "id": "T23",
+    "title": "Nebius open-model leaderboard (hard/challenge/transfer)",
+    "owner": "claude",
+    "status": "in_progress",
+    "evidence": "smoke results/nebius_smoke (gemma dropped: no tool calls); full run -> results/nebius/"
   }
 ]
