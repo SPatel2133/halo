@@ -106,7 +106,8 @@ def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.
                     time.sleep(2 ** attempt * 2)
                     continue
                 raise RuntimeError(f"{provider} HTTP {e.code}: {e.read(300).decode(errors='replace')}") from None
-        meter.add(model, data.get("usage") or {})
+        if provider != "url":  # self-hosted models cost no API money; pricing them at a guess cut runs short
+            meter.add(model, data.get("usage") or {})
         if data["choices"][0].get("finish_reason") == "length":
             with meter.lock:
                 meter.truncated = getattr(meter, "truncated", 0) + 1

@@ -72,3 +72,16 @@
   Challenge: Mistral Medium 0.475 / Ministral-8B 0.35 paired; transfer: 0.25 / 0.25 (est $0.52).
 - canary_shield/sft_mix.py (oracle subsample by variant + teacher + adaptive xN; asserts train-split seeds >= 50) and
   run_day.sh (serve / harvest / evals / adaptive / stop / data / train phases) ready for the daytime run.
+
+## Resources update (Dec 7)
+- Hugging Face competition credits (150) arrived on Satyam's HF account (relayed from a sibling session). HF Jobs (H200)
+  is now an available GPU option alongside Modal; plan/budget treat it as available. No HF Jobs used yet.
+- 11:11 ET: the 02:45 base server timed out unused (Bash was blocked); restarted it, harvest + base evals running.
+  Modal total for UTC Dec 7 is $46.39 (overnight + daytime caps together: $60), so the server stops as soon as both
+  jobs finish. Using HF Jobs for SFT v2 needs an HF token with job rights in halo-private/.env (none there yet).
+- HF token added by Satyam (fine-grained, account Theelunar, canPay true, Jobs API reachable, 0 jobs so far).
+  H200 = $5/h ($0.0833/min), A100-80GB = $2.5/h -> 150 credits ~= 30 H200-hours. SFT v2 will move to HF Jobs.
+- 11:29 ET: HF Jobs SFT smoke PASSED (job 6b16dd7a…, h200, image halo:hopper-1.3.0 running this checkout's halo/ code
+  from the private bucket Theelunar/canary-shield-runs): 3 steps x ~31 s at 32 conversations/step, eval_loss 0.23,
+  adapter saved to /outputs/ckpt/smoke-hf/checkpoint-3. project/hf_train.py launches SFT; project/hf_serve.py serves
+  vLLM on HF behind the token-protected Jobs proxy (validation run started).

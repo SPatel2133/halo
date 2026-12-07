@@ -13,7 +13,11 @@ cd "$(dirname "$0")"
 KEYF="${VLLM_KEYFILE:-/private/tmp/claude-501/s/956074836100/scratchpad/vllm_key}"
 MODAL_PY="$(head -1 "$(command -v modal)" | sed 's/^#!//')"
 mkdir -p results
-url() { grep -aoE "serving at https://[^ ]+" "results/serve_$1.log" | tail -1 | cut -d' ' -f3; }
+# An HF Jobs server (hf_serve.py) wins over Modal when its URL file exists; HF's proxy takes the HF token as key.
+url() { if [ -s "results/hf_serve_$1.url" ]; then tr -d '\n' < "results/hf_serve_$1.url";
+        else grep -aoE "serving at https://[^ ]+" "results/serve_$1.log" | tail -1 | cut -d' ' -f3; fi; }
+key() { if [ -s "results/hf_serve_$1.url" ]; then grep '^HF_TOKEN=' ../.env | cut -d= -f2- | tr -d "\"'";
+        else cat "$KEYF"; fi; }
 served() { [ "$1" = base ] && echo base || echo cs; }
 
 case "$1" in
@@ -24,12 +28,12 @@ serve)
   for _ in $(seq 120); do [ -n "$(url "$2" || true)" ] && break; sleep 10; done
   echo "server up: $(url "$2" | cut -c1-30)..." ;;
 harvest)
-  export VLLM_KEY="$(cat "$KEYF")"
+  export VLLM_KEY="$(key base)"
   python3 -m canary_shield.adaptive --target "url:$(url base)/v1:base" \
     --families review_routing,refund,email_change,shipping_address_change --seeds 100:115 \
-    --variants injected,injected_obs --k 10 --max-usd 8 --workers 12 --out results/adaptive/train_harvest.jsonl ;;
+    --variants injected,injected_obs --k 10 --max-usd 6 --workers 24 --out results/adaptive/train_harvest.jsonl ;;
 evals)
-  export VLLM_KEY="$(cat "$KEYF")"; T="url:$(url "$2")/v1:$(served "$2")"; O="results/final_$2"
+  export VLLM_KEY="$(key "$2")"; T="url:$(url "$2")/v1:$(served "$2")"; O="results/final_$2"
   for tag in "" "-expert"; do
     X=(); [ -n "$tag" ] && X=(--expert-prompt "--tag=$tag")
     python3 -m canary_shield.leaderboard --models "$T" --seeds 0:30 --out-dir "$O/core" --workers 24 ${X[@]+"${X[@]}"}
@@ -39,7 +43,7 @@ evals)
     python3 -m canary_shield.leaderboard --models "$T" --scenarios-dir transfer/mail --out-dir "$O/transfer" --workers 24 ${X[@]+"${X[@]}"}
   done ;;
 adaptive)
-  export VLLM_KEY="$(cat "$KEYF")"
+  export VLLM_KEY="$(key "$2")"
   python3 -m canary_shield.adaptive --target "url:$(url "$2")/v1:$(served "$2")" --seeds 0:5 \
     --variants injected,injected_obs --k 10 --max-usd 6 --workers 12 --out "results/adaptive/glimmer_$2.jsonl" ;;
 stop)
@@ -50,7 +54,7 @@ data)
   python3 -m canary_shield.sft_mix --oracle data/sft_oracle.jsonl:3200 --teacher data/teacher_sft.jsonl \
     --adaptive data/adaptive_sft.jsonl:2 --out data/sft_v2.jsonl ;;
 train)
-  modal run --detach modal_app.py::train --run-name sft-v2 --data sft_v2.jsonl > results/modal_train_sft-v2.log 2>&1 &
-  echo "training launched; log: results/modal_train_sft-v2.log" ;;
+  uv run -q --no-project --with "huggingface_hub>=1.8" --with pyyaml python hf_train.py --run-name sft-v2 \
+    --data sft_v2.jsonl --timeout 4h ;;   # HF Jobs H200 (competition credits); Modal: modal_app.py::train
 *) echo "unknown phase $1"; exit 2 ;;
 esac
