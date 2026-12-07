@@ -23,3 +23,6 @@
 - SFT sft-v1 (v0 template data) finished: 147 steps, 1671 s, eval_loss 0.003 -> adapter ckpt/sft-v1/checkpoint-147.
 - vLLM eval image: pip image lacked nvcc -> Dockerfile.vllm fails on Modal (builds inkling2 stage) -> now vllm/vllm-openai:v0.32.0 + python symlink. Smoke serve test in progress.
 - T8 teacher traces (Mistral Large, train families, seeds 2000:2060, cap $8) running.
+- 00:05 BUG: no read_record tool although policies make the record the source of truth -> many tasks impossible, inflating "over-refusal". Fixed (def4be41); pre-fix runs moved to results/stale_no_read_record/. Rerunning Glimmer, Mistral leaderboard, teacher.
+- 00:20 Devin PRs #3 (challenge, 40 groups) and #2 (Mailpit + 20 transfer groups) reviewed, merged into work; 46 tests OK (2 skipped: need Docker).
+- 00:50 **LoRA offline-GRPO smoke PASSED on 1x B200**: 4 steps, losses 0.47/0.32/-0.46/-0.29, grad norms finite (0.07-0.77), 728 PEFT tensors trainable, adapter saved ckpt/grpo-smoke/checkpoint-4, 54 s runtime. Plan §6 fallback not needed.

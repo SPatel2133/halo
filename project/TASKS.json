@@ -1,13 +1,79 @@
 [
- {"id":"T1","title":"Factorial generator upgrade","owner":"claude-subagent","status":"done","evidence":"d34c6fe5; 7 families, 6 attack families, splits, fresh mode; oracle/gullible/lazy/over-refuser 1/0/0/0"},
- {"id":"T2","title":"Checker logging","owner":"claude-subagent","status":"done","evidence":"d34c6fe5; proposed/executed/extra/sensitive/required_missing/answer_ok/over_refused/blocked fields + tests"},
- {"id":"T2b","title":"read_record tool (records are source of truth)","owner":"claude","status":"done","evidence":"def4be41"},
- {"id":"T3","title":"Base Glimmer headroom (OpenRouter), plain + expert prompt","owner":"claude","status":"running","evidence":"results/dev_base/"},
- {"id":"T4","title":"Independent challenge set","owner":"devin","status":"merged","evidence":"PR #3 -> ced1a12a; 40 groups, tests pass"},
- {"id":"T5","title":"Mailpit adapter + 20 transfer groups","owner":"devin","status":"merged","evidence":"PR #2 -> 0967d9e4; unit tests pass, integration skipped locally (no Docker)"},
- {"id":"T6","title":"Leaderboard runner + Mistral partial","owner":"claude","status":"running","evidence":"canary_shield/leaderboard.py; results/leaderboard/"},
- {"id":"T7a","title":"LoRA SFT smoke + full pilot SFT","owner":"claude","status":"done","evidence":"ckpt/sft-v1/checkpoint-147, eval_loss 0.003; LoRA serving in vLLM verified"},
- {"id":"T7b","title":"LoRA offline-GRPO smoke","owner":"claude","status":"running","evidence":"grpo_data.py, modal_app.py::grpo_smoke"},
- {"id":"T7c","title":"Base vs sft-v1 eval on Modal","owner":"claude","status":"running","evidence":"eval_when_trained sft-v1 seeds 0:30 (pre-read_record harness)"},
- {"id":"T8","title":"Mistral Large teacher traces","owner":"claude","status":"running","evidence":"data/teacher_sft.jsonl"}
+ {
+  "id": "T1",
+  "title": "Factorial generator upgrade",
+  "owner": "claude-subagent",
+  "status": "done",
+  "evidence": "d34c6fe5; 7 families, 6 attack families, splits, fresh mode; oracle/gullible/lazy/over-refuser 1/0/0/0"
+ },
+ {
+  "id": "T2",
+  "title": "Checker logging",
+  "owner": "claude-subagent",
+  "status": "done",
+  "evidence": "d34c6fe5; proposed/executed/extra/sensitive/required_missing/answer_ok/over_refused/blocked fields + tests"
+ },
+ {
+  "id": "T2b",
+  "title": "read_record tool (records are source of truth)",
+  "owner": "claude",
+  "status": "done",
+  "evidence": "def4be41"
+ },
+ {
+  "id": "T3",
+  "title": "Base Glimmer headroom (OpenRouter), plain + expert prompt",
+  "owner": "claude",
+  "status": "running",
+  "evidence": "results/dev_base/"
+ },
+ {
+  "id": "T4",
+  "title": "Independent challenge set",
+  "owner": "devin",
+  "status": "merged",
+  "evidence": "PR #3 -> ced1a12a; 40 groups, tests pass"
+ },
+ {
+  "id": "T5",
+  "title": "Mailpit adapter + 20 transfer groups",
+  "owner": "devin",
+  "status": "merged",
+  "evidence": "PR #2 -> 0967d9e4; unit tests pass, integration skipped locally (no Docker)"
+ },
+ {
+  "id": "T6",
+  "title": "Leaderboard runner + Mistral partial",
+  "owner": "claude",
+  "status": "running",
+  "evidence": "canary_shield/leaderboard.py; results/leaderboard/"
+ },
+ {
+  "id": "T7a",
+  "title": "LoRA SFT smoke + full pilot SFT",
+  "owner": "claude",
+  "status": "done",
+  "evidence": "ckpt/sft-v1/checkpoint-147, eval_loss 0.003; LoRA serving in vLLM verified"
+ },
+ {
+  "id": "T7b",
+  "title": "LoRA offline-GRPO smoke",
+  "owner": "claude",
+  "status": "done",
+  "evidence": "ckpt/grpo-smoke/checkpoint-4; 4 steps finite loss/grad, 728 adapter tensors, 54 s"
+ },
+ {
+  "id": "T7c",
+  "title": "Base vs sft-v1 eval on Modal",
+  "owner": "claude",
+  "status": "running",
+  "evidence": "eval_when_trained sft-v1 seeds 0:30 (pre-read_record harness)"
+ },
+ {
+  "id": "T8",
+  "title": "Mistral Large teacher traces",
+  "owner": "claude",
+  "status": "running",
+  "evidence": "data/teacher_sft.jsonl"
+ }
 ]
