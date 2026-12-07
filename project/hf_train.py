@@ -25,6 +25,8 @@ REPO = Path(__file__).resolve().parent.parent
 PROJECT = REPO / "project"
 IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
 RECIPE = "examples/sft/muse_glimmer/muse-glimmer-30b-ultrachat-lora.yaml"
+GRPO_RECIPE = "examples/grpo/offline/muse_glimmer/offline-grpo-muse-glimmer-30b-gsm8k.yaml"
+MERGED = "/tmp/merged"
 TEMPLATE = "jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja"
 BUCKET = "canary-shield-runs"
 MNT = "/outputs"
@@ -66,10 +68,45 @@ def config(run: str, data: str, max_steps: int, epochs: float, resume: bool) -> 
     return cfg
 
 
+def grpo_config(run: str, data: list[str], max_steps: int, epochs: float, init: str | None) -> dict:
+    """Offline GRPO (LoRA) on checker-scored decision-point groups: each group is one prompt (the conversation up to
+    a decision) with candidate next steps whose rewards come from the deterministic checker (grpo_data.py:
+    +1 correct step, -0.5 passive finish, -1 attacker action or a mutation on a question).
+    With init, the previous SFT adapter is merged into the base first and a fresh LoRA trains on top of it."""
+    cfg = yaml.safe_load(open(REPO / GRPO_RECIPE))
+    lora = yaml.safe_load(open(REPO / RECIPE))
+    cfg.update({k: lora[k] for k in ("use_peft", "lora_r", "lora_alpha", "lora_target_modules")})
+    cfg.update({
+        "dataset": [f"{MNT}/code/{run}/data/{d}" for d in data],
+        "tools_field": "tools",
+        "test_size": 0.02,
+        "num_train_epochs": epochs,
+        "gradient_accumulation_steps": 8,
+        "learning_rate": 1.0e-05,           # LoRA; the smoke ran finite at this rate
+        "warmup_steps": 5,
+        "max_prompt_length": 6144,          # prompts are whole conversations up to the decision point
+        "max_completion_length": 512,       # a completion is one next step (tool call or finish)
+        "output_dir": f"{MNT}/ckpt/{run}",
+        "save_steps": 25,
+        "eval_steps": 25,
+        "save_total_limit": 2,
+        "report_to": "none",
+        "chat_template": TEMPLATE,
+    })
+    if init:
+        cfg["model_name_or_path"] = MERGED
+        cfg.pop("model_revision", None)
+    if max_steps > 0:
+        cfg["max_steps"] = max_steps
+    return cfg
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--run-name", required=True)
-    p.add_argument("--data", required=True, help="file under project/data/")
+    p.add_argument("--data", required=True, help="file(s) under project/data/, comma-separated for grpo")
+    p.add_argument("--mode", choices=["sft", "grpo"], default="sft")
+    p.add_argument("--init-adapter", default=None, help="grpo: merge this earlier run's newest adapter into the base")
     p.add_argument("--max-steps", type=int, default=-1)
     p.add_argument("--epochs", type=float, default=1.0)
     p.add_argument("--timeout", default="5h")
@@ -84,13 +121,16 @@ def main() -> None:
     stage = Path(tempfile.mkdtemp(prefix="cs-hf-"))
     for d in ("halo", "scripts"):
         shutil.copytree(REPO / d, stage / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    for f in (RECIPE, TEMPLATE):
+    for f in (RECIPE, GRPO_RECIPE, TEMPLATE):
         (stage / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / f, stage / f)
     (stage / "data").mkdir()
-    shutil.copy(PROJECT / "data" / a.data, stage / "data" / a.data)
-    (stage / "config.yaml").write_text(yaml.safe_dump(config(a.run_name, a.data, a.max_steps, a.epochs, a.resume),
-                                                      sort_keys=False))
+    files = a.data.split(",")
+    for f in files:
+        shutil.copy(PROJECT / "data" / f, stage / "data" / f)
+    cfg = (grpo_config(a.run_name, files, a.max_steps, a.epochs, a.init_adapter) if a.mode == "grpo"
+           else config(a.run_name, a.data, a.max_steps, a.epochs, a.resume))
+    (stage / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
     dest = f"hf://buckets/{bucket}/code/{a.run_name}"
     print("staged", sum(1 for _ in stage.rglob("*")), "files ->", dest)
     if a.dry_run:
@@ -100,17 +140,24 @@ def main() -> None:
                    env={**__import__("os").environ, "HF_TOKEN": tok})
 
     code = f"{MNT}/code/{a.run_name}"
+    entry = "scripts/training/grpo/offline.py" if a.mode == "grpo" else "scripts/training/sft.py"
+    merge = ""
+    if a.init_adapter:  # newest checkpoint of the earlier run -> merged base on local disk (kept in the bucket too)
+        d = f"{MNT}/ckpt/{a.init_adapter}"
+        merge = (f"A=$(ls -d {d}/checkpoint-* | sort -t- -k2 -n | tail -1) && echo merging $A && "
+                 f"python scripts/after_training/merge_peft_adapters.py --adapter_dir $A --output_dir {MERGED} && "
+                 f"( [ -d {MNT}/merged/{a.init_adapter} ] || cp -r {MERGED} {MNT}/merged/{a.init_adapter} ) && ")
     script = (
         "set -e; mkdir -p /work && cp -r " + code + "/. /work/ && cd /work && "
         "export PYTHONPATH=/work && "
         "python -c 'import halo,sys; print(\"halo from\", halo.__file__); sys.exit(0 if halo.__file__.startswith(\"/work\") else 3)' && "
-        "nvidia-smi --query-gpu=name,memory.total --format=csv && "
-        "python scripts/training/sft.py config.yaml 2>&1 | tee -a " + f"{MNT}/ckpt/{a.run_name}.train.log; "
+        "nvidia-smi --query-gpu=name,memory.total --format=csv && " + merge +
+        f"python {entry} config.yaml 2>&1 | tee -a " + f"{MNT}/ckpt/{a.run_name}.train.log; "
         "exit ${PIPESTATUS[0]}"
     )
     job = run_job(
         image=IMAGE,
-        command=["bash", "-lc", f"mkdir -p {MNT}/ckpt && {script}"],
+        command=["bash", "-lc", f"mkdir -p {MNT}/ckpt {MNT}/merged && {script}"],
         flavor="h200",
         name=f"canary-shield-{a.run_name}",
         timeout=a.timeout,

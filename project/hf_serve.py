@@ -37,13 +37,15 @@ def _token() -> str:
     raise SystemExit("HF_TOKEN missing from .env")
 
 
-def start(run: str, timeout: str, adapter: str | None) -> None:
+def start(run: str, timeout: str, adapter: str | None, base_dir: str | None = None) -> None:
     tok = _token()
     user = HfApi(token=tok).whoami()["name"]
     bucket = f"{user}/{BUCKET}"
     subprocess.run(["hf", "buckets", "cp", str(REPO / TEMPLATE), f"hf://buckets/{bucket}/serve/template.jinja"],
                    check=True, env={**__import__("os").environ, "HF_TOKEN": tok}, stdout=subprocess.DEVNULL)
-    cmd = ["vllm", "serve", MODEL, "--revision", REVISION, "--served-model-name", "base",
+    # A GRPO round trains its LoRA over a merged SFT model: serve that merged base (bucket merged/<run>) instead.
+    model = ["vllm", "serve", f"{MNT}/merged/{base_dir}"] if base_dir else ["vllm", "serve", MODEL, "--revision", REVISION]
+    cmd = model + ["--served-model-name", "base",
            "--max-model-len", "16384", "--gpu-memory-utilization", "0.90",
            "--enable-auto-tool-choice", "--tool-call-parser", "muse_glimmer",
            "--reasoning-parser", "muse_glimmer", "--chat-template", f"{MNT}/serve/template.jinja",
@@ -84,10 +86,11 @@ def main() -> None:
     p.add_argument("--run-name", default="base")
     p.add_argument("--adapter", default=None, help="ckpt subdir in the bucket (default: run name)")
     p.add_argument("--timeout", default="3h")
+    p.add_argument("--base-dir", default=None, help="serve bucket merged/<name> as the base (GRPO rounds)")
     p.add_argument("--job-id", default=None)
     a = p.parse_args()
     if a.action == "start":
-        start(a.run_name, a.timeout, a.adapter)
+        start(a.run_name, a.timeout, a.adapter, a.base_dir)
     else:
         job = a.job_id or (PROJECT / f"results/hf_serve_{a.run_name}.job").read_text().strip()
         cancel_job(job_id=job, token=_token())
