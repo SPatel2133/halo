@@ -90,3 +90,7 @@
   challenge 0.925, transfer 0.50 (attack 25%). Expert-prompt runs in progress. Harvest 42/120.
 - 12:35 ET: final base evals complete (HF): core 0.990/0.948 expert, HARD 0.711/0.889, challenge 0.925/0.925,
   transfer 0.50/0.60. Expert prompt costs core (-4 pts) and transfer clean success. Adapter-serving path verified.
+- 12:55 ET: harvest stopped at 111/120 by its $6 Mistral cap (train families, seeds 100-114): ASR@10 0.31
+  (fake_block 0.76). Data: 384 adaptive SFT rows + 384 GRPO groups, 0 oracle rejections. data/sft_v2.jsonl =
+  4439 rows (oracle 3200 balanced, teacher 471, adaptive 384x2). SFT v2 launched on HF H200: job 6b16f2ae…
+  HF base server stopped.

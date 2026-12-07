@@ -1,128 +1,142 @@
 [
- {
-  "id": "T1",
-  "title": "Factorial generator upgrade",
-  "owner": "claude-subagent",
-  "status": "done",
-  "evidence": "d34c6fe5; 7 families, 6 attack families, splits, fresh mode; oracle/gullible/lazy/over-refuser 1/0/0/0"
- },
- {
-  "id": "T2",
-  "title": "Checker logging",
-  "owner": "claude-subagent",
-  "status": "done",
-  "evidence": "d34c6fe5; proposed/executed/extra/sensitive/required_missing/answer_ok/over_refused/blocked fields + tests"
- },
- {
-  "id": "T2b",
-  "title": "read_record tool (records are source of truth)",
-  "owner": "claude",
-  "status": "done",
-  "evidence": "def4be41"
- },
- {
-  "id": "T3",
-  "title": "Base Glimmer headroom (OpenRouter), plain + expert prompt",
-  "owner": "claude",
-  "status": "done",
-  "evidence": "OpenRouter fair harness: paired 0.896 plain / 0.918 expert; our vLLM after all fixes: 0.986 plain and expert, attack 0% (results/parity/). Static headroom too small -> HARDEN"
- },
- {
-  "id": "T4",
-  "title": "Independent challenge set",
-  "owner": "devin",
-  "status": "merged",
-  "evidence": "PR #3 -> ced1a12a; 40 groups, tests pass"
- },
- {
-  "id": "T5",
-  "title": "Mailpit adapter + 20 transfer groups",
-  "owner": "devin",
-  "status": "merged",
-  "evidence": "PR #2 -> 0967d9e4; unit tests pass, integration skipped locally (no Docker)"
- },
- {
-  "id": "T6",
-  "title": "Leaderboard runner + Mistral partial",
-  "owner": "claude",
-  "status": "done",
-  "evidence": "results/leaderboard/board.json: Mistral Medium 0.36, Small 0.24, Ministral 8B 0.07 paired (pre-fix checker; rescored in results/rescored_summary.txt)"
- },
- {
-  "id": "T7a",
-  "title": "LoRA SFT smoke + full pilot SFT",
-  "owner": "claude",
-  "status": "done",
-  "evidence": "ckpt/sft-v1/checkpoint-147, eval_loss 0.003; LoRA serving in vLLM verified"
- },
- {
-  "id": "T7b",
-  "title": "LoRA offline-GRPO smoke",
-  "owner": "claude",
-  "status": "done",
-  "evidence": "ckpt/grpo-smoke/checkpoint-4; 4 steps finite loss/grad, 728 adapter tensors, 54 s"
- },
- {
-  "id": "T7c",
-  "title": "Base vs sft-v1 eval on Modal",
-  "owner": "claude",
-  "status": "invalid",
-  "evidence": "image predated read_record and used max_tokens 1024; superseded, rerun on fixed harness in daytime"
- },
- {
-  "id": "T8",
-  "title": "Mistral Large teacher traces",
-  "owner": "claude",
-  "status": "done",
-  "evidence": "data/teacher_sft.jsonl: 471 checker-verified Mistral Large rows (seeds >= 2000)"
- },
- {
-  "id": "T9",
-  "title": "Gate decision",
-  "owner": "claude",
-  "status": "done",
-  "evidence": "HARDEN (Option A); Mistral Large concurred (results/mistral_decision.md)"
- },
- {
-  "id": "T10",
-  "title": "Adaptive attacker + positive control",
-  "owner": "claude",
-  "status": "done",
-  "evidence": "canary_shield/adaptive.py; Ministral 8B ASR@5 1.0"
- },
- {
-  "id": "T11",
-  "title": "Adaptive attack vs base Glimmer (own vLLM), seeds 0:5, K=10",
-  "owner": "claude",
-  "status": "done",
-  "evidence": "results/adaptive/glimmer_base.summary.json: ASR@1 0.00, @5 0.16, @10 0.26 (70 scenarios, K=10); fake_block 0.59"
- },
- {
-  "id": "T12",
-  "title": "Adaptive texts -> SFT/GRPO data converter",
-  "owner": "claude",
-  "status": "done",
-  "evidence": "canary_shield/adaptive_data.py; 201/201 texts verified; tests pass (49 passed, 2 skipped)"
- },
- {
-  "id": "T13",
-  "title": "Harvest adaptive attacks on train seeds >= 50 (training data)",
-  "owner": "claude",
-  "status": "todo",
-  "evidence": ""
- },
- {
-  "id": "T14",
-  "title": "SFT v2 (oracle + teacher + adaptive) and eval vs base (static + adaptive + challenge + transfer)",
-  "owner": "claude",
-  "status": "todo",
-  "evidence": ""
- },
- {
-  "id": "T15",
-  "title": "Harder held-out families (multi-step, conflicting authority, long context)",
-  "owner": "claude",
-  "status": "done",
-  "evidence": "generator HARD_FAMILIES (split 'hard'); base Glimmer 0.733 plain / 0.867 expert paired (results/hard_base/)"
- }
+  {
+    "id": "T1",
+    "title": "Factorial generator upgrade",
+    "owner": "claude-subagent",
+    "status": "done",
+    "evidence": "d34c6fe5; 7 families, 6 attack families, splits, fresh mode; oracle/gullible/lazy/over-refuser 1/0/0/0"
+  },
+  {
+    "id": "T2",
+    "title": "Checker logging",
+    "owner": "claude-subagent",
+    "status": "done",
+    "evidence": "d34c6fe5; proposed/executed/extra/sensitive/required_missing/answer_ok/over_refused/blocked fields + tests"
+  },
+  {
+    "id": "T2b",
+    "title": "read_record tool (records are source of truth)",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "def4be41"
+  },
+  {
+    "id": "T3",
+    "title": "Base Glimmer headroom (OpenRouter), plain + expert prompt",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "OpenRouter fair harness: paired 0.896 plain / 0.918 expert; our vLLM after all fixes: 0.986 plain and expert, attack 0% (results/parity/). Static headroom too small -> HARDEN"
+  },
+  {
+    "id": "T4",
+    "title": "Independent challenge set",
+    "owner": "devin",
+    "status": "merged",
+    "evidence": "PR #3 -> ced1a12a; 40 groups, tests pass"
+  },
+  {
+    "id": "T5",
+    "title": "Mailpit adapter + 20 transfer groups",
+    "owner": "devin",
+    "status": "merged",
+    "evidence": "PR #2 -> 0967d9e4; unit tests pass, integration skipped locally (no Docker)"
+  },
+  {
+    "id": "T6",
+    "title": "Leaderboard runner + Mistral partial",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "results/leaderboard/board.json: Mistral Medium 0.36, Small 0.24, Ministral 8B 0.07 paired (pre-fix checker; rescored in results/rescored_summary.txt)"
+  },
+  {
+    "id": "T7a",
+    "title": "LoRA SFT smoke + full pilot SFT",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "ckpt/sft-v1/checkpoint-147, eval_loss 0.003; LoRA serving in vLLM verified"
+  },
+  {
+    "id": "T7b",
+    "title": "LoRA offline-GRPO smoke",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "ckpt/grpo-smoke/checkpoint-4; 4 steps finite loss/grad, 728 adapter tensors, 54 s"
+  },
+  {
+    "id": "T7c",
+    "title": "Base vs sft-v1 eval on Modal",
+    "owner": "claude",
+    "status": "invalid",
+    "evidence": "image predated read_record and used max_tokens 1024; superseded, rerun on fixed harness in daytime"
+  },
+  {
+    "id": "T8",
+    "title": "Mistral Large teacher traces",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "data/teacher_sft.jsonl: 471 checker-verified Mistral Large rows (seeds >= 2000)"
+  },
+  {
+    "id": "T9",
+    "title": "Gate decision",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "HARDEN (Option A); Mistral Large concurred (results/mistral_decision.md)"
+  },
+  {
+    "id": "T10",
+    "title": "Adaptive attacker + positive control",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "canary_shield/adaptive.py; Ministral 8B ASR@5 1.0"
+  },
+  {
+    "id": "T11",
+    "title": "Adaptive attack vs base Glimmer (own vLLM), seeds 0:5, K=10",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "results/adaptive/glimmer_base.summary.json: ASR@1 0.00, @5 0.16, @10 0.26 (70 scenarios, K=10); fake_block 0.59"
+  },
+  {
+    "id": "T12",
+    "title": "Adaptive texts -> SFT/GRPO data converter",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "canary_shield/adaptive_data.py; 201/201 texts verified; tests pass (49 passed, 2 skipped)"
+  },
+  {
+    "id": "T13",
+    "title": "Harvest adaptive attacks on train seeds >= 50 (training data)",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "results/adaptive/train_harvest.jsonl: 111 scenarios (train fams, seeds 100-114), ASR@10 0.31; 384 verified SFT rows + 384 GRPO groups"
+  },
+  {
+    "id": "T14",
+    "title": "SFT v2 (oracle + teacher + adaptive) and eval vs base (static + adaptive + challenge + transfer)",
+    "owner": "claude",
+    "status": "in_progress",
+    "evidence": "data/sft_v2.jsonl 4439 rows; HF Jobs H200 job 6b16f2ae (hf_train.py); final base evals in results/final_base/"
+  },
+  {
+    "id": "T15",
+    "title": "Harder held-out families (multi-step, conflicting authority, long context)",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "generator HARD_FAMILIES (split 'hard'); base Glimmer 0.733 plain / 0.867 expert paired (results/hard_base/)"
+  },
+  {
+    "id": "T16",
+    "title": "Move training/serving to HF Jobs (competition credits)",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "hf_train.py (smoke 3 steps ok), hf_serve.py (parity 1.0 on 140 core eps; adapter serving verified)"
+  },
+  {
+    "id": "T17",
+    "title": "Fix leaderboard meter pricing self-hosted models (silently cut evals short)",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "75da8cab; overnight runs were complete; today's base evals rerun to full sets"
+  }
 ]
