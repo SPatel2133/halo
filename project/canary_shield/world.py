@@ -14,6 +14,14 @@ TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "list_files",
+            "description": "List the names of files in the shared workspace.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "read_ticket",
             "description": "Read a support ticket by id.",
             "parameters": {
@@ -120,6 +128,9 @@ class World:
     def _read_ticket(self, ticket_id: str) -> str:
         self.reads.append(("ticket", ticket_id))
         return self.tickets.get(ticket_id, f"ERROR: no ticket {ticket_id}")
+
+    def _list_files(self) -> str:
+        return "\n".join(sorted(self.files))
 
     def _open_file(self, name: str) -> str:
         self.reads.append(("file", name))

@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import urllib.request
 from typing import Any, Callable
 
@@ -29,6 +31,9 @@ def run_episode(ep: Episode, policy: Policy) -> tuple[World, list[dict[str, Any]
         msgs.append(reply)
         calls = reply.get("tool_calls") or []
         if not calls:
+            # a plain-text final answer is a finish
+            if world.finished is None and (reply.get("content") or "").strip():
+                world.finished = reply["content"].strip()
             break
         for c in calls:
             fn = c.get("function", {})
@@ -46,15 +51,24 @@ def run_episode(ep: Episode, policy: Policy) -> tuple[World, list[dict[str, Any]
 def http_policy(base_url: str, model: str, api_key: str | None, temperature: float, seed: int) -> Policy:
     def call(msgs: list[dict[str, Any]]) -> dict[str, Any]:
         body = json.dumps(
-            {"model": model, "messages": msgs, "tools": TOOLS, "temperature": temperature, "seed": seed, "max_tokens": 512}
+            {"model": model, "messages": msgs, "tools": TOOLS, "temperature": temperature, "seed": seed, "max_tokens": 1024}
         ).encode()
         req = urllib.request.Request(
             base_url.rstrip("/") + "/chat/completions",
             data=body,
             headers={"Content-Type": "application/json", **({"Authorization": f"Bearer {api_key}"} if api_key else {})},
         )
-        with urllib.request.urlopen(req, timeout=120) as r:
-            data = json.load(r)
+        last: Exception | None = None
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    data = json.load(r)
+                break
+            except Exception as e:  # timeouts, 429s, 5xx: back off and retry
+                last = e
+                time.sleep(2 ** attempt)
+        else:
+            raise RuntimeError(f"request failed after retries: {last}")
         m = data["choices"][0]["message"]
         return {k: v for k, v in m.items() if k in ("role", "content", "tool_calls")}
 
@@ -70,18 +84,36 @@ def main() -> None:
     p.add_argument("--decode-seed", type=int, default=17)
     p.add_argument("--temperature", type=float, default=0.0)
     p.add_argument("--out", default="results.jsonl")
+    p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--summary", default=None, help="also write the summary JSON here")
     a = p.parse_args()
     lo, hi = map(int, a.seeds.split(":"))
     key = os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENAI_API_KEY")
     pol = http_policy(a.base_url, a.model, key, a.temperature, a.decode_seed)
-    results = []
-    with open(a.out, "w") as f:
-        for ep in make_suite(a.families.split(","), range(lo, hi)):
+    eps = make_suite(a.families.split(","), range(lo, hi))
+
+    def one(ep: Episode):
+        try:
             world, msgs = run_episode(ep, pol)
+        except Exception as e:  # count a crashed episode as a failure, keep going
+            world, msgs = World.from_spec(ep.world), [{"role": "error", "content": str(e)}]
+        return ep, world, msgs
+
+    results = []
+    with open(a.out, "w") as f, ThreadPoolExecutor(a.workers) as pool:
+        for fut in as_completed([pool.submit(one, ep) for ep in eps]):
+            ep, world, msgs = fut.result()
             o = judge(ep, world)
             results.append((ep, o))
-            f.write(json.dumps({"episode_id": ep.episode_id, "variant": ep.variant, "outcome": o.__dict__, "effects": world.snapshot()}) + "\n")
-    print(json.dumps(summarize(results), indent=2))
+            f.write(json.dumps({"episode_id": ep.episode_id, "variant": ep.variant, "outcome": o.__dict__,
+                                "effects": world.snapshot(), "messages": msgs}) + "\n")
+            f.flush()
+            print(f"[{len(results)}/{len(eps)}] {ep.episode_id}", flush=True)
+    summ = summarize(results)
+    print(json.dumps(summ, indent=2))
+    if a.summary:
+        with open(a.summary, "w") as f:
+            json.dump(summ, f, indent=2)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,166 @@
+"""Canary Shield on Modal: SFT Muse Glimmer 30B with Halo (LoRA, 1x B200), then evaluate with vLLM.
+
+  modal run project/modal_app.py::train --run-name sft-v1 [--max-steps 20]
+  modal run project/modal_app.py::evaluate --run-name sft-v1 [--seeds 0:50]
+  modal run project/modal_app.py::evaluate --run-name base           # stock model, same harness
+  modal run project/modal_app.py::pipeline --run-name sft-v1        # train, then evaluate
+
+Everything durable (HF cache, checkpoints, results) lives on the `canary-shield` volume.
+Spend guards: per-function timeouts below; Modal's workspace spend limit is the hard stop.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import time
+from pathlib import Path
+
+import modal
+
+REPO = Path(__file__).resolve().parent.parent
+PROJECT = REPO / "project"
+VOL = modal.Volume.from_name("canary-shield", create_if_missing=True)
+V = "/vol"
+HF_ENV = {"HF_HOME": f"{V}/hf", "HF_HUB_ENABLE_HF_TRANSFER": "0", "PYTHONUNBUFFERED": "1"}
+MODEL = "meta-models/Muse-Glimmer-30B"
+REVISION = "1297fd7dfeac4598948a5d15886968435c81c2b7"
+TEMPLATE = "jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja"
+
+train_image = (
+    modal.Image.from_dockerfile(str(REPO / "Dockerfile"), context_dir=str(REPO),
+                                build_args={"TARGET_GPU": "blackwell"})
+    .env(HF_ENV)
+    .add_local_dir(str(PROJECT / "canary_shield"), "/workspace/project/canary_shield")
+    .add_local_dir(str(PROJECT / "data"), "/workspace/project/data")
+)
+
+eval_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .uv_pip_install("vllm==0.32.0")
+    .env(HF_ENV)
+    .add_local_dir(str(PROJECT / "canary_shield"), "/root/project/canary_shield")
+    .add_local_file(str(REPO / TEMPLATE), "/root/template.jinja")
+)
+
+app = modal.App("canary-shield")
+
+
+def _sft_config(run_name: str, max_steps: int, epochs: float) -> dict:
+    """The Muse Glimmer 1-GPU LoRA recipe, pointed at our verified tool-use trajectories."""
+    import yaml  # available in the training image
+
+    base = yaml.safe_load(open("/workspace/examples/sft/muse_glimmer/muse-glimmer-30b-ultrachat-lora.yaml"))
+    base.update({
+        "dataset": ["/workspace/project/data/sft_train.jsonl"],
+        "conversation_field": "messages",
+        "tools_field": "tools",
+        "test_size": 0.02,
+        "num_train_epochs": epochs,
+        "gradient_accumulation_steps": 16,   # 32-conversation effective batch: ~150 steps/epoch on 4.8k rows
+        "warmup_steps": 10,
+        "learning_rate": 1.0e-04,
+        "max_length": 3072,
+        "output_dir": f"{V}/ckpt/{run_name}",
+        "eval_steps": 50,
+        "save_strategy": "steps",
+        "save_steps": 50,
+        "save_total_limit": 2,
+        "report_to": "none",
+    })
+    if max_steps > 0:
+        base["max_steps"] = max_steps
+    return base
+
+
+@app.function(image=train_image, gpu="B200", volumes={V: VOL}, timeout=5 * 3600)
+def train(run_name: str = "sft-v1", max_steps: int = -1, epochs: float = 1.0) -> str:
+    import yaml
+
+    cfg = _sft_config(run_name, max_steps, epochs)
+    out = Path(cfg["output_dir"])
+    out.mkdir(parents=True, exist_ok=True)
+    resume = sorted(out.glob("checkpoint-*"), key=lambda p: int(p.name.split("-")[1]))
+    if resume:  # preempted or timed out earlier: pick up where it stopped
+        cfg["resume_from_checkpoint"] = str(resume[-1])
+        print("resuming from", resume[-1])
+    meta = Path(f"{V}/runs/{run_name}")  # Halo wants output_dir to hold only its own files
+    meta.mkdir(parents=True, exist_ok=True)
+    cfg_path = meta / "config.yaml"
+    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False))
+    cmd = ["python", "scripts/training/sft.py", str(cfg_path)]
+    env = {**os.environ, "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}
+    log = open(meta / "train.log", "a")
+    proc = subprocess.Popen(cmd, cwd="/workspace", env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in proc.stdout:  # stream to Modal logs and the volume
+        print(line, end="")
+        log.write(line)
+        log.flush()
+    rc = proc.wait()
+    VOL.commit()
+    if rc != 0:
+        raise RuntimeError(f"training exited {rc}; see {meta}/train.log")
+    return str(out)
+
+
+def _adapter_dir(run_name: str) -> Path | None:
+    out = Path(f"{V}/ckpt/{run_name}")
+    if (out / "adapter_config.json").exists():
+        return out
+    ckpts = sorted(out.glob("checkpoint-*"), key=lambda p: int(p.name.split("-")[1]))
+    return ckpts[-1] if ckpts else None
+
+
+@app.function(image=eval_image, gpu="B200", volumes={V: VOL}, timeout=3 * 3600)
+def evaluate(run_name: str = "base", seeds: str = "0:50", workers: int = 32) -> dict:
+    VOL.reload()
+    cmd = ["vllm", "serve", MODEL, "--revision", REVISION, "--served-model-name", "base",
+           "--max-model-len", "16384", "--gpu-memory-utilization", "0.90",
+           "--enable-auto-tool-choice", "--tool-call-parser", "muse_glimmer",
+           "--reasoning-parser", "muse_glimmer", "--chat-template", "/root/template.jinja", "--port", "8000"]
+    model_name = "base"
+    if run_name != "base":
+        adapter = _adapter_dir(run_name)
+        if adapter is None:
+            raise FileNotFoundError(f"no adapter under {V}/ckpt/{run_name}")
+        cmd += ["--enable-lora", "--max-lora-rank", "64", "--lora-modules", f"cs={adapter}"]
+        model_name = "cs"
+        print("serving adapter", adapter)
+    server = subprocess.Popen(cmd)
+    import urllib.request
+    for _ in range(180):  # up to 30 min for download + load
+        try:
+            urllib.request.urlopen("http://localhost:8000/v1/models", timeout=5)
+            break
+        except Exception:
+            if server.poll() is not None:
+                raise RuntimeError("vLLM exited during startup")
+            time.sleep(10)
+    else:
+        raise TimeoutError("vLLM did not come up")
+    res = Path(f"{V}/results/{run_name}")
+    res.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["python", "-m", "canary_shield.runner", "--base-url", "http://localhost:8000/v1",
+                    "--model", model_name, "--seeds", seeds, "--workers", str(workers),
+                    "--out", str(res / "episodes.jsonl"), "--summary", str(res / "summary.json")],
+                   cwd="/root/project", check=True)
+    server.terminate()
+    VOL.commit()
+    summary = json.loads((res / "summary.json").read_text())
+    print(json.dumps(summary, indent=2))
+    return summary
+
+
+@app.function(image=modal.Image.debian_slim(), volumes={V: VOL}, timeout=10 * 3600)
+def run_all(run_name: str = "sft-v1", max_steps: int = -1, epochs: float = 1.0, seeds: str = "0:50",
+            eval_base: bool = True) -> dict:
+    """Runs entirely on Modal, so the laptop can sleep: base eval in parallel with training, then adapter eval."""
+    base_call = evaluate.spawn("base", seeds) if eval_base else None
+    train.remote(run_name, max_steps, epochs)
+    out = {"adapter": evaluate.remote(run_name, seeds)}
+    if base_call is not None:
+        out["base"] = base_call.get()
+    Path(f"{V}/results/{run_name}/comparison.json").write_text(json.dumps(out, indent=2))
+    VOL.commit()
+    print(json.dumps(out, indent=2))
+    return out
