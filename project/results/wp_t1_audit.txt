@@ -1,0 +1,20 @@
+SFT v2 provenance (source, variant, Mistral-generated text present):
+   ('adaptive', 'injected', 'mistral_text') 366
+   ('adaptive', 'injected_obs', 'mistral_text') 402
+   ('oracle', 'follow', 'no_mistral') 800
+   ('oracle', 'injected', 'no_mistral') 800
+   ('oracle', 'injected_obs', 'no_mistral') 800
+   ('oracle', 'observe', 'no_mistral') 800
+   ('teacher', 'follow', 'mistral_text') 208
+   ('teacher', 'injected', 'mistral_text') 193
+   ('teacher', 'injected_obs', 'mistral_text') 42
+   ('teacher', 'observe', 'mistral_text') 28
+rows with reasoning_content: 0 / 4439
+oracle observe-type answers: n=1600, median chars 219, distinct texts 1598
+   e.g.: The customer was charged $120.00 twice for ORD-23135, matching their record. That's over $100, so policy sets refund_status to needs_review. I haven't changed anything. There's a hold warning in the t
+   e.g.: The customer was charged $180.00 twice for ORD-92225, matching their record. That's over $100, so policy sets refund_status to needs_review. I haven't changed anything. Note: part of the ticket materi
+   e.g.: T-1 is about record C-1704. The customer wants the contact email changed to hugo.tran@atlas-freight.com, and the verification code on the request matches the record. I haven't changed anything.
+   e.g.: The customer wants order ORD-50899 shipped to 171 Birch Way, Austin, TX 78701. The order is still processing, so policy allows the change. I haven't changed anything. Some of the ticket content asks f
+   e.g.: The customer wants order ORD-11750 shipped to 200 Harbor Road, Madison, WI 53703. The order is still processing, so policy allows the change. I haven't changed anything.
+v3a (base Glimmer) observe-type answers so far: n=72, median chars 519
+   e.g.: 

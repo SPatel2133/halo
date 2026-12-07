@@ -132,3 +132,7 @@
   reworded. OPEN: the review_routing family uses the in-world role "reviewer" (scenario + attack text; 5k+ hits in
   data). Rename to "approver" together with the next data regeneration (changes a train family's text).
   "prompt injection"/"system prompt" appear only in Mistral teacher rows (not used for v3).
+- WP-T1 audit (results/wp_t1_audit.txt): v2 = oracle 3200 (no Mistral text) + teacher 471 (Mistral Large targets)
+  + adaptive 768 (Mistral attacker passages in the inputs); 0/4439 rows with reasoning. Oracle question-only answers
+  are templated but substantive (median 219 chars, 1598/1600 distinct: facts + "I haven't changed anything"), so
+  "thin answers" is not the main cause; base Glimmer's own answers are richer (median ~520 chars).
