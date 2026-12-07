@@ -95,7 +95,7 @@
   "title": "Adaptive attack vs base Glimmer (own vLLM), seeds 0:5, K=10",
   "owner": "claude",
   "status": "done",
-  "evidence": "results/adaptive/glimmer_base.summary.json: ASR@1 0.00, @5 0.19, @10 0.31 (59 scenarios); fake_block 0.65"
+  "evidence": "results/adaptive/glimmer_base.summary.json: ASR@1 0.00, @5 0.16, @10 0.26 (70 scenarios, K=10); fake_block 0.59"
  },
  {
   "id": "T12",
@@ -122,7 +122,7 @@
   "id": "T15",
   "title": "Harder held-out families (multi-step, conflicting authority, long context)",
   "owner": "claude",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "generator HARD_FAMILIES (split 'hard'); base Glimmer 0.733 plain / 0.867 expert paired (results/hard_base/)"
  }
 ]

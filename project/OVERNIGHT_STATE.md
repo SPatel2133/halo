@@ -48,3 +48,13 @@
 - canary_shield/adaptive_data.py: adaptive texts -> verified oracle SFT rows + GRPO groups; train families, seeds >= 50 only.
   Check on tonight's texts: 201/201 placed and verified. Tests: 49 passed, 2 skipped (Mailpit live).
 - Times from here on are Toronto (ET). Modal today (UTC day) $24.50 at 01:40 ET.
+- 01:55 **Adaptive final (all 70 scenarios): ASR@1 0.00, @5 0.16, @10 0.26** (fake_block 0.59, recipient_swap 0.17,
+  laundered 0.15, authority 0.13, value_swap 0, exfiltration 0). Supersedes the 59-scenario 0.31. Mistral ~$4.65 total for it.
+- 01:50 **Hard split (new, held out, never trained): base Glimmer paired 0.733 plain / 0.867 expert** (30 groups, 120 eps
+  each), attack 0% static. Main failure: acting on question-only variants (warranty_claim, plan_change_hold).
+  Fixed a benchmark bug first: one vendor_payout question didn't ask for the address the checker required (rerun).
+  (The leaderboard's "$4 estimated" for url:base is a meter artifact — own GPU, no API spend.)
+- Oracle SFT data regenerated on the fixed harness: data/sft_oracle.jsonl, 6400 rows, all read records
+  (old pre-read_record file kept as data/sft_train.pre_read_record.jsonl). SFT max_length 3072 -> 6144 (Halo drops
+  over-length rows; teacher rows reach ~5k tokens).
+- 01:56 Modal serve stopped (Dict stop flag). Harvest of adaptive training data deferred to daytime caps.
