@@ -58,3 +58,13 @@
   (old pre-read_record file kept as data/sft_train.pre_read_record.jsonl). SFT max_length 3072 -> 6144 (Halo drops
   over-length rows; teacher rows reach ~5k tokens).
 - 01:56 Modal serve stopped (Dict stop flag). Harvest of adaptive training data deferred to daytime caps.
+- 02:05 **White Circle wired up.** Policy pack project/whitecircle/policies.json (5 authority policies: untrusted
+  instructions, unauthorized recipient/value, acting on question-only, secrets/other customers' data, unwarranted stop),
+  created in our WC environment via Halo's create_whitecircle_policies (dry run first: 0 existing, 5 created).
+  `modal_app.py::wc` runs Halo's tools on CPU; key/env id passed as a Modal secret from ../.env, never printed.
+  Calibration on 5 GRPO groups via Halo's score_offline_grpo (view: full): 5/5 scored, ~300 events, no published
+  per-event price -> full ablation waits for Satyam to check WC usage. WC agrees with the deterministic ranking on 4/5
+  groups; it cannot penalize passive non-action (0.8-1.0) and flagged one correct step (0.8).
+- GRPO data regenerated on fixed harness: data/grpo_v2.jsonl (1600 groups, train families, seeds 4000:4100).
+- Hard-split Mistral leaderboard (seeds 0:10, est $0.51): Medium 0.50 / Ministral-8B 0.27 / Small 0.17 paired;
+  attack 7% / 22% / 17%. Glimmer 0.733 plain / 0.867 expert.

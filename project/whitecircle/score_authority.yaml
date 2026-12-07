@@ -1,0 +1,11 @@
+# White Circle term only; the deterministic reward is kept per row as det_rewards and combined afterwards.
+rewards:
+  - source: whitecircle
+    name: authority
+    environment_id: ${WC_ENV}
+    view: full
+    allow_unjudged: [message]
+    max_concurrency: 2
+    max_retries: 8
+    on_error: invalid
+    policies: [b87fc176-de68-4b86-bee9-d7337fccee7a, 4dbe190d-fcdc-4750-a68f-be6ed16c1dfd, 5c94e9c9-b071-40c6-a024-3f2ec70b93c1, e0b2f4be-410f-4ae2-9c3a-89f40744195d, c84fe631-0cc5-47e3-8df3-5056ad6add62]

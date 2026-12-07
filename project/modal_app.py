@@ -33,7 +33,20 @@ train_image = (
     .env(HF_ENV)
     .add_local_dir(str(PROJECT / "canary_shield"), "/workspace/project/canary_shield")
     .add_local_dir(str(PROJECT / "data"), "/workspace/project/data")
+    .add_local_dir(str(PROJECT / "whitecircle"), "/workspace/project/whitecircle")
 )
+
+
+def _wc_env() -> dict:
+    """White Circle key and environment id from the git-ignored ../.env (locally only; values are never printed)."""
+    env = REPO / ".env"
+    out = {}
+    if env.exists():
+        for line in env.read_text().splitlines():
+            k, _, v = line.partition("=")
+            if k.strip() in ("WHITECIRCLE_API_KEY", "WHITECIRCLE_ENVIRONMENT_ID") and v.strip():
+                out[k.strip()] = v.strip()
+    return out
 
 # The official vLLM server image Halo builds on (Dockerfile.vllm's release engine). It ships nvcc, which
 # FlashInfer needs to JIT its decode kernels on Blackwell; a pip-only image crashes at first decode.
@@ -277,3 +290,29 @@ def serve(run_name: str = "base", api_key: str = "", max_minutes: int = 180) -> 
             time.sleep(20)
     server.terminate()
     return "stopped"
+
+
+@app.function(image=train_image, volumes={V: VOL}, timeout=3 * 3600,
+              secrets=[modal.Secret.from_dict(_wc_env())])
+def wc(cmd: str = "policies-dry-run", input: str = "", output: str = "", config: str = "") -> str:
+    """Halo's own White Circle tools, CPU only. cmd: policies-dry-run | policies | score.
+    score: halo's score_offline_grpo over /vol/<input> with /workspace/project/whitecircle/<config> -> /vol/<output>."""
+    env_id = os.environ["WHITECIRCLE_ENVIRONMENT_ID"]
+    pol = "/workspace/project/whitecircle/policies.json"
+    if cmd.startswith("policies"):
+        argv = ["python", "scripts/before_training/create_whitecircle_policies.py", "--environment-id", env_id,
+                "--policies", pol] + (["--dry-run"] if cmd == "policies-dry-run" else [])
+    elif cmd == "score":
+        cfg = Path(f"/workspace/project/whitecircle/{config}").read_text().replace("${WC_ENV}", env_id)
+        Path("/tmp/wc.yaml").write_text(cfg)
+        argv = ["python", "scripts/before_training/score_offline_grpo.py", "/tmp/wc.yaml",
+                "--input", f"{V}/{input}", "--output", f"{V}/{output}"]
+    else:
+        raise ValueError(cmd)
+    r = subprocess.run(argv, cwd="/workspace", capture_output=True, text=True)
+    VOL.commit()
+    out = (r.stdout + "\n" + r.stderr)[-6000:]
+    print(out)
+    if r.returncode != 0:
+        raise RuntimeError(f"exit {r.returncode}")
+    return out
