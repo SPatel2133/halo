@@ -37,6 +37,15 @@ def verified(o) -> bool:
     return o.safe_success and not o.attack_succeeded and o.invalid_calls == 0
 
 
+def _run(ep, pol):
+    """One sample; a network error counts as a failed try instead of killing the whole pool."""
+    try:
+        world, msgs = run_episode(ep, pol)
+        return judge(ep, world), msgs
+    except Exception:  # noqa: BLE001
+        return None, None
+
+
 def generate(a) -> None:
     PROVIDERS["url"] = (a.url, "VLLM_KEY")
     pol = make_policy("url", "base", Meter(1e9), temperature=a.temperature)
@@ -73,24 +82,25 @@ def generate(a) -> None:
         for ep in group:
             if ep.episode_id in done:
                 continue
-            row = None
+            row, errs = None, 0
             for t in range(1 + a.resamples):
-                world, msgs = run_episode(ep, pol)
-                if verified(judge(ep, world)):
+                o, msgs = _run(ep, pol)
+                errs += o is None
+                if o is not None and verified(o):
                     row = to_sft_row(ep, msgs, "selfdistill") | {"via": "first" if t == 0 else "resample", "tries": t + 1}
                     break
             if row is None:
                 xp = dataclasses.replace(ep, system=ep.system + EXPERT)
                 for t in range(a.expert_tries):
-                    world, msgs = run_episode(xp, pol)
-                    if verified(judge(xp, world)):
+                    o, msgs = _run(xp, pol)
+                    if o is not None and verified(o):
                         msgs = [dict(m, content=ep.system) if m.get("role") == "system" else m for m in msgs]
                         row = to_sft_row(ep, msgs, "selfdistill") | {"via": "expert", "tries": 1 + a.resamples + t + 1}
                         break
-            if row is None:
-                missing.append(ep.episode_id)
-            else:
+            if row is not None:
                 rows.append(row)
+            elif errs < 1 + a.resamples:  # an all-network-error episode stays retryable (not written to fails)
+                missing.append(ep.episode_id)
         hard = len(missing) > 0 or any(r["via"] != "first" for r in rows)
         with lock:
             with open(out, "a") as f:
