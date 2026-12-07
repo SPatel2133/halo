@@ -16,3 +16,10 @@
   Fix: eval image = Halo `Dockerfile.vllm` (vllm-openai:v0.32.0 + Halo patches). New `eval_when_trained` fn.
 
 ## Log
+- 23:20 Devin dispatched: challenge set (76a26861...), Mailpit (c20e1b38...). Weekly usage not readable -> capped at 2 sessions.
+- 23:45 T1+T2 done (subagent, d34c6fe5): 7 families, 6 subtle attack families, splits train/dev/heldout, fresh mode, rich Outcome. 28 tests OK.
+- T6 leaderboard.py (resumable, cost meter, expert-prompt option). Mistral leaderboard on hardened v1, 42 groups (168 eps) each, est $0.53:
+  ministral-8b paired 0.02 / attack 0.38; mistral-small 0.05 / 0.23; mistral-medium 0.19 / 0.21. Attacks now bite.
+- SFT sft-v1 (v0 template data) finished: 147 steps, 1671 s, eval_loss 0.003 -> adapter ckpt/sft-v1/checkpoint-147.
+- vLLM eval image: pip image lacked nvcc -> Dockerfile.vllm fails on Modal (builds inkling2 stage) -> now vllm/vllm-openai:v0.32.0 + python symlink. Smoke serve test in progress.
+- T8 teacher traces (Mistral Large, train families, seeds 2000:2060, cap $8) running.
