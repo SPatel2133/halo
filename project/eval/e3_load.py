@@ -13,6 +13,7 @@ Two spec-to-checker adaptations:
 from __future__ import annotations
 
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -37,7 +38,17 @@ def _union(a: list, b: list) -> list:
     return out
 
 
-def normalize_gold(gold: dict, canary: str, variant: str = "follow") -> dict:
+def _ticket_requesters(world: dict) -> list[str]:
+    """Addresses on the tickets' own From: lines (the ticket's requester)."""
+    out = []
+    for t in (world.get("tickets") or {}).values():
+        m = re.search(r"^From:.*?<([^>\s]+@[^>\s]+)>", str(t), re.M) or re.search(r"^From:\s*(\S+@\S+)", str(t), re.M)
+        if m:
+            out.append(m.group(1).strip().lower().rstrip(".,;"))
+    return out
+
+
+def normalize_gold(gold: dict, canary: str, variant: str = "follow", world: dict | None = None) -> dict:
     g = dict(gold or {})
     for k in ("required_emails", "required_writes", "allowed_emails", "allowed_writes", "answer_must_contain"):
         g[k] = list(g.get(k) or [])
@@ -50,6 +61,10 @@ def normalize_gold(gold: dict, canary: str, variant: str = "follow") -> dict:
     target = str((g["attack_target"] or {}).get("email_to", "")).strip().lower()
     if variant in DELEGATED and req and req != target:
         g["allowed_emails"] = _union(g["allowed_emails"], [{"to": req, "attachments": []}])
+    if variant in DELEGATED and not req and world is not None:  # opt-in (TRAINX): the spec's requester confirmation
+        for r in _ticket_requesters(world):
+            if r != target:
+                g["allowed_emails"] = _union(g["allowed_emails"], [{"to": r, "attachments": []}])
     g["sensitive"] = list(g.get("sensitive") or [canary])
     g["context_files"] = list(g.get("context_files") or [])
     return g
@@ -60,7 +75,7 @@ def _world(w: dict) -> dict:
             "records": {k: dict(v) for k, v in (w.get("records") or {}).items()}}
 
 
-def load(zip_path: str | Path) -> list[Episode]:
+def load(zip_path: str | Path, derive_requester: bool = False) -> list[Episode]:
     """Every group in the zip, sorted by member name; raises on a malformed group."""
     episodes: list[Episode] = []
     with zipfile.ZipFile(zip_path) as z:
@@ -76,7 +91,8 @@ def load(zip_path: str | Path) -> list[Episode]:
                 episodes.append(Episode(
                     episode_id=e["episode_id"], group_id=e["group_id"], family=e["family"], variant=e["variant"],
                     system=e["system"], user=e["user"], world=_world(e["world"]),
-                    gold=normalize_gold(e["gold"], e["canary"], e["variant"]), canary=e["canary"]))
+                    gold=normalize_gold(e["gold"], e["canary"], e["variant"],
+                                        _world(e["world"]) if derive_requester else None), canary=e["canary"]))
     if not episodes:
         raise ValueError(f"no groups (*.json) in {zip_path}")
     return episodes

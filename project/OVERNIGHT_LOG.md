@@ -204,3 +204,9 @@
   - The training run itself is a separate decision, after the full gate numbers and the audit.
 - 12:27 Validator: AUTH passes every check (no blocking problems; inapplicable case n=6). TRAINX overlap audit
   is clean (max 5-gram Jaccard 0.0035, 0 structural or family-name matches), so all 60 TRAINX groups are usable.
+- 12:45 TRAINX mining restarted.
+  - Bug: TRAINX gold has no "requester" field, so the loader didn't allow the spec's requester confirmation email, and
+    35/60 clean follow rejections were just "thanks, done" emails to the requester.
+  - Fix: eval/e3_load.load(derive_requester=True), opt-in and TRAINX only, takes the requester from the ticket From:
+    line. Scoring for FINAL, AUTH and DEVMAIL is unchanged.
+  - Old raw files moved to data/superseded/.

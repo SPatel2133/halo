@@ -113,7 +113,7 @@ def _zip_episodes(path: str):
         import sys
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
         from eval.e3_load import load as load_e3
-        _ZIP_CACHE[path] = {e.episode_id: e for e in load_e3(path)}
+        _ZIP_CACHE[path] = {e.episode_id: e for e in load_e3(path, derive_requester=True)}
     return _ZIP_CACHE[path]
 
 
