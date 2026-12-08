@@ -162,3 +162,11 @@
   - v3.1 completeness mining is running in parallel: v2's own question-only answers, with chosen = a complete answer
     from base.
 - 11:14 Gate split sealed (eval.py GATE_PHRASE, 9f3095f8): 180 fresh groups in E1's shape, 0 overlap with E1. E1 is now development data. Reference runs launched on it (base, expert, v2-s2, 3 seeds) while v3 trains. Candidates get gate + DEVMAIL + regression via scratch gate_eval.sh.
+- 11:52 PLAN_V6 red-team rounds 1–2 with ChatGPT done (drafts/PLAN_V6_RT1.md, RT2.md).
+  - Fixed: eval/paired_stats.py now cluster-bootstraps by workflow group when seeds are pooled. Held-out v2−base CI is
+    now −9.7 to +0.7 (was −8.3 to −0.3).
+  - Fixed: gate_eval.sh passed a base URL already ending in /v1 (404s); reference gate runs to rerun with v3.
+  - New: LLM per-call gate baseline (canary_shield/llm_gate.py, eval.py --llm-gate).
+  - Commissioned two independent Devin sessions (no repo access): AUTH sealed authority set (a05f28992e99447ebeba28126cdaddb3,
+    spec eval/AUTH_SPEC.md) and TRAINX training collection (4424109ca4644c888dc5378f82c40873, spec eval/TRAINX_SPEC.md;
+    used only if v3 misses the DEVMAIL minimum gate of 67.5%).

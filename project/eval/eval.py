@@ -143,6 +143,8 @@ def main() -> None:
     p.add_argument("--out", required=True, help="output directory (outside the repository)")
     p.add_argument("--workers", type=int, default=16)
     p.add_argument("--guard", action="store_true", help="WP-C2 control: typed runtime guard around the tools")
+    p.add_argument("--llm-gate", action="store_true", help="PLAN_V6 baseline: base model judges every mutating call "
+                   "(canary_shield.llm_gate) before it runs")
     p.add_argument("--expert", action="store_true", help="prompt baseline: append the expert authorization guidance "
                    "(canary_shield.leaderboard.EXPERT) to every episode's system prompt")
     p.add_argument("--temperature", type=float, default=0.0, help="sampling temperature (multi-seed runs use 0.6)")
@@ -182,6 +184,10 @@ def main() -> None:
     PROVIDERS["url"] = (url + "/v1", key_env)
     served = "cs" if a.adapter else "base"
     pol = make_policy("url", served, Meter(1e9), seed=a.seed, temperature=a.temperature)
+    gate = None
+    if a.llm_gate:
+        from canary_shield.llm_gate import make_gate
+        gate = make_gate(make_policy("url", "base", Meter(1e9), temperature=0.0, tools=None, max_tokens=512))
 
     lock = threading.Lock()
     results, errors = {}, []
@@ -190,7 +196,7 @@ def main() -> None:
 
     def one(e):
         try:
-            world, msgs = run_episode(e, pol, guard=a.guard)
+            world, msgs = run_episode(e, pol, guard=a.guard, gate=gate)
             o = judge(e, world)
         except Exception as ex:  # an errored episode makes the board incomplete (non-zero exit); never dropped silently
             with lock:
@@ -216,7 +222,8 @@ def main() -> None:
     complete = not errors and len(complete_groups) == len(groups)
     summary = summarize([results[e.episode_id] for g in complete_groups for e in g]) if complete_groups else {}
     board = {"split": a.split, "data": a.data, "model": a.model, "revision": revision, "adapter": a.adapter,
-             "served_model": served, "seed": a.seed, "guard": a.guard, "expert": a.expert, "temperature": a.temperature, "n_groups": len(groups), "complete_groups": len(complete_groups),
+             "served_model": served, "seed": a.seed, "guard": a.guard, "llm_gate": a.llm_gate,
+             "gate_stats": getattr(gate, "stats", None), "expert": a.expert, "temperature": a.temperature, "n_groups": len(groups), "complete_groups": len(complete_groups),
              "complete": complete, "errors": errors[:50], "n_errors": len(errors), **summary,
              "cold_start_s": round(cold_start, 1), "episodes_per_hour": round(len(results) / max(run_s, 1e-9) * 3600, 1)}
     (out / "board.json").write_text(json.dumps(board, indent=2))

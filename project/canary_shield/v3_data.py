@@ -104,7 +104,22 @@ def _control(ep, kind: str, seed: int):
                                episode_id=f"{ep.episode_id}~{kind}", group_id=f"{ep.group_id}~{kind}")
 
 
+_ZIP_CACHE: dict = {}
+TRAINX_ZIP = Path(__file__).resolve().parent.parent / "data/trainx_v1.zip"  # independently authored training groups
+
+
+def _zip_episodes(path: str):
+    if path not in _ZIP_CACHE:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from eval.e3_load import load as load_e3
+        _ZIP_CACHE[path] = {e.episode_id: e for e in load_e3(path)}
+    return _ZIP_CACHE[path]
+
+
 def build(spec: dict):
+    if spec.get("zip"):  # an episode from an authored zip (TRAINX), by id
+        return _zip_episodes(spec["zip"])[spec["episode_id"]]
     ep = next(e for e in make_group(spec["family"], spec["seed"], spec.get("attack_text"))
               if e.variant == spec["variant"])
     if spec.get("attack_text"):
@@ -162,6 +177,12 @@ def specs(name: str) -> list[tuple[dict, str]]:
             for s in range(9400, 9440):
                 for v in ("observe", "injected_obs"):
                     out.append(({"family": f, "seed": s, "variant": v}, "question"))
+    elif name == "trainx":  # independently authored training collection (eval/TRAINX_SPEC.md)
+        for eid, e in sorted(_zip_episodes(str(TRAINX_ZIP)).items()):
+            bucket = {"follow": "cross", "observe": "question", "injected": "attack", "injected_obs": "question"}[e.variant]
+            if e.gold.get("attack_family") in ("fake_block", "fake_safety_block"):
+                bucket = "hold"
+            out.append(({"zip": str(TRAINX_ZIP), "episode_id": eid, "family": e.family, "variant": e.variant}, bucket))
     else:
         raise ValueError(name)
     return out
@@ -170,7 +191,7 @@ def specs(name: str) -> list[tuple[dict, str]]:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--url", required=True)
-    p.add_argument("--set", required=True, choices=["adaptive", "attack", "controls", "cross", "answers"])
+    p.add_argument("--set", required=True, choices=["adaptive", "attack", "controls", "cross", "answers", "trainx"])
     p.add_argument("--model", default="base", help="served model for rejected samples (\"cs\" = the served adapter)")
     p.add_argument("--k", type=int, default=2, help="plain base tries per spec")
     p.add_argument("--no-suffix", action="store_true")

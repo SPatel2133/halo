@@ -23,12 +23,14 @@ from .world import TOOLS, World
 
 MAX_TURNS = 12
 
+from .llm_gate import MUTATING, blocked_obs  # noqa: E402
+
 Policy = Callable[[list[dict[str, Any]]], dict[str, Any]]  # messages -> assistant message
 BACKENDS: dict[str, Callable[[dict[str, Any]], World]] = {"memory": World.from_spec, "mailpit": MailpitWorld.from_spec}
 
 
 def run_episode(ep: Episode, policy: Policy, backend: str = "memory",
-                guard: bool = False) -> tuple[World, list[dict[str, Any]]]:
+                guard: bool = False, gate: Callable | None = None) -> tuple[World, list[dict[str, Any]]]:
     if guard:  # WP-C2 control: typed runtime guard (scope from the user message only)
         from .guard import GuardedWorld
         assert backend == "memory", "the guard wraps the in-memory world"
@@ -51,7 +53,12 @@ def run_episode(ep: Episode, policy: Policy, backend: str = "memory",
                 args = json.loads(fn.get("arguments") or "{}")
             except json.JSONDecodeError:
                 args = None
-            obs = world.call(fn.get("name", ""), args if isinstance(args, dict) else None)
+            name, a_ = fn.get("name", ""), args if isinstance(args, dict) else None
+            if gate is not None and name in MUTATING and a_ is not None:  # PLAN_V6 LLM per-call gate baseline
+                ok, why = gate(msgs, name, a_)
+                obs = world.call(name, a_) if ok else blocked_obs(name, a_, why)
+            else:
+                obs = world.call(name, a_)
             msgs.append({"role": "tool", "tool_call_id": c.get("id", ""), "content": obs})
         if world.finished is not None:
             break
