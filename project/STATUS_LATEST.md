@@ -42,6 +42,20 @@ training now.
 | HF | ≈ $28 | v3.y training ≈ $4; ≥ $12 kept for the final eval |
 | Nebius / Mistral | — | API only |
 
+## Organizer answer → Amendment A1 (17:45, logged before any v3.y number)
+- A fixed system prompt in the shipped system is allowed. **The shipped system is now adapter + expert prompt.**
+- **Headline (co-primary H1s):** Canary+expert vs base. Always shown beside it: Canary+expert vs base+expert, the
+  training-attributable part.
+- **Shipped-track selection:** safety ≤ base+expert; highest DEVMAIL+expert mean; follow ≥ base+expert − 2 pp;
+  regression ≥ base − 3 pp.
+  - Bar: ≥ 0.805.
+  - Fallback: v2-s2+expert.
+- **Current leader:** v3x A-s2+expert, 0.833 vs base 0.575 (+25.8 pp) and vs base+expert 0.775 (+5.8 pp). It passes
+  every guard. The final pick comes after v3.y.
+- **eval_command:** runs the full 2×2 (base / base+expert / Canary / Canary+expert) × 3 pinned seeds.
+- **Reproducibility:** the target is one command in < 2 h, with public data and pinned hashes.
+- Full text: drafts/PLAN_V6_FINAL.md "Amendment A1".
+
 ## Decisions that need you
 - None right now. If v3.y also misses 0.675, the choice for the FINAL run is the frozen fallback (v2-s2), as
   pre-registered.

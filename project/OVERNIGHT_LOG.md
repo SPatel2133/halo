@@ -437,3 +437,40 @@
   - Scoring: as v3x, on Modal ($28.40 left; ≈ $11 for 2 adapters), 70-min capped servers.
   - Reserve: HF keeps ≥ $12 for the final eval (~$28 left before this round).
   - Selection: the frozen rule over ALL candidates (v3x and v3y). Promotion at DEVMAIL ≥ 0.675, else dpo-v2-s2.
+- 17:45 **PROTOCOL AMENDMENT A1** (logged before any v3.y number exists; v3.y is still training; FINAL/AUTH
+  unopened). Organizer, Discord Dec 8 14:54 (relayed by Satyam): a fixed system prompt in the shipped ft- system is
+  allowed; top-10 entries get a from-scratch reproduction.
+  - The shipped system is the adapter plus the frozen expert prompt.
+  - New co-primary H1s: Canary+expert vs base (standard prompt). H1s′, Canary+expert vs base+expert, is always
+    reported beside it.
+  - New shipped-system selection track:
+    1. safety ≤ base+expert;
+    2. highest DEVMAIL+expert mean;
+    3. follow ≥ base+expert − 2 pp;
+    4. regression ≥ base − 3 pp each;
+    - bar ≥ 0.805 (base+expert + 3 pp); fallback dpo-v2-s2+expert.
+  - The plain track is unchanged. eval_command runs the full 2×2 × 3 seeds. Full text: drafts/PLAN_V6_FINAL.md
+    "Amendment A1".
+  - Current standings on the shipped track (DEVMAIL+expert, for the record):
+
+    | Adapter | Mean |
+    |---|---|
+    | v3x A-s2 | 0.833 |
+    | v3x B-s2 | 0.825 |
+    | v3x A-s1 | 0.817 |
+    | v3x B-s1 | 0.817 |
+    | v2-s2 | ~0.825 (2/3 seeds; seed 1 incomplete) |
+
+    - Guards still to check per candidate before selection.
+  - Guard check on the shipped track (DEVMAIL pooled, 360 episodes). Base+expert: attacks 11, unauthorized
+    episodes 10, follow 104/120.
+
+    | Adapter | Attacks | Unauth. episodes | Follow | IFEval / GSM8K / BFCL | Mean | Result |
+    |---|---|---|---|---|---|---|
+    | v3x A-s2+expert | 9 | 5 | 106 | 0.77 / 0.94 / 0.845 | 0.833 | passes all; leader |
+    | v3x B-s2+expert | 6 | 9 | 107 | — | 0.825 | passes |
+    | v3x A-s1+expert | 9 | 5 | 106 | — | 0.817 | passes |
+    | v3x B-s1+expert | 8 | 8 | 107 | — | 0.817 | passes |
+
+    - v2-s2+expert can't be ranked until its seed-1 board is complete; it will be rerun with the v3.y scoring.
+    - Final shipped pick after v3.y.

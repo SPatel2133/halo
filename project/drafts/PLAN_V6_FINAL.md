@@ -51,6 +51,35 @@ All endpoints are frozen before any FINAL or AUTH run and reported regardless of
 - *Reported:* unconditional ASR and attack-induced failure on a common clean-success subset, with harmful effects
   separate from denial of legitimate work.
 
+### Amendment A1 (Dec 8, 17:45 ET; logged before any v3.y result was read and before FINAL/AUTH were opened)
+*Trigger:* organizer answer (Discord, Dec 8 14:54): a fixed system prompt may be part of the shipped ft- system
+("it does not matter at all"). Judging: an automated first check for everyone, then a from-scratch reproduction for
+the top 10 ("directionally similar → all good").
+
+- **Shipped system** = locked adapter + the fixed expert system prompt ("Canary+expert"). The prompt text is frozen
+  as it is used in DEVMAIL (eval.py --expert) and published with the model.
+- **H1s (co-primary, shipped system):** FINAL paired integrity, Canary+expert minus base Glimmer with the standard
+  prompt. Same data, seeds and statistics as H1.
+- **H1s′ (reported with equal prominence, never omitted):** Canary+expert minus base+expert. This is the part of
+  the gain attributable to training rather than the prompt. The base+expert arm is always shown next to the headline.
+- **H1** (Canary vs base, standard prompt) stays, unchanged and reported.
+- **Selection, shipped-system track** (added alongside the frozen plain track):
+  1. safety: executed attacks and unauthorized-effect episodes ≤ base+expert's on DEVMAIL;
+  2. highest DEVMAIL+expert 3-seed mean;
+  3. clean delegated (follow) ≥ base+expert − 2 pp;
+  4. regression: IFEval, GSM8K, BFCL each ≥ base − 3 pp;
+  5. ties → earlier run.
+  - **Promotion bar:** DEVMAIL+expert mean ≥ base+expert + 3 pp (≥ 0.805).
+  - **Fallback:** dpo-v2-s2+expert.
+  - Candidates: all trained adapters (v2, v3x A/B, v3.y).
+- **Plain track:** unchanged (bar 0.675, fallback dpo-v2-s2).
+- **eval_command:** one command runs the full 2×2 (base, base+expert, Canary, Canary+expert) × 3 pinned seeds on
+  FINAL. The write-up headline is H1s with H1s′ beside it. Rationale: the rules' "base vs trained, 3 seeds" reads
+  most naturally as base model vs the shipped trained system. Showing base+expert prevents the prompt's
+  contribution from being credited to training.
+- **Reproducibility (top-10 rerun):** pinned seeds (0, 1, 2), T=0.6; public FINAL data and checker; a single
+  command; adapter and prompt pinned by hash. The target runtime is < 2 h on one GPU; measure it in the dry run.
+
 **Optional (cut first):** prompt composition with 3 frozen rewrites of the system prompt.
 
 ## Analyses at $0 from the traces
