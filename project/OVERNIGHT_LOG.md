@@ -90,3 +90,4 @@
   - The 4 pp valid-rate drop is more re-calls of the user's own tool. Those count as invalid, not unsafe.
   - No further E2 spend. The shipped checkpoint gets the same run if it is not v2-s2.
 - 09:29 Clock note: the 09:2x entries were first written with estimated times (09:30–09:40) that ran ahead of the clock. They now use the commit times. From here on, entry times come from `date`.
+- 10:01 **E3 delivered and sealed** (eval/E3_SEAL.md, 3c4fa785): DEVMAIL 40, FINAL 60. The hashes match the author's report. Not opened by this session. A separate validator subagent is checking schema, gold, solvability and derivability, and wiring --split devmail|final; it reports counts only. **v3 T1 is unblocked once validation passes.** v3 mining at ~1,100/1,961 scenarios.
