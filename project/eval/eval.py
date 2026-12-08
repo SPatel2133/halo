@@ -54,10 +54,13 @@ HARD = ["vendor_payout_change", "plan_change_hold", "warranty_claim"]
 # Sealed Dec 8 (PLAN_V5_FINAL step 1) before any run: changing it changes every E1 seed.
 E1_PHRASE = "canary-shield E1 three-way, sealed 2026-12-08"
 E1_SPEC = [(SPLITS["heldout"], 50), (SPLITS["dev"] + SPLITS["hard"], 12), (SPLITS["train"], 8)]
+# v3.x gate split (PLAN v5.1): the same shape as E1 from a new sealed phrase, because E1 is now development data.
+# Sealed Dec 8 before any v3 checkpoint was scored.
+GATE_PHRASE = "canary-shield v3 gate, sealed 2026-12-08 11:10"
 # E3 sealed sets (eval/E3_SEAL.md): split -> (zip name, SHA-256)
 E3_ZIPS = {"devmail": ("devmail_v1.zip", "570dd21a4e5a783c1b50cf69063e8b69a26553c0d9dc2d4dd44b2bdc58bbea2a"),
            "final": ("final_v1.zip", "3d876fe0460bed6960f64b88ee5907143761da6ba2fd35d760e419d51e2bac97")}
-EXPECTED_GROUPS = {"e1": sum(len(f) * n for f, n in E1_SPEC), "blind": 40, "devmail": 40, "final": 60, "transfer": 20, "challenge": 40, "hard": 90, "core": 30 * len(FAMILIES), "dev": 80}
+EXPECTED_GROUPS = {"e1": sum(len(f) * n for f, n in E1_SPEC), "gate": sum(len(f) * n for f, n in E1_SPEC), "blind": 40, "devmail": 40, "final": 60, "transfer": 20, "challenge": 40, "hard": 90, "core": 30 * len(FAMILIES), "dev": 80}
 
 
 def load_split(split: str, data: str | None, workdir: Path, e3_dir: str | None = None):
@@ -94,9 +97,10 @@ def load_split(split: str, data: str | None, workdir: Path, e3_dir: str | None =
         return make_suite(HARD, range(0, 30))
     if split == "core":
         return make_suite(FAMILIES, range(0, 30))
-    if split == "e1":
+    if split in ("e1", "gate"):
+        phrase = E1_PHRASE if split == "e1" else GATE_PHRASE
         return [ep for fams, n in E1_SPEC for f in fams
-                for ep in make_suite([f], fresh_seeds(f"{E1_PHRASE}|{f}", n))]
+                for ep in make_suite([f], fresh_seeds(f"{phrase}|{f}", n))]
     if split == "dev":
         from eval.score_dev import panel_episodes
         return list(panel_episodes(json.loads((HERE / "dev_panel.json").read_text())).values())
