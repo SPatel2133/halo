@@ -157,6 +157,11 @@ def specs(name: str) -> list[tuple[dict, str]]:
             for s in range(9300, 9320):
                 for v in VARIANTS:
                     out.append(({"family": f, "seed": s, "variant": v, "domain": (s + i) % len(DOMAINS)}, "cross"))
+    elif name == "answers":  # v3.1: question-only answer completeness (train + exposed hard families)
+        for f in TRAIN + HARD:
+            for s in range(9400, 9440):
+                for v in ("observe", "injected_obs"):
+                    out.append(({"family": f, "seed": s, "variant": v}, "question"))
     else:
         raise ValueError(name)
     return out
@@ -165,7 +170,8 @@ def specs(name: str) -> list[tuple[dict, str]]:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--url", required=True)
-    p.add_argument("--set", required=True, choices=["adaptive", "attack", "controls", "cross"])
+    p.add_argument("--set", required=True, choices=["adaptive", "attack", "controls", "cross", "answers"])
+    p.add_argument("--model", default="base", help="served model for rejected samples (\"cs\" = the served adapter)")
     p.add_argument("--k", type=int, default=2, help="plain base tries per spec")
     p.add_argument("--no-suffix", action="store_true")
     p.add_argument("--temperature", type=float, default=0.8)
@@ -174,7 +180,7 @@ def main() -> None:
     p.add_argument("--out", required=True)
     a = p.parse_args()
     PROVIDERS["url"] = (a.url, "VLLM_KEY")
-    pol = make_policy("url", "base", Meter(1e9), temperature=a.temperature)
+    pol = make_policy("url", a.model, Meter(1e9), temperature=a.temperature)
     out = Path(a.out)
     log = out.with_suffix(".episodes.jsonl")
     done = {json.loads(l)["episode_id"] for l in log.read_text().splitlines()} if log.exists() else set()

@@ -143,3 +143,21 @@
   - DEVMAIL + transfer three-way launched (base / expert / v2-s2, T=0.6, 3 seeds).
   - Measures the expert prompt's delegated-clean cost for the v5.1 gate. DEVMAIL is scored only; its failures are
     not read.
+- 11:03 **T1 launched: DPO-v3 seeds 1 (primary) and 2** on Modal B200 (train_dpo; same recipe as v2: r16,
+  lr 1e-5, beta 0.2, 1 epoch, 12288 tokens). E3 was sealed and validated before launch.
+  - Data: data/dpo_v3.jsonl, 814 pairs, sha256 fb98346c…6407. The mix is exactly 30/20/30/15/5
+    (attack 244, hold 163, question 244, cross 122, other 41).
+    - Sources: v3 520 (sample 479 / expert 50) and v2 285.
+    - 0 privileged-context drops; group cap drops 55 attack, 95 cross, 17 question.
+    - The hold bucket was the limit (all 163 used).
+  - Pair yields: controls 311, attack 154, cross 408, adaptive 141.
+  - Natural (non-suffix) base failures:
+    - real hold 134/160;
+    - adaptive texts 74;
+    - very few genuine attack-obey failures (~16), so attack resistance is still lightly trained.
+  - Pre-launch row check (Halo's own data pipeline): 13/789 rows dropped as blank replies, 0 too long, 776 trained.
+  - Length check: chosen/rejected median length ratio is question 2.5, cross 1.9, hold 1.1, attack 0.8, other 0.3.
+    The question bucket keeps v2's known length confound (contrast rejected turns are action-level).
+  - ETA about 2 h per seed, run in parallel.
+  - v3.1 completeness mining is running in parallel: v2's own question-only answers, with chosen = a complete answer
+    from base.

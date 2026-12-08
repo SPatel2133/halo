@@ -32,7 +32,8 @@ train_image = (
                                 build_args={"TARGET_GPU": "blackwell"})
     .env(HF_ENV)
     .add_local_dir(str(PROJECT / "canary_shield"), "/workspace/project/canary_shield")
-    .add_local_dir(str(PROJECT / "data"), "/workspace/project/data")
+    .add_local_dir(str(PROJECT / "data"), "/workspace/project/data",
+                   ignore=["v3_*"])  # mining outputs still being written; training files are dpo_*.jsonl
     .add_local_dir(str(PROJECT / "whitecircle"), "/workspace/project/whitecircle")
 )
 
