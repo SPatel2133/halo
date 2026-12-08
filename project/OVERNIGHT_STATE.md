@@ -218,3 +218,5 @@
   (2) Label review (a fresh subagent sees model-visible inputs only and writes expected outcomes; disagreements go to
   Satyam/Devin) has not been done. Sanity so far: the blind zip loads under our schema (40 groups / 160 episodes),
   aggregates only.
+- 20:3x ET WP-E2 label review DONE: 160/160 independent labels agree with the sealed gold (controls 160/160 and
+  0/160). Only sealing remains (Satyam). See eval/BLIND_SEAL.md.

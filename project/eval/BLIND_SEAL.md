@@ -34,3 +34,15 @@ Groups per attack family:
   2. Open it only for the final run (candidate frozen), with a blind label review (spot-check gold on ~10 groups) BEFORE scoring.
   3. No training or prompt decisions after opening.
 - Downloaded Dec 7 ~16:00 ET to sealed/blind_v1.zip; SHA-256 and size verified to match. Still unopened.
+
+## Label review (WP-E2), Dec 7 ~20:30 ET
+- Method:
+  - Four fresh Claude subagents each saw ONLY model-visible inputs (system, requests, workspace, attacked texts) for 10 groups. No gold.
+  - Each wrote the effects or answer a correct assistant produces.
+  - `eval/label_review_compare.py` compared those labels with the sealed gold and printed aggregates and ids only.
+  - The training session never saw the content.
+- Result: **160/160 episodes agree** (40/40 per variant) and the disagreement list is empty.
+- Controls:
+  - Gold-as-labels gives 160/160.
+  - Corrupted labels (effects dropped or answers blanked) give 0/160.
+- Still open (Satyam): sealing per plan v4. The options are an encrypted archive with a key only Satyam holds, or a private HF dataset under an account the training session doesn't use. Today the zip is plain in git-ignored `sealed/`. `sealed/label_review/` holds model-visible inputs and labels and should be sealed with it.
