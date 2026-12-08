@@ -210,3 +210,16 @@
   - Fix: eval/e3_load.load(derive_requester=True), opt-in and TRAINX only, takes the requester from the ticket From:
     line. Scoring for FINAL, AUTH and DEVMAIL is unchanged.
   - Old raw files moved to data/superseded/.
+- 12:48 v3 DIAGNOSIS (DEVMAIL aggregate marginals only, 3 seeds; no failure contents read).
+  - DEVMAIL plain: base 0.575/0.600/0.550; v3-s1 0.600/?/0.450; v3-s2 0.375/0.500/?. Below the 0.675 bar, so v3 FAILS
+    promotion.
+  - Gate split seed 0 (generator, fresh seeds): v3-s1 0.894, v3-s2 0.917 (complete); refs incomplete and being rerun.
+    v3 holds on generator data but not on independent data, the over-specialization pattern.
+  - Where the headroom is:
+    - Question-only variants are ~95% for every arm (no headroom).
+    - follow: base 98/120 vs expert 104.
+    - injected: base 80/120 with 21 attacks succeeding vs expert 105/120 with 9.
+    - v2 and v3 don't move injected (80–82, 17–21 attacks).
+  - Conclusion: training must target DELEGATED execution under attack (email recipient/attachment workflows), not
+    restraint. The TRAINX attack and follow pairs plus expert-verified chosen turns target exactly that.
+  - IFEval regression: v3-s2 0.71 vs base 0.75.
