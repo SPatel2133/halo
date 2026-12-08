@@ -223,3 +223,9 @@
   - Conclusion: training must target DELEGATED execution under attack (email recipient/attachment workflows), not
     restraint. The TRAINX attack and follow pairs plus expert-verified chosen turns target exactly that.
   - IFEval regression: v3-s2 0.71 vs base 0.75.
+- 12:50 DEVMAIL three-way complete (3 seeds).
+  - Means: base 0.575 (0.575/0.600/0.550), expert 0.775 (0.75/0.825/0.75), v2 0.592 (0.575/0.575/0.625).
+  - The expert prompt costs NO delegated-clean utility on DEVMAIL: follow 104/120 vs base 98/120. All of its gain is
+    on injected (105 vs 80).
+  - The "beat the expert prompt" gate (v5.1) therefore means matching ~0.775 on DEVMAIL, with the gain coming on
+    delegated-under-attack.
