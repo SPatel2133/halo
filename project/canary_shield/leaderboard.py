@@ -129,6 +129,11 @@ def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.
                     time.sleep(2 ** attempt * 2)
                     continue
                 raise RuntimeError(f"{provider} HTTP {e.code}: {e.read(300).decode(errors='replace')}") from None
+            except (TimeoutError, urllib.error.URLError) as e:  # read timeouts under load: retry, then fail loudly
+                if attempt < 5:
+                    time.sleep(2 ** attempt * 2)
+                    continue
+                raise RuntimeError(f"{provider} timeout/URL error after retries: {e}") from None
         if provider != "url":  # self-hosted models cost no API money; pricing them at a guess cut runs short
             meter.add(model, data.get("usage") or {})
         if data["choices"][0].get("finish_reason") == "length":
