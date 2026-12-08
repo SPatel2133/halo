@@ -200,6 +200,6 @@
     "title": "v3b data + train + dev eval",
     "owner": "claude",
     "status": "in_progress",
-    "evidence": ""
+    "evidence": "data/sft_v3b_final.jsonl (1,498 rows); HF job 6b1753ae training"
   }
 ]

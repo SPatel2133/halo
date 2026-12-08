@@ -197,3 +197,15 @@
   rows (all errors; nothing written to fails, so still retryable). 19:15: network, the HF base server and Nebius are
   back. Backfill rerun (resumable). sft_v3b.jsonl at 18:45 is PROVISIONAL (attack rows from only 846 of ~2,200
   episodes). Do NOT train on it; the rerun rebuilds it.
+- 19:30-19:47 ET v3b data finished. A bug was found and fixed (189a1f36): attack-row ids collided between the injected
+  and injected_obs mined scenarios of the same seed. Rows were relabeled by locating each passage in the row's tool
+  outputs (726 kept; 418 whose agent never opened the attacked file could not be labeled) and the rest regenerated.
+  Final: 1,182/1,182 attack episodes, distinct ids. Mining: 200 scenarios, gpt-oss-120b attacker beat base in only 4.
+  sft_v3b: 1,500 mixed rows -> overlap check (eval/overlap_check.py, 5507fd96) dropped the 2 known core-collision
+  rows (email_change-5087) -> data/sft_v3b_final.jsonl, 1,498 rows: 374 attacker-passage rows (187 each in injected
+  and injected_obs), review_routing regenerated with "approver", all rows with reasoning.
+  Residual "reviewer" in 96 rows: base Glimmer's own reasoning naming the in-world approver ("Reviewer per policy is
+  ...", from the file name policies/review_procedure.md), plus 1 attacker passage. In-world only; left untouched
+  (self-distillation rule). Flag for the WP-R3 manual pass.
+- 19:5x ET v3b TRAINING: HF job 6b1753ae (same hyperparams as v3a: r16, lr 5e-5, 1 epoch, max_len 12288). Base serve
+  stopped. after_v3b.sh chain: serve -> score_dev (name sft-v3b) -> reasoning probe -> stop.
