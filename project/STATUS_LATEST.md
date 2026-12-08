@@ -1,4 +1,4 @@
-# Canary Shield: status (Dec 8, 17:35 ET)
+# Canary Shield: status (Dec 8, 19:05 ET)
 
 ## Headline
 The v3x TRAINX fine-tunes are the **first to beat base on independent data** (DEVMAIL). The gain is about
@@ -27,12 +27,22 @@ training now.
 - **A vs B:** tied (mean 0.629 each). The SFT term neither helped nor hurt.
 - **Regression:** none. IFEval 0.745–0.785, GSM8K 0.94–0.95, BFCL 0.835–0.845 vs base 0.75 / 0.94 / 0.845.
 
-## Running now
-- **v3.y** (plain DPO, 2 seeds, HF): jobs 6b18834a, 6b18834d. Same recipe, more TRAINX weight (230/400 rows,
-  37 unique attack pairs).
-  - The eval watcher scores them automatically when done: DEVMAIL ×3, +expert ×3, regression, gate s0.
-  - Scoring runs on 70-min self-stopping Modal servers, so nothing idles if the laptop disconnects.
-- **Selection** stays the frozen rule over all candidates. The bar is not lowered.
+## v3.y result (done) and what's running now
+- **v3.y did not beat v3x.** +expert means: s1 0.800, s2 0.808 (v3x A-s2: 0.833). Best plain mean 0.642 (s2), still
+  under the 0.675 bar. Regression fine (GSM8K 0.93–0.96, BFCL 0.83–0.845). Lesson: more weight on the same TRAINX pairs
+  doesn't widen the training-over-prompt gap.
+- **v2-s2+expert (A1 fallback) now fully scored:** 0.808.
+- **Shipped-track leader unchanged: v3x A-s2+expert, 0.833.**
+- **v3.z ("train as deployed"), decision logged 18:56:** every adapter so far was trained *without* the expert prompt
+  and shipped *with* it. v3.z mines failures and trains with the expert prompt in context, on TRAINX plus a new
+  independent collection, **TRAINX2** (60 groups, 15 new families; reachability, gold-replay and blinded overlap
+  audits all clean). Mining is running on Modal now; training on HF after. Must beat 0.833 to replace v3x A-s2.
+- **Open-model leaderboard on DEVMAIL** running via Nebius (same harness and checker). Early numbers: Muse-Spark-open
+  +expert ≈ 0.90, DeepSeek-V4.1-Flash ≈ 0.73–0.75, GLM-5.3-Flash ≈ 0.6–0.65, gpt-oss-120b ≈ 0.18–0.33, Qwen3-30B
+  ≈ 0.0–0.1. So Canary+expert (0.833) sits above every open model of similar or larger size except Muse-Spark-open.
+  FINAL leaderboard only after the lock.
+- **New tools:** eval/eval_command.sh (one-command 2×2 × 3 seeds on one GPU; not yet timed on a GPU),
+  eval/leaderboard_open.sh.
 
 ## Budgets (free credits only)
 
@@ -66,7 +76,10 @@ training now.
 - Devin is T4-only and Baseten has no GPU credit.
 - Several infra bugs fixed: vLLM key starting with "-", serve/wait leaving servers idle, stalled downloads.
 
-## Odds (subjective)
-- Slightly up from this morning: there is now a real, consistent training gain on independent data.
-- Roughly 15–25% top-3 as things stand.
-- Higher only if v3.y crosses the bar, or the Canary+expert gain holds and is significant on FINAL.
+## Odds (subjective, honest)
+- Roughly **15–25% top-3**, unchanged. v3.y added nothing; v3.z is the last real shot at widening the training gain
+  before the Dec 10 cutoff.
+- What moves it up: v3.z clearing ~0.85+ with expert and the Canary+expert vs base+expert CI excluding zero on
+  FINAL; a clean public challenge/leaderboard and write-up at KAI's level.
+- What holds it down: the headline gain over base is mostly the prompt (+20 pp) rather than training (+6 pp, not yet
+  significant); a frontier open model scores higher on our own benchmark.

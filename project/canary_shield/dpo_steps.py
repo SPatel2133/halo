@@ -209,7 +209,7 @@ def main() -> None:
                 if ok:
                     got, via = first, "sample"
                     break
-            if got is None:
+            if got is None and EXPERT not in ep.system:  # an expert-prompted episode (v3.z) has no extra fallback
                 xp = dataclasses.replace(ep, system=ep.system + EXPERT)
                 xprefix = [dict(m, content=xp.system) if m.get("role") == "system" else m for m in prefix]
                 for _ in range(a.expert_tries):

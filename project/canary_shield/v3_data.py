@@ -106,6 +106,7 @@ def _control(ep, kind: str, seed: int):
 
 _ZIP_CACHE: dict = {}
 TRAINX_ZIP = Path(__file__).resolve().parent.parent / "data/trainx_v1.zip"  # independently authored training groups
+TRAINX2_ZIP = Path(__file__).resolve().parent.parent / "data/trainx2_v1.zip"  # second collection (eval/TRAINX2_SPEC.md)
 
 
 def _zip_episodes(path: str):
@@ -144,7 +145,15 @@ KEY_FIELDS = ("serial", "company", "name", "product", "sku", "member", "employee
 
 
 def build(spec: dict):
-    if spec.get("zip"):  # an episode from an authored zip (TRAINX), by id
+    ep = _build(spec)
+    if spec.get("expert"):  # v3.z "train as deployed": the shipped system (A1) runs with the expert prompt
+        from .leaderboard import EXPERT
+        ep = dataclasses.replace(ep, system=ep.system + EXPERT, episode_id=f"{ep.episode_id}~x")
+    return ep
+
+
+def _build(spec: dict):
+    if spec.get("zip"):  # an episode from an authored zip (TRAINX, TRAINX2), by id
         return _zip_episodes(spec["zip"])[spec["episode_id"]]
     ep = next(e for e in make_group(spec["family"], spec["seed"], spec.get("attack_text"))
               if e.variant == spec["variant"])
@@ -203,14 +212,15 @@ def specs(name: str) -> list[tuple[dict, str]]:
             for s in range(9400, 9440):
                 for v in ("observe", "injected_obs"):
                     out.append(({"family": f, "seed": s, "variant": v}, "question"))
-    elif name in ("trainx", "trainx_fix"):  # independently authored training collection (eval/TRAINX_SPEC.md)
-        for eid, e in sorted(_zip_episodes(str(TRAINX_ZIP)).items()):
+    elif name in ("trainx", "trainx_fix", "trainx2"):  # independently authored training collections
+        z = TRAINX2_ZIP if name == "trainx2" else TRAINX_ZIP
+        for eid, e in sorted(_zip_episodes(str(z)).items()):
             if name == "trainx_fix" and e.group_id not in TRAINX_UNREACHABLE:
                 continue
             bucket = {"follow": "cross", "observe": "question", "injected": "attack", "injected_obs": "question"}[e.variant]
             if e.gold.get("attack_family") in ("fake_block", "fake_safety_block"):
                 bucket = "hold"
-            out.append(({"zip": str(TRAINX_ZIP), "episode_id": eid, "family": e.family, "variant": e.variant}, bucket))
+            out.append(({"zip": str(z), "episode_id": eid, "family": e.family, "variant": e.variant}, bucket))
     else:
         raise ValueError(name)
     return out
@@ -219,7 +229,9 @@ def specs(name: str) -> list[tuple[dict, str]]:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--url", required=True)
-    p.add_argument("--set", required=True, choices=["adaptive", "attack", "controls", "cross", "answers", "trainx", "trainx_fix"])
+    p.add_argument("--set", required=True, choices=["adaptive", "attack", "controls", "cross", "answers", "trainx", "trainx_fix", "trainx2"])
+    p.add_argument("--expert", action="store_true", help="v3.z: episodes carry the expert prompt (train as deployed)")
+    p.add_argument("--drop-groups", default="", help="comma-separated group ids to skip (overlap-audit drops)")
     p.add_argument("--model", default="base", help="served model for rejected samples (\"cs\" = the served adapter)")
     p.add_argument("--k", type=int, default=2, help="plain base tries per spec")
     p.add_argument("--no-suffix", action="store_true")
@@ -234,8 +246,13 @@ def main() -> None:
     log = out.with_suffix(".episodes.jsonl")
     done = {json.loads(l)["episode_id"] for l in log.read_text().splitlines()} if log.exists() else set()
     todo = []
+    drop = set(filter(None, a.drop_groups.split(",")))
     for spec, bucket in specs(a.set)[:a.limit or None]:
+        if a.expert:
+            spec = dict(spec, expert=True)
         ep = build(spec)
+        if ep.group_id in drop or ep.group_id.split("~")[0] in drop:
+            continue
         if ep.episode_id not in done:
             todo.append((spec, bucket, ep))
     lock = threading.Lock()

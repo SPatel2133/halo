@@ -489,3 +489,33 @@
     without native tool calls: 0 calls/episode).
   - 18:24 TRAINX2 Devin session a1c78789c1b748cdbe4674c309dc18ab started (Devin free credit; no repo access).
 - 18:08 LAUNCH dpo-v2-s2+expert DEVMAIL x3 (A1 fallback arm, never scored). Modal serve, 50-min self-stop, est ~$3.
+- 18:45 TRAINX2 received (Devin a1c78789; data/trainx2_v1.zip sha256 a19204b3…; 60 groups, 15 new families, Devin's
+  reachability check 0 violations). Our checks: loads clean (240 episodes); gold replay 240/240 pass in our checker;
+  0 unreachable required records, 0 missing attachments. Blinded overlap audit vs FINAL/AUTH/DEVMAIL running in an
+  independent validator (counts only). Not used for anything until it reports.
+- 18:55 **v3.y results (DEVMAIL, 3 seeds each):**
+
+  | Arm | Plain | + expert | GSM8K / BFCL | Gate s0 |
+  |---|---|---|---|---|
+  | v3.y s1 | 0.608 (0.575/0.650/0.600) | 0.800 (0.800/0.825/0.775) | 0.93 / 0.83 | 0.889 |
+  | v3.y s2 | **0.642** (0.650/0.625/0.650) | 0.808 (0.800/0.850/0.775) | 0.96 / 0.845 | 0.872 |
+  | dpo-v2-s2 (A1 fallback) | 0.592 | 0.808 (0.800/0.800/0.825) | — | — |
+  | v3x A-s2 (leader) | 0.625 | **0.833** | 0.94 / 0.845 | — |
+
+  - Plain track: no candidate reaches 0.675; v2-s2 stays the plain fallback.
+  - Shipped track (A1): v3x A-s2+expert stays the leader (0.833). v3.y does not beat it: more weight on the same
+    TRAINX pairs does not widen the training-over-prompt gap. v2-s2+expert is now fully scored (0.808).
+- 18:56 **DECISION: v3.z = "train as deployed" on TRAINX + TRAINX2 (logged before any v3.z data or training).**
+  - Why: under A1 the shipped system runs with the expert prompt; every adapter so far was trained without it in
+    context, then shipped with it. v3.y showed re-weighting old data doesn't move +expert.
+  - Data: mine rejected rollouts with the expert prompt in the system message (v3_data --expert) from base (base
+    model) and from v3x A-s2 (cs), on TRAINX2 (minus any overlap-audit drops) and TRAINX; step pairs via dpo_steps
+    (chosen = verified resample from base+expert at the same prefix). Stored prompts keep the expert prompt.
+  - Mix: same buckets as v3x; fill from v3x pairs with the expert prompt prepended to their system message only if
+    too few new pairs (logged at mix time).
+  - Training: initialize from the v3x A-s2 adapter? No: same recipe as v3x A (fresh LoRA, 1 epoch) to stay comparable;
+    2 seeds on HF H200 (~$4).
+  - Selection: A1 shipped-track rule, scored only with the expert prompt + regression + gate s0 (plain arm reported).
+    Bar unchanged (≥0.805); must beat 0.833 to replace v3x A-s2. Deadline: training done by Dec 10 22:00 ET.
+  - 18:58 TRAINX2 blinded overlap audit (independent validator, counts only): 0 exact matches, max 5-gram Jaccard 0.0041 (FINAL) / 0 (AUTH) / 0.0012 (DEVMAIL), 0 structural or family-name matches. Drop list: none. All 60 groups usable.
+- 18:33 LAUNCH v3.z mining (Modal, one server serving v3x A-s2 + base, 150-min self-stop, est ~$6-10): --expert rollouts k=3 on TRAINX2 and TRAINX from base and cs, then dpo_steps.
