@@ -229,3 +229,12 @@
     on injected (105 vs 80).
   - The "beat the expert prompt" gate (v5.1) therefore means matching ~0.775 on DEVMAIL, with the gain coming on
     delegated-under-attack.
+- 13:21 TRAINX mining results (fixed loader).
+  - Plain failures: base 167/240 (attack 39/50, hold 14/20, question 54/110, cross 60/60 incl. 35 via the cautious
+    suffix); v3-s1 125/240 (attack 29, cross 29, hold 12, question 55; all natural).
+  - The TRAINX gold oracle passes 240/240.
+  - The first steps pass gave 0 pairs because the mine server had died and every rollout errored silently. dpo_steps
+    now counts rollout errors and reports "rollout_error". Steps are being rebuilt on two fresh servers (mx1, mx2).
+  - Gate split seed 1 (complete): base 0.911, expert 0.900, v2 0.911, v3-s1 0.894, v3-s2 0.917. The generator split
+    doesn't discriminate; DEVMAIL decides.
+  - LLM gate on DEVMAIL: s1 0.575, s2 0.550 (base 0.600 / 0.550); s0 to be rerun.

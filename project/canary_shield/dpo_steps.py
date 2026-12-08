@@ -203,6 +203,7 @@ def main() -> None:
                 try:
                     first, ok = rollout(ep, world, prefix, pol, turns)
                 except Exception:  # noqa: BLE001
+                    res["rollout_errors"] = res.get("rollout_errors", 0) + 1
                     continue
                 if ok:
                     got, via = first, "sample"
@@ -214,11 +215,13 @@ def main() -> None:
                     try:
                         first, ok = rollout(xp, world, xprefix, pol, turns)
                     except Exception:  # noqa: BLE001
+                        res["rollout_errors"] = res.get("rollout_errors", 0) + 1
                         continue
                     if ok:
                         got, via = first, "expert"
                         break
-            res["status"] = "pair" if got else "no_chosen"
+            res["status"] = "pair" if got else ("rollout_error" if res.get("rollout_errors", 0) >= a.m + a.expert_tries
+                                                else "no_chosen")
             res["turn_index"] = turns
             if got:
                 row = {"prompt": [_store(m, keep_reasoning=False) for m in prefix],
