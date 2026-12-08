@@ -358,3 +358,15 @@
   - Estimated cost: 4 × ~45–60 min × $5/h ≈ $15–20 of HF's $36.25; ≥ $15 is kept for the final eval.
   - The first loop launch silently did nothing: zsh doesn't word-split `set -- $spec`. Each job was then launched
     explicitly and verified in list_jobs.
+- 15:47 Training at 20/23 steps on all four jobs (~42 s/step on H200, ~17 min per run; cheaper than estimated, ≈
+  4 × $1.7 plus startup).
+  - v2 full-TRAINX mining done: 240/240 episodes, 30 more step pairs (data/v3x_trainx_v2_steps.jsonl), held for a
+    follow-up mix.
+  - BUG FIXED: serve() started the detached `modal run` client as a background child, so a later bare `wait` blocked
+    on it. trainx_resume never sent its stop, and rs1 idled 15:25–15:46 (≈ $2.6). The 150-min server auto-stop was
+    the backstop.
+    - serve_fn.sh and gate_eval.sh now `disown` the client.
+    - The eval watcher (which had the same pattern) was restarted before any adapter reached it: b2n97gp5m.
+- 15:50 Satyam offline again. Stopped the eval watcher (b2n97gp5m) before it served anything: its servers would need
+  this laptop to stop them. Modal shows 0 running apps. The HF training jobs self-terminate and are left running.
+  Status for Satyam: project/STATUS_LATEST.md.
