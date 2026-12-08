@@ -199,8 +199,8 @@
     "id": "T26",
     "title": "v3b data + train + dev eval",
     "owner": "claude",
-    "status": "in_progress",
-    "evidence": "data/sft_v3b_final.jsonl (1,498 rows); HF job 6b1753ae training"
+    "status": "done",
+    "evidence": "v3b rejected: paired 0.675, C2 0.8375 vs base 0.825/0.90"
   },
   {
     "id": "T27",
@@ -222,5 +222,12 @@
     "owner": "satyam",
     "status": "todo",
     "evidence": "eval/BLIND_SEAL.md"
+  },
+  {
+    "id": "T30",
+    "title": "Decide last training slot (follow-up candidate) or stop training",
+    "owner": "satyam",
+    "status": "todo",
+    "evidence": "OVERNIGHT_STATE 20:42 entry; DAY_REPORT addendum"
   }
 ]

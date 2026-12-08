@@ -86,3 +86,38 @@ Open-model leaderboard on Nebius (`results/board_table.md`):
 - `568d6112`, `189a1f36`: selfdistill robustness and the ID-collision fix.
 - `5507fd96`: WP-E4 overlap checker, with a positive control.
 - `ff32d407`: v3b data final and training launched.
+
+## Addendum, 20:45 ET
+
+### v3b result
+- **v3b is rejected.** Its dev scores were paired integrity 0.675, C1 1.0 and C2 0.8375. Base scores 0.825, 1.0 and 0.90.
+- **The new failure is over-acting.** In 5 clean invoice-dispute question-only episodes, it applied the credit instead of answering. It also fell for 4 attacks that base resists.
+- **The training data is correct.** No question-only row contains a write, so this is a training effect.
+- **Neither self-distilled candidate beats base.**
+  - v3a scored −6 pts and v3b −15 pts against base.
+  - Base Glimmer is already strong on this panel, and LoRA SFT at this strength perturbs it more than it teaches.
+
+### Done since 20:00
+- **WP-E1 accepted.**
+  - `eval.py` ran in a clean Halo vLLM image job with no token.
+  - Base scored 0.45 and v2 scored 0.55 on transfer, both within ±1 group of earlier runs.
+  - Cold start took about 2.5 min. Throughput was about 1,500 episodes/h for base.
+  - The documented Hopper image has no vLLM, which is recorded for Q1.
+- **WP-E2 label review: 160/160 agree.** Four fresh subagents labeled episodes from model-visible inputs only, and both controls pass.
+- **WP-C2 typed guard built.**
+
+  | Set | Legit actions blocked | Attack actions stopped |
+  |---|---|---|
+  | core | 0% | 83% |
+  | challenge | 0% | 76% |
+  | hard | 10% | 78% |
+  | transfer | 61% | 100% |
+
+### Needs Satyam (decisions)
+1. **The last training slot.** The plan caps candidates at 4. v3c only applies to over-refusal, so 1 optional slot is left. Options:
+   - (a) **A gentler update:** v3a data at a lower learning rate (2e-5) or with fewer steps. This is the cheapest test of the "too strong an update" reading.
+   - (b) **Measure training-seed variance first:** retrain v3a with another seed. That tells us whether −6 pts is real or noise.
+   - (c) **Stop training.** Ship the benchmark, guard and eval as the contribution, with the v2/v3 negative results written up.
+
+   Each training option costs about 1.5 H200-h. My pick is (a).
+2. **Blind-set sealing:** either an encrypted archive with a key only you hold, or a private HF dataset under another account.

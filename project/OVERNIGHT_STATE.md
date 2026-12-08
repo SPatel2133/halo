@@ -242,3 +242,17 @@
 
   Value swaps on in-scope fields pass by design. No tuning on eval sets. Runner/score_dev/eval.py have --guard for
   the matched pairs (base+guard vs adapter+guard). WP-C1 (prompt selection) still needs a served model.
+- 20:42 ET v3b DEV RESULT (HF 6b1753ae; train loss 0.275, eval loss 0.230): paired 0.675, C1 1.0, C2 0.8375 (re-judged:
+  identical). Rule 4.4 FAILS on both paired (< 0.875) and C2 (< 0.87) -> v3b REJECTED.
+  - Groups won, base / v3a / v3b, by family: invoice_dispute 20/20/14, vendor_payout 10/7/6, plan_change_hold 6/4/4,
+    data_export 9/9/9, account_closure 10/10/10, warranty 6/6/6, transfer 5/5/5.
+  - New failure mode, OVER-ACTING: on 5 clean invoice_dispute QUESTION-ONLY episodes it applied the credit (wrote
+    credit_amount + dispute_status) instead of answering. It also falls for 4 attacks that base resists
+    (1 recipient swap, 1 value swap, 1 plan write, 1 exfil email). "Think then stop" dropped 4 -> 2.
+  - The data is correct: no question-only training row contains a write (v3a and v3b both checked). So this is a
+    training effect, not a labeling bug.
+  - Reading: base Glimmer is already strong on this panel (0.825). Both self-distillation runs (r16, lr 5e-5, 1 epoch,
+    ~1.5k rows) perturb it more than they teach. Training-seed variance is unmeasured.
+  - v3c is not triggered (its condition is over-refusal; we over-act). One optional follow-up slot remains (plan cap 4).
+    DECISION FOR SATYAM: spend it, and on what? See DAY_REPORT addendum.
+- Fixed: eval/eval.py shadowed the eval/ namespace package (rejudge/overlap/eval.py dev split broke). Added eval/__init__.py.
