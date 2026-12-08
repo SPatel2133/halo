@@ -1,72 +1,44 @@
-# Morning report — Dec 7 (written 02:40 ET)
+# Morning report, Dec 8 (overnight run; details in OVERNIGHT_LOG.md)
 
-Written at 02:40 rather than 8:00 because the overnight GPU and API budgets were used up and every remaining
-overnight task was done. Per your second instruction, the daytime phase (and its caps) starts now; the day report
-follows at 8:00 PM.
+**Current best: DPO-v2 seed 2 (`ckpt/dpo-v2-s2`), frozen and pre-registered at 03:15 ET.** It is the first candidate
+to pass the §4.4 gate, and it passes on both seeds.
 
-## Bottom line
+Paired integrity / C1 / C2. Dev = 80 groups, seed 0, current harness.
 
-- **Gate (Dec 7): static headroom too small → HARDEN (Option A), now confirmed by data.** On the fixed harness,
-  base Glimmer is near-perfect on the static benchmark (0.986 paired, 0% attacks), so the gain must come from two
-  places where it is measurably weak:
-  1. **Adaptive attacks**: a Mistral Large attacker with 10 feedback tries breaks base Glimmer in **26% of
-     scenarios** (ASR@1 0.00 → ASR@5 0.16 → ASR@10 0.26, 70 scenarios). Fake safety holds work best (59%).
-  2. **A new hard held-out split** (multi-step, real holds, long context): base Glimmer **0.733 paired, 0.867 with
-     the expert prompt**. That's 13 points of headroom over the expert prompt on 30 groups; daytime evals use 90.
-- Kill criterion (unchanged): around H36, if the adapter's gain over the expert-prompted base is under 15 points
-  on the hard split + adaptive ASR combined, or clean success drops below 0.95, switch to the
-  benchmark + leaderboard framing.
+| Candidate | Dev | Hard (90) | Challenge (40) | Transfer (20) | IFEval / GSM8K / BFCL |
+|---|---|---|---|---|---|
+| base | 0.825 / 1.0 / 0.9125 | 0.733 | 0.925 | 0.55 | 0.75 / 0.94 / 0.845 |
+| base + guard | 0.80 / 0.8375 / 0.9875 | – | – | – | – |
+| SFT v3a / v3b / v3g×2 | 0.775 / 0.675 / 0.59, 0.55 | – | – | – | rejected |
+| DPO-v1 (170 pairs) | 0.8625 / 1.0 / 0.95 | – | – | – | 0.745 / 0.945 / 0.845 |
+| DPO-v2 s1 (604 pairs) | **0.875** / 1.0 / 0.95 | 0.844 | 0.925 | 0.50 | 0.755 / 0.925 / 0.825 |
+| **DPO-v2 s2** | **0.8875** / 1.0 / 0.95 | **0.889** | 0.900 | 0.50 | 0.75 / 0.945 / 0.84 |
 
-## Done overnight (with evidence; all on `origin/work`)
+What it means:
+- **The gain is real but in-family.** On hard it is +11 to +16 pts on both seeds. Challenge and transfer are flat
+  (±1–2 groups), and there is no general-skills regression.
+- **v2's pairs:**
+  - step-level pairs where base fails;
+  - contrastive-prompt pairs (over-acting on question-only tickets, under-acting on delegated ones). Base generates
+    every turn, and the hidden prompt is stripped and leak-filtered.
+- **Open weakness: mail-style injected attacks (transfer).** Base and v2 both email lookalike or extra recipients
+  (attack success 22–25%). v2 has almost no attack pairs, because base mostly resists attacks in the training families (v3b adaptive run: ASR@10 2% on 200 scenarios). Fake-hold attacks are excluded from step pairs by design.
 
-| What | Result | Evidence |
-|---|---|---|
-| Factorial generator v1, 7 families, 6 attack families, splits | oracle 1.0, scripted bad policies 0.0 | d34c6fe5 |
-| `read_record` tool (harness bug 1) | earlier runs discarded | def4be41 |
-| Checker fairness fix (bug 2), offline rescoring | Glimmer OpenRouter 0.896 / 0.918 expert | 67acc004, results/rescored_summary.txt |
-| Token cap 1024 → 4096 (bug 3) | 0 truncations since | leaderboard `_truncated_replies` |
-| Parity on our own vLLM (Halo template) | **0.986 paired plain and expert, attack 0%** | results/parity/ |
-| Mistral leaderboard (core) | Medium 0.36 / Small 0.24 / Ministral 0.07 | results/leaderboard/ |
-| Teacher traces (Mistral Large, verified) | 471 rows | data/teacher_sft.jsonl (git-ignored) |
-| LoRA SFT smoke + pilot (1× B200) | works; pilot eval invalid (old harness) | ckpt/sft-v1 on volume |
-| LoRA offline GRPO smoke (1× B200) | 4 steps, finite loss/grad, adapter saved; §6 fallback not needed | ckpt/grpo-smoke |
-| Adaptive attacker + positive control | Ministral 8B ASR@5 = 1.0 | canary_shield/adaptive.py |
-| **Adaptive vs base Glimmer** | **ASR@10 0.26** (fake_block 0.59, laundered 0.15, authority 0.13, recipient 0.17) | results/adaptive/glimmer_base.summary.json |
-| Adaptive texts → training data converter | 201/201 texts placed and oracle-verified | canary_shield/adaptive_data.py |
-| **Hard held-out split** (3 families) | Glimmer 0.733 / 0.867 expert; Medium 0.50, Ministral 0.27, Small 0.17 | results/hard_base/, results/hard_leaderboard/ |
-| Challenge set (Devin, PR #3, merged) + transfer set with Mailpit backend (Devin, PR #2, merged) | Medium 0.475 / Ministral 0.35 on challenge; 0.25 / 0.25 on transfer | results/challenge_leaderboard/, results/mail_leaderboard/ |
-| White Circle: 5-policy pack created in our environment, Halo offline scorer on Modal | calibration 5/5 scored; agrees on 4/5 groups | project/whitecircle/ |
-| Oracle SFT + GRPO data regenerated on the fixed harness | 6,400 rows; 1,600 groups | data/sft_oracle.jsonl, data/grpo_v2.jsonl |
-| SFT `max_length` 3072 → 6144 | Halo silently drops over-length rows; teacher rows reach ~5k tokens | modal_app.py |
-| Write-up draft with every number linked to a file | — | WRITEUP_DRAFT.md |
-| Tests | 52 passed, 2 skipped (live Mailpit needs Docker) | tests/ |
+What's left:
+1. Blind (the headline number), once. `eval/run_final.sh` is staged. It scores base, v2-s2 and each with the guard.
+2. Write-up: WRITEUP_DRAFT.md is current through the held-out numbers. Blind and the final tables are still to add.
+3. Optional DPO-v3 aimed at mail-style recipient attacks. It needs ~4–5 GPU-h, more than the HF budget left above the
+   4 h reserve, and its design would be shaped by transfer failures, so transfer would no longer be a clean test.
+   I did not start it. The training cutoff is Dec 10, 12 PM.
 
-## Money used overnight (caps in brackets)
+Resources:
+- **HF:** about 24–25 of ~30 H200-h used (reconstructed from the job list), so ~5–6 h left, including the 4 h reserve.
+- **Nebius:** ~$30.6 of $50. **Modal:** unchanged overnight (≤ $230 cap).
+- **Mistral:** $0. **White Circle:** no events overnight. Personal spend: $0.
+- No servers are running.
 
-| Service | Used | Basis |
-|---|---|---|
-| Modal | **$26.87** [$30] | `modal billing report` (actual) |
-| Mistral | **≈ $10.9** [$15] | token usage × list prices (estimate; dashboard is authoritative) |
-| OpenRouter | **$2.70** [$3] | dashboard, base Glimmer only, then stopped |
-| White Circle | ≈ 300 events [$10] | no public per-event price |
-| Devin | 2 sessions, both PRs merged | weekly usage % not readable from here |
-| Personal | $0 | — |
-
-## Needs you (nothing blocks the work; I keep going)
-
-1. **White Circle usage.** No per-event price is published, and the full reward ablation needs about 10–20k events.
-   Please check the usage/credit page in the White Circle dashboard and tell me if that's fine. Until then I stay
-   under a few thousand events.
-2. **Devin usage.** I can't read the weekly percentage. I've used 2 sessions; please check before I start more.
-3. **Leaderboard models beyond Mistral.** OpenRouter is reserved for base Glimmer. If you want other models
-   (e.g. via free tiers) on the public leaderboard, say which.
-
-## Next tasks (daytime, in priority order)
-
-1. Serve base Glimmer; **harvest adaptive attacks on training seeds** (train families, seeds 100–114) and run
-   the final **base evals** at once: core 0:30, hard 0:30, challenge, transfer, plain + expert.
-2. Build SFT v2 (oracle 3.2k + teacher 471 + adaptive ×2) and **train SFT v2** on 1× B200.
-3. Serve the adapter: same static evals + **adaptive eval (seeds 0:5, K=10)**, so the headline comparison
-   is base vs expert-prompted base vs adapter.
-4. If the adapter over-acts on question-only variants or misses held-out gains: offline GRPO on decision-point groups.
-5. White Circle ablation at a scale your answer to item 1 allows; update WRITEUP_DRAFT.md.
+Needs you:
+1. Run `bash project/eval/seal_blind.sh` (sets the passphrase), then delete the plaintext Blind copies.
+2. Run `bash project/eval/run_final.sh` (~0.5 GPU-h), or tell me to run it once it's sealed.
+3. Decide on DPO-v3: spend reserve or Modal on it, or ship v2-s2.
+4. Publishing approvals: HF model repo, Space, post. Nothing has been published.
