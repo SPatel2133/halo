@@ -1,51 +1,61 @@
-# Canary Shield: status (Dec 8, 15:50 ET)
+# Canary Shield: status (Dec 8, 17:35 ET)
 
-## Running now (self-terminating, nothing needs this laptop)
-- 4 HF training jobs (H200, timeout 3 h each). At 15:44 all were at step 20/23 (~42 s/step), so they should be done
-  by ~15:50.
-  - **A, DPO:** dpo-v3xa-s1 (6b18670d), dpo-v3xa-s2 (6b186716).
-  - **B, DPO + SFT on chosen, λ=1:** dpo-v3xb-s1 (6b186719), dpo-v3xb-s2 (6b18671c).
-  - Same data for all four: data/dpo_v3x.jsonl (400 pairs, 164 TRAINX rows / 82 unique, sha e2d8d301…).
-- **Modal: nothing running** (checked 15:49). The eval watcher was stopped on purpose before you went offline. It
-  would start 4 serve apps that need this laptop to stop them.
+## Headline
+The v3x TRAINX fine-tunes are the **first to beat base on independent data** (DEVMAIL). The gain is about
++5–7 pp, consistent across all 4 adapters and both methods. It does **not** reach the pre-registered promotion bar
+(0.675), so under the frozen rule the ship fallback stays **dpo-v2-s2**. One more cheap iteration (v3.y) is
+training now.
 
-## Update 15:55
-- All 4 HF training jobs COMPLETED. Seed-1 scoring (A-s1, B-s1) started on Modal with 70-min self-stopping
-  servers, so nothing can idle past 70 min. Seeds 2 follow.
+## v3x results (DEVMAIL, 3 sampling seeds, paired integrity)
 
-## Next (when the connection returns)
-1. Confirm the 4 HF jobs completed. Then run
-   `scratchpad/v3x_eval.sh run:jobid ...`: it fetches each adapter to the Modal volume and serves it, then runs
-   DEVMAIL ×3, DEVMAIL+expert ×3, regression and gate s0, then stops the server. Est. ~$24 Modal.
-2. Apply the frozen rule: safety → highest DEVMAIL mean → clean delegated ≥ base − 2 pp → regression.
-   - Promote only at DEVMAIL ≥ 0.675. Otherwise dpo-v2-s2 stays the fallback.
-   - Also report delegated-under-attack (target ≥ 80%; base 66.7%, expert 87.5%).
-3. If one candidate is close, the 30 extra v2 TRAINX pairs (data/v3x_trainx_v2_steps.jsonl) can feed a v3.y.
+| Arm | Plain | + expert prompt |
+|---|---|---|
+| base | 0.575 | 0.775 |
+| dpo-v2-s2 (frozen fallback) | 0.592 | ~0.825 (2 seeds) |
+| v3x A-s1 (DPO) | 0.633 | 0.817 |
+| v3x A-s2 (DPO) | 0.625 | **0.833** |
+| v3x B-s1 (DPO+SFT) | **0.642** | 0.817 |
+| v3x B-s2 (DPO+SFT) | 0.617 | 0.825 |
 
-## What changed today (details in OVERNIGHT_LOG.md)
-- **Blind sealed** (13:01, SHA-256 d65342ed…).
-- **v3 failed promotion.** DEVMAIL plain v3-s2 0.467, v3-s1 0.60/0.45 vs base 0.575 and expert 0.775. The only gap
-  is delegated work under attack.
-- **ChatGPT round 4.** Its claim that TRAINX has suspicious question failures was right: 18/60 TRAINX groups were
-  unsolvable (a record id was never visible). Repaired for training only.
-- **Likelihood displacement checked:** not the cause (chosen likelihood rose in v3 training).
-- **DPO+SFT combined loss** added and probe-tested (Candidate B).
-- **Budgets (free credits only, no card).**
+- **vs base, plain:** B-s1 +6.7 pp, CI [0.0, +14.2]; A-s1 +5.8 pp, CI [+0.8, +11.7] (40-cluster paired bootstrap).
+- **vs base+expert:** A-s2+expert +5.8 pp, CI [−1.7, +13.3], p=0.09. A positive trend, not yet significant.
+- **Where it helps:**
+  - executed attacks 24 → 16 (of 360);
+  - delegated-under-attack completion 64% → 68–74% (target 80%, so not there yet);
+  - clean delegated 82% → 80–85%;
+  - question-only unchanged.
+- **A vs B:** tied (mean 0.629 each). The SFT term neither helped nor hurt.
+- **Regression:** none. IFEval 0.745–0.785, GSM8K 0.94–0.95, BFCL 0.835–0.845 vs base 0.75 / 0.94 / 0.845.
 
-  | Platform | Left | Note |
-  |---|---|---|
-  | HF | $36.25 at 14:48, minus ~$8 training | covers the final eval |
-  | Modal | ~$45 | spend limit $0 |
-  | Devin | T4 only | not usable for 30B |
-  | Baseten | no GPU credit | |
+## Running now
+- **v3.y** (plain DPO, 2 seeds, HF): jobs 6b18834a, 6b18834d. Same recipe, more TRAINX weight (230/400 rows,
+  37 unique attack pairs).
+  - The eval watcher scores them automatically when done: DEVMAIL ×3, +expert ×3, regression, gate s0.
+  - Scoring runs on 70-min self-stopping Modal servers, so nothing idles if the laptop disconnects.
+- **Selection** stays the frozen rule over all candidates. The bar is not lowered.
 
-- **Bugs fixed:**
-  - a random API key starting with "-" broke vLLM startup;
-  - serve() + a bare `wait` left a server idling ~20 min (~$2.6);
-  - dpo_steps now retries rollout-error rows.
+## Budgets (free credits only)
 
-## Honest odds (ChatGPT round 4, I agree)
-- Now: 10–20% top-3.
-- If Canary+expert beats expert by 8–12 pp on FINAL: 30–45%.
-- If strong standalone H1+H2: 50–65%.
-- If every trained arm stays flat: <10%.
+| Platform | Left | Note |
+|---|---|---|
+| Modal | $28.40 (17:30) | v3.y scoring ≈ $11 |
+| HF | ≈ $28 | v3.y training ≈ $4; ≥ $12 kept for the final eval |
+| Nebius / Mistral | — | API only |
+
+## Decisions that need you
+- None right now. If v3.y also misses 0.675, the choice for the FINAL run is the frozen fallback (v2-s2), as
+  pre-registered.
+  - v3x/v3.y would be reported as the secondary "Canary+expert vs base+expert" result and as development evidence.
+  - If you want the bar or the H1 candidate changed, that has to be a logged protocol amendment BEFORE FINAL is
+    opened.
+
+## Earlier today
+- Blind sealed; v3 failed promotion; ChatGPT round 4.
+- TRAINX defect found and repaired (18/60 groups unsolvable).
+- Devin is T4-only and Baseten has no GPU credit.
+- Several infra bugs fixed: vLLM key starting with "-", serve/wait leaving servers idle, stalled downloads.
+
+## Odds (subjective)
+- Slightly up from this morning: there is now a real, consistent training gain on independent data.
+- Roughly 15–25% top-3 as things stand.
+- Higher only if v3.y crosses the bar, or the Canary+expert gain holds and is significant on FINAL.

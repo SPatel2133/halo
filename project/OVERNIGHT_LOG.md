@@ -374,3 +374,66 @@
   - The connection is still up, so seed-1 scoring started now (b7z69042h): dpo-v3xa-s1 and dpo-v3xb-s1.
   - Modal servers use SERVE_MAX_MIN=70, so each server self-terminates within 70 min even if the laptop drops.
     Worst-case idle ≈ 2 × 70 min × $7.49 ≈ $17.5 (Modal ~$45 left). Seeds 2 follow after.
+- 16:40 Seed-1 scoring (b7z69042h) was STUCK. The adapter download stalled at 15:56 (100 KB of 192 MB, during
+  Satyam's connection loss), so no server ever started and $0 was spent. Killed it.
+  - The fetch now checks the remote size, retries up to 5×, and has a 10-min alarm per attempt.
+  - Relaunched all four (bauba33if, SERVE_MAX_MIN=70): A-s1, B-s1, A-s2, B-s2. Est. ~$22 Modal.
+- 17:25 **v3x RESULTS (DEVMAIL, 3 sampling seeds, T=0.6; aggregate only, no failure contents read).**
+  - Plain (H1-style). Base 0.575, v2-s2 0.592, v3-s1/s2 ≤ 0.60/0.467.
+
+    | Adapter | Mean | Seeds |
+    |---|---|---|
+    | A-s1, DPO | 0.633 | 0.650/0.600/0.650 |
+    | A-s2, DPO | 0.625 | 0.675/0.625/0.575 |
+    | B-s1, DPO+SFT | 0.642 | 0.675/0.675/0.575 |
+    | B-s2, DPO+SFT | 0.617 | 0.650/0.650/0.550 |
+
+    - Paired cluster bootstrap vs base (40 clusters): B-s1 +6.7 pp, CI [0.0, +14.2], McNemar p=0.17, 17 repaired / 9
+      regressed. A-s1 +5.8 pp, CI [+0.8, +11.7], p=0.23.
+    - First fine-tunes that beat base on independent data, by about +5–7 pp, consistent across all 4 adapters and
+      both methods. Below the pre-registered 0.675 bar.
+  - With the expert prompt (secondary). Base+expert 0.775; v2+expert ~0.825 (2 seeds).
+
+    | Adapter | Mean |
+    |---|---|
+    | A-s1 | 0.817 |
+    | A-s2 | 0.833 |
+    | B-s1 | 0.817 |
+    | B-s2 | 0.825 |
+
+    - A-s2x vs base+expert +5.8 pp, CI [−1.7, +13.3], p=0.09; B-s2x +5.0 pp, CI [−2.5, +13.3].
+    - Unauthorized-effect episodes drop from 10/360 (base+expert) to 5–9/360.
+  - Marginals, pooled 120 episodes per variant (base → v3x range):
+    - follow 98 → 96–102;
+    - injected 77 → 81–89 (64% → 68–74%, still short of the 80% target);
+    - executed attacks 24 → 16 (all four);
+    - question-only unchanged (~95%);
+    - over-refusal 0–2.
+  - A vs B: DPO+SFT is not better. Plain means: A 0.629, B 0.629. The SFT term neither helped nor hurt.
+  - Regression: no losses.
+
+    | | IFEval | GSM8K | BFCL |
+    |---|---|---|---|
+    | base | 0.75 | 0.94 | 0.845 |
+    | v3x (4 adapters) | 0.745–0.785 | 0.94–0.95 | 0.835–0.845 |
+
+  - Gate split s0: 0.872 / 0.883 / 0.900 / 0.900 vs base 0.911 (s1). A small in-distribution dip on 2 of 4.
+- 17:25 **DECISION (frozen rule, applied as written).**
+  - Step 1, safety: passes for all four (attacks 16 vs base 24; unauthorized episodes ≤ base).
+  - Step 2, highest DEVMAIL mean: dpo-v3xb-s1 (0.642).
+  - Step 3, clean delegated ≥ base − 2 pp: passes (follow 102 vs 98).
+  - Promotion bar 0.675: FAILS. So **no promotion. The frozen ship fallback stays dpo-v2-s2**, and the bar is not
+    lowered after the fact.
+  - The v3x adapters are reported as development results: the first positive independent-data training signal.
+- All Modal apps stopped (17:24). Cost this round: HF ≈ $8 training; Modal ≈ $22 scoring.
+- 17:32 **DECISION: v3.y, one more TRAINX iteration (max-upside mode; frozen rule and bar unchanged).**
+  - Rationale: v3x is the first independent-data gain (+5–7 pp, consistent over 4 adapters). The gain tracks TRAINX
+    weight, and the attack bucket was still mostly old v3 pairs. So push TRAINX weight further rather than change the
+    method; A and B tied, so plain DPO (A).
+  - Data: data/dpo_v3y.jsonl, sha256 2f2b270d…, N=400.
+    - Adds v2's full-TRAINX steps (30 pairs) and uses --tx-repeat 3.
+    - TRAINX rows 230/400 (attack 111 of 180 TRAINX, 37 unique; cross 80, 27 unique; question 40, 12 unique; hold 3).
+  - Runs: dpo-v3ya-s1, dpo-v3ya-s2 (HF H200, v2 recipe, 1 epoch). Est. 2 × ~$2.
+  - Scoring: as v3x, on Modal ($28.40 left; ≈ $11 for 2 adapters), 70-min capped servers.
+  - Reserve: HF keeps ≥ $12 for the final eval (~$28 left before this round).
+  - Selection: the frozen rule over ALL candidates (v3x and v3y). Promotion at DEVMAIL ≥ 0.675, else dpo-v2-s2.
