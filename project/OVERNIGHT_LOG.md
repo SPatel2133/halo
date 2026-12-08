@@ -34,3 +34,8 @@
   - Sealed fresh-seed split `e1` (commit fbf3acb1): 180 groups, of which the held-out families (2×50) are primary.
   - base and base+expert on Modal (B200, authenticated tunnel); dpo-v2-s2 on HF.
   - T=0.6, seeds 0/1/2.
+- 12:10 Step 2 (E3) started: Devin session e591ace4a06642419b0a9aa166f454cc, no repo access.
+  - It writes DEVMAIL (40) and FINAL (60) from eval/E3_SPEC.md (sha256 94c11e6e…), delivered as sealed zips.
+  - Deviation, noted for the write-up: the harness has a fixed tool set, so E3 varies workflow shapes and domains
+    (≥ 40% non-mail in FINAL), not tool schemas.
+  - Precedent: the Blind-set Devin session showed 0 ACUs.
