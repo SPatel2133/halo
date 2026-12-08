@@ -1,7 +1,7 @@
 """Canary Shield evaluation: one command, a local vLLM server, the deterministic checker. No API keys, no network
 beyond public model downloads.
 
-  python project/eval/eval.py --model meta-models/Muse-Glimmer-30B [--adapter <hub-id-or-path>] --seed 0 \
+  python3 project/eval/eval.py --model meta-models/Muse-Glimmer-30B [--adapter <hub-id-or-path>] --seed 0 \
       --split blind --data <dir-or-zip> --out /tmp/cs_eval
 
 Splits:

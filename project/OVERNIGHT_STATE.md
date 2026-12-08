@@ -220,3 +220,12 @@
   aggregates only.
 - 20:3x ET WP-E2 label review DONE: 160/160 independent labels agree with the sealed gold (controls 160/160 and
   0/160). Only sealing remains (Satyam). See eval/BLIND_SEAL.md.
+- 20:4x ET WP-E1 ACCEPTED (HF job 6b175841):
+  - Image: public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0. The Hopper image has no vLLM; this is recorded for Q1.
+  - Conditions: fresh job, no HF token in the container (env token count 0), no .env, no installs, code only.
+  - Results on transfer, seed 0:
+    - base 0.45 (9/20) vs the earlier 0.50: within ±1 group. Complete, 0 errors.
+    - v2 adapter 0.55, identical to the earlier result.
+  - Measured: cold start 140 s (base) / 170 s (adapter); 1,513 eps/h (base, reasons) / 7,651 eps/h (v2).
+  - The image has `python3` only, not `python`, so the documented command uses python3.
+  - Muse-Glimmer-30B at the pinned revision downloads without a token.

@@ -201,5 +201,26 @@
     "owner": "claude",
     "status": "in_progress",
     "evidence": "data/sft_v3b_final.jsonl (1,498 rows); HF job 6b1753ae training"
+  },
+  {
+    "id": "T27",
+    "title": "WP-E1 eval.py + clean-image acceptance",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "cbebb38e; HF job 6b175841 base 0.45 / v2 0.55 on transfer, no token"
+  },
+  {
+    "id": "T28",
+    "title": "WP-E2 label review",
+    "owner": "claude",
+    "status": "done",
+    "evidence": "160/160 agree; 67491ecc"
+  },
+  {
+    "id": "T29",
+    "title": "WP-E2 sealing (encrypted / other account)",
+    "owner": "satyam",
+    "status": "todo",
+    "evidence": "eval/BLIND_SEAL.md"
   }
 ]
