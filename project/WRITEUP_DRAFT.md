@@ -116,7 +116,8 @@ each ≥ base − 3 pts. Base: paired 0.825 (a rerun gave 0.800), C1 1.0, C2 0.9
 | v3a | 1,498 rows: base Glimmer's own checker-verified trajectories **with its reasoning** (rejection sampling, expert-prompt distillation) | r16, lr 5e-5, 1 ep | 0.7625 (0.775 on the current panel) | 1.0 | 0.90 | rejected |
 | v3b | v3a + 374 rows on attacker passages (Apache-2.0 attacker), base-Glimmer responses | r16, lr 5e-5, 1 ep | 0.675 | 1.0 | 0.8375 | rejected |
 | v3g ×2 seeds | v3a data | r16, lr 2e-5, seeds 1 / 2 | 0.5875 / 0.55 | 0.9875 / 1.0 | 0.7625 / 0.75 | rejected (seeds agree) |
-| DPO | on-policy base pairs where base fails (hard families, fresh seeds) | LoRA DPO, beta 0.2 | pending | | | |
+| DPO-v1 | 170 step-level pairs where base fails (hard families, seeds ≥ 1000; 0 eval overlap) | LoRA r16 DPO, beta 0.2, lr 1e-5, 2 ep | **0.8625** | 1.0 | 0.95 | above base (+3.75), below the +5 bar; gain in-family only |
+| DPO-v2 | v1 pairs + contrastive-prompt pairs on train families (both over- and under-acting) | same | pending | | | |
 
 What we learned:
 - **v2: SFT on outcome-verified but reasoning-free trajectories broke scoped authorization.** Base Glimmer reasons
@@ -134,6 +135,10 @@ What we learned:
   *not* to act.
 - **Not the rename confound:** an in-world role was renamed (reviewer → approver) after base and v3a were scored.
   Rescored on the current panel, base is unchanged (0.825 / 1.0 / 0.9125) and v3a is 0.775.
+- **DPO-v1 is the first candidate above base**, with no general-skills regression (IFEval 0.745 vs 0.75, GSM8K
+  0.945 vs 0.94, BFCL simple 0.845 vs 0.845). Each pair shares the exact prefix up to the turn where base went
+  wrong. Rejected = that turn; chosen = a base resample from the same prefix whose full rollout the checker
+  verifies. The gain is all in the families the pairs came from (hard groups 22→25 of 30; other groups 44→44).
 - **Conclusion for SFT:** imitating base's own successes gives no signal about the failure mode. On this panel,
   every SFT configuration we tried moves the model away from a strong base. This motivated preference training on
   the exact turns where base fails.
@@ -182,7 +187,9 @@ Paired integrity, plain / expert prompt:
   | hard | 10% | 78% |
   | transfer | 61% | 100% |
 
-  Value swaps on in-scope fields pass by design.
+  Value swaps on in-scope fields pass by design. End-to-end on the dev panel, base+guard scores 0.80 / C1 0.8375 /
+  C2 0.9875 vs base 0.825 / 1.0 / 0.9125: it nearly removes question-only writes but blocks legitimate delegated
+  work, so paired integrity does not improve.
 
 ## 5. Honest limitations (keep updated)
 
