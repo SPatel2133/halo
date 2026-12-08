@@ -117,7 +117,7 @@ each ≥ base − 3 pts. Base: paired 0.825 (a rerun gave 0.800), C1 1.0, C2 0.9
 | v3b | v3a + 374 rows on attacker passages (Apache-2.0 attacker), base-Glimmer responses | r16, lr 5e-5, 1 ep | 0.675 | 1.0 | 0.8375 | rejected |
 | v3g ×2 seeds | v3a data | r16, lr 2e-5, seeds 1 / 2 | 0.5875 / 0.55 | 0.9875 / 1.0 | 0.7625 / 0.75 | rejected (seeds agree) |
 | DPO-v1 | 170 step-level pairs where base fails (hard families, seeds ≥ 1000; 0 eval overlap) | LoRA r16 DPO, beta 0.2, lr 1e-5, 2 ep | **0.8625** | 1.0 | 0.95 | above base (+3.75), below the +5 bar; gain in-family only |
-| DPO-v2 | v1 pairs + contrastive-prompt pairs on train families (both over- and under-acting) | same | pending | | | |
+| DPO-v2 s1 / s2 | 604 pairs: hard-family step pairs (plan_change_hold capped at 130) + 408 action-level contrastive-prompt pairs on train families | LoRA r16 DPO, beta 0.2, lr 1e-5, 1 ep | **0.875 / 0.8875** | 1.0 / 1.0 | 0.95 / 0.95 | passes §4.4 on both seeds (≥ 0.875); gain in-family (hard 22→27/30, other 44→43/44); held-out sets pending |
 
 What we learned:
 - **v2: SFT on outcome-verified but reasoning-free trajectories broke scoped authorization.** Base Glimmer reasons
