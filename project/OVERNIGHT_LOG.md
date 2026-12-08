@@ -129,3 +129,17 @@
   - Frozen as of this commit, before any v3 training or scoring.
 - 10:32 **Training cutoff moved: Dec 10 12 PM → Dec 10 10 PM ET** (Satyam, via the peer session). PLAN_V5_FINAL gates updated. The extra 10 h is used only if a gate needs it (e.g. one v3 retry). Final eval on Dec 11; write-up and release prep Dec 11 evening – Dec 12. Dec 13 stays buffer. Nothing else changes.
 - 10:34 **Max-upside mode** (Satyam via the peer session): plan addendum v5.1 added. The expert-prompt gate, iteration v3 → v3.x until the cutoff, a conditional env-GRPO branch, the Dec 11 presentation plan, and v2-s2 as the fallback. Modal: $74.04 metered this month, all credit-covered, $0 billed. The cap leaves about $126 usable after a $30 reserve.
+- 10:36 **Decision: env-GRPO branch skipped** (v5.1 item 3, the "< 3 h infra" test).
+  - Halo's only Glimmer env-GRPO recipe (examples/grpo/environmental/muse_glimmer/vllm/…exam-qa-full.yaml) is a full
+    fine-tune on 4 training GPUs, plus 2 vLLM servers on 4 more GPUs with NCCL weight sync. That is 8×B200, about
+    $50/h on Modal, which would use the remaining budget in about 2.5 h.
+  - A LoRA one-node variant is untested, and our World/checker would need wrapping as a custom native-tool
+    EnvironmentBase (reset, step, grade, nudges, registration wrapper).
+  - Estimated well over 3 h of infrastructure, with no smoke-test evidence that it trains.
+  - The budget instead goes to DPO iterations (v3 → v3.x), where each round is about $25 for 2 seeds.
+  - Offline GRPO was already tried earlier in the project and did not beat SFT/DPO.
+- 10:36 The v2-s2 adapter (checkpoint-37) is copied from the HF bucket to the Modal volume (/ckpt/dpo-v2-s2),
+  so v2 serves on Modal and the HF reserve stays untouched.
+  - DEVMAIL + transfer three-way launched (base / expert / v2-s2, T=0.6, 3 seeds).
+  - Measures the expert prompt's delegated-clean cost for the v5.1 gate. DEVMAIL is scored only; its failures are
+    not read.
