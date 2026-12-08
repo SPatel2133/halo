@@ -1,4 +1,4 @@
-# Canary Shield: status (Dec 8, 19:05 ET)
+# Canary Shield: status (Dec 8, 18:38 ET)
 
 ## Headline
 The v3x TRAINX fine-tunes are the **first to beat base on independent data** (DEVMAIL). The gain is about
@@ -33,7 +33,7 @@ training now.
   doesn't widen the training-over-prompt gap.
 - **v2-s2+expert (A1 fallback) now fully scored:** 0.808.
 - **Shipped-track leader unchanged: v3x A-s2+expert, 0.833.**
-- **v3.z ("train as deployed"), decision logged 18:56:** every adapter so far was trained *without* the expert prompt
+- **v3.z ("train as deployed"), decision logged 18:30:** every adapter so far was trained *without* the expert prompt
   and shipped *with* it. v3.z mines failures and trains with the expert prompt in context, on TRAINX plus a new
   independent collection, **TRAINX2** (60 groups, 15 new families; reachability, gold-replay and blinded overlap
   audits all clean). Mining is running on Modal now; training on HF after. Must beat 0.833 to replace v3x A-s2.

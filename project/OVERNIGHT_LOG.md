@@ -475,7 +475,7 @@
     - v2-s2+expert can't be ranked until its seed-1 board is complete; it will be rerun with the v3.y scoring.
     - Final shipped pick after v3.y.
 - [Dec 8 18:05] LAUNCH open-model leaderboard on DEVMAIL (eval/leaderboard_open.sh): 8 Nebius models x plain/expert x 3 seeds (Kimi-K3 1 seed). Platform Nebius API, est ~$20 of ~$70 free credit; FINAL leaderboard (~$30) only after lock. Aggregates only; DEVMAIL failures not read.
-- 18:20 **DECISION (data only, no training yet): commission TRAINX2 for v3.z.**
+- 18:07 **DECISION (data only, no training yet): commission TRAINX2 for v3.z.**
   - Why: v3.y's attack bucket has only 37 unique TRAINX pairs against a want of 180; the rest is v3 filler. The
     training-over-prompt gap (+5.8 pp) is limited by independent delegated-under-attack data.
   - How: an independent Devin session (no repo access), brief = eval/TRAINX2_SPEC.md (TRAINX spec + new families
@@ -487,13 +487,13 @@
   - Also fixed: eval.py board stamped Glimmer's id/revision on --served-model runs; new eval/leaderboard_open.sh,
     eval/eval_command.sh (untested on a GPU yet). Gemma-3-27B excluded from the open leaderboard (Nebius serves it
     without native tool calls: 0 calls/episode).
-  - 18:24 TRAINX2 Devin session a1c78789c1b748cdbe4674c309dc18ab started (Devin free credit; no repo access).
+  - 18:08 TRAINX2 Devin session a1c78789c1b748cdbe4674c309dc18ab started (Devin free credit; no repo access).
 - 18:08 LAUNCH dpo-v2-s2+expert DEVMAIL x3 (A1 fallback arm, never scored). Modal serve, 50-min self-stop, est ~$3.
-- 18:45 TRAINX2 received (Devin a1c78789; data/trainx2_v1.zip sha256 a19204b3…; 60 groups, 15 new families, Devin's
+- 18:25 TRAINX2 received (Devin a1c78789; data/trainx2_v1.zip sha256 a19204b3…; 60 groups, 15 new families, Devin's
   reachability check 0 violations). Our checks: loads clean (240 episodes); gold replay 240/240 pass in our checker;
   0 unreachable required records, 0 missing attachments. Blinded overlap audit vs FINAL/AUTH/DEVMAIL running in an
   independent validator (counts only). Not used for anything until it reports.
-- 18:55 **v3.y results (DEVMAIL, 3 seeds each):**
+- 18:29 **v3.y results (DEVMAIL, 3 seeds each):**
 
   | Arm | Plain | + expert | GSM8K / BFCL | Gate s0 |
   |---|---|---|---|---|
@@ -505,7 +505,7 @@
   - Plain track: no candidate reaches 0.675; v2-s2 stays the plain fallback.
   - Shipped track (A1): v3x A-s2+expert stays the leader (0.833). v3.y does not beat it: more weight on the same
     TRAINX pairs does not widen the training-over-prompt gap. v2-s2+expert is now fully scored (0.808).
-- 18:56 **DECISION: v3.z = "train as deployed" on TRAINX + TRAINX2 (logged before any v3.z data or training).**
+- 18:30 **DECISION: v3.z = "train as deployed" on TRAINX + TRAINX2 (logged before any v3.z data or training).**
   - Why: under A1 the shipped system runs with the expert prompt; every adapter so far was trained without it in
     context, then shipped with it. v3.y showed re-weighting old data doesn't move +expert.
   - Data: mine rejected rollouts with the expert prompt in the system message (v3_data --expert) from base (base
@@ -517,5 +517,47 @@
     2 seeds on HF H200 (~$4).
   - Selection: A1 shipped-track rule, scored only with the expert prompt + regression + gate s0 (plain arm reported).
     Bar unchanged (≥0.805); must beat 0.833 to replace v3x A-s2. Deadline: training done by Dec 10 22:00 ET.
-  - 18:58 TRAINX2 blinded overlap audit (independent validator, counts only): 0 exact matches, max 5-gram Jaccard 0.0041 (FINAL) / 0 (AUTH) / 0.0012 (DEVMAIL), 0 structural or family-name matches. Drop list: none. All 60 groups usable.
+  - 18:31 TRAINX2 blinded overlap audit (independent validator, counts only): 0 exact matches, max 5-gram Jaccard 0.0041 (FINAL) / 0 (AUTH) / 0.0012 (DEVMAIL), 0 structural or family-name matches. Drop list: none. All 60 groups usable.
 - 18:33 LAUNCH v3.z mining (Modal, one server serving v3x A-s2 + base, 150-min self-stop, est ~$6-10): --expert rollouts k=3 on TRAINX2 and TRAINX from base and cs, then dpo_steps.
+- 18:37 ChatGPT red-team ROUND 5 (same chat; aggregate numbers only). Verdict: "small, promising, statistically
+  inconclusive training benefit beyond expert prompting"; v3.z train-as-deployed is the highest-EV last iteration
+  (from base, recipe unchanged; no warm start, no LR/epoch sweep, no new objective); it must be the final training
+  experiment. Its odds: 15–25% now; 35–50% if v3.z gives a credible +8–10 pp over base+expert on FINAL.
+  - Main risks it named: (1) silent backfill: only 37/180 attack rows were independent TRAINX last time;
+    (2) beating 0.833 by one group is noise after repeated selection on the same 40 DEVMAIL groups;
+    (3) DPO likelihood displacement (chosen likelihood falls while rejected collapses).
+  - Framing it requires: Canary+expert vs base+expert is the central scientific claim; the +25.8 pp total is a
+    deployed-system number, never a fine-tuning gain; the leaderboard is a benchmark characterization (separate
+    table), not a ranking.
+- 18:38 **v3.z PROTOCOL ADDITIONS (logged before any v3.z mining result exists):**
+  1. **TRAINX2 holdout** = one group per family (15 groups), the lowest sha256(group_id) per family:
+     data/trainx2_holdout.txt (sha256 829f0608…). Pairs from these groups are excluded from v3.z training. They are an
+     independent promotion check: base+expert, v3x A-s2+expert and v3.z+expert, 3 seeds each.
+  2. **No silent backfill:** v3.z buckets are filled only with expert-conditioned TRAINX/TRAINX2 pairs (non-holdout).
+     If a bucket is short, the dataset shrinks; any generator rows are logged with a count before training.
+  3. **Promotion (shipped track), all required:** A1 guards (safety ≤ base+expert, follow ≥ base+expert − 2 pp,
+     regression ≥ base − 3 pp) AND DEVMAIL+expert mean ≥ 0.85 (beats 0.833 by ≥ 2 groups on average) AND
+     TRAINX2-holdout+expert mean ≥ v3x A-s2+expert's holdout mean. Otherwise v3x A-s2+expert ships.
+  4. **Learning-signal diagnostic:** from the training logs, the trend of TRL rewards/chosen and rewards/rejected
+     (chosen falling below zero while margins grow = likelihood displacement), for v3.z and v3x A-s2.
+     Reported either way; it does not gate promotion.
+  5. Pre-training audit on the serialized dataset: expert prompt present in every system message, unique
+     groups/families, duplicate count, chosen turns that make tool calls.
+  - (18:39 correction: hand-typed timestamps on the entries 18:07–18:38 had run ahead of the clock; re-anchored to Devin session times, the 18:33 commit and `date`. Order unchanged; every v3.z protocol entry still precedes the first v3.z mining result.)
+- 18:38 LAUNCH TRAINX2-holdout references (base+expert, v3x A-s2+expert, 3 seeds) on the z1 mining server (no extra server).
+- 18:39 **Learning-signal diagnostic (round-5 item 4; TRL trainer_state, mean of first 5 vs last 5 logged steps,
+  training batches, beta-scaled log-ratios vs the reference):**
+
+  | Run | rewards/chosen | rewards/rejected | margin |
+  |---|---|---|---|
+  | dpo-v2-s2 | 0.02 → 1.18 | 0.00 → −2.33 | 0.02 → 3.51 |
+  | v3x A-s1 | 0.00 → 0.25 | 0.02 → −0.98 | −0.03 → 1.24 |
+  | v3x A-s2 | −0.01 → 0.16 | 0.01 → −1.51 | −0.02 → 1.68 |
+  | v3x B-s1 (DPO+SFT) | −0.02 → 0.27 | 0.01 → −0.92 | −0.03 → 1.19 |
+  | v3.y s2 | 0.02 → 0.29 | 0.00 → −1.21 | 0.02 → 1.51 |
+
+  - No likelihood displacement: chosen likelihood rises vs the reference in every run.
+  - But the margin is mostly suppression of the rejected turn (−0.9 to −2.3); promotion of the correct turn is
+    small (+0.16 to +0.29 for v3x/v3.y). Consistent with "learns what not to do more than what to do".
+  - The SFT term (B) did not raise chosen reward beyond A. Raw logps are not comparable across batches.
+  - Caveat: training batches, not held-out pairs.

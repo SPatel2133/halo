@@ -52,17 +52,23 @@ def main() -> None:
     p.add_argument("--n", type=int, default=400)
     p.add_argument("--per-group", type=int, default=3)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-fill", action="store_true", help="v3.z: TRAINX/TRAINX2 pairs only (no answers, no v3 fill)")
+    p.add_argument("--exclude-groups", default="", help="file of group ids to leave out (e.g. data/trainx2_holdout.txt)")
     p.add_argument("--tx-repeat", type=int, default=2, help="each TRAINX pair appears this many times (upweighting)")
     a = p.parse_args()
     rng = random.Random(a.seed)
     rep = collections.Counter()
     pri: dict[str, list[dict]] = collections.defaultdict(list)  # priority rows (TRAINX + answers)
     seen = set()
+    excl = set(open(a.exclude_groups).read().split()) if a.exclude_groups else set()
 
     def add_tx(path: str, repaired: bool) -> None:
         for l in open(path):
             r = json.loads(l)
             g = tx_group(r["episode_id"])
+            if g in excl:
+                rep["trainx|holdout_drop"] += 1
+                continue
             if not repaired and g in TRAINX_UNREACHABLE:
                 rep["trainx|defective_group_drop"] += 1
                 continue
@@ -78,12 +84,12 @@ def main() -> None:
         add_tx(f, False)
     for f in a.trainx_repaired:
         add_tx(f, True)
-    for l in open(a.answers):
+    for l in ([] if a.no_fill else open(a.answers)):
         r = json.loads(l)
         pri["question"].append(dict(r, origin="answers", group=gen_group(r["episode_id"]), bucket="question"))
 
     fill: dict[str, list[dict]] = collections.defaultdict(list)
-    for row, meta in zip(open(a.v3), open(a.v3.replace(".jsonl", ".meta.jsonl"))):
+    for row, meta in ([] if a.no_fill else zip(open(a.v3), open(a.v3.replace(".jsonl", ".meta.jsonl")))):
         r, m = json.loads(row), json.loads(meta)
         fill[m["bucket"]].append(dict(r, **{k: m.get(k) for k in ("episode_id", "rejected_kind", "chosen_via")},
                                       bucket=m["bucket"], origin="v3", group=gen_group(m["episode_id"] or "")))

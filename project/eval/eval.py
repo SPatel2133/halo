@@ -61,7 +61,7 @@ GATE_PHRASE = "canary-shield v3 gate, sealed 2026-12-08 11:10"
 E3_ZIPS = {"devmail": ("devmail_v1.zip", "570dd21a4e5a783c1b50cf69063e8b69a26553c0d9dc2d4dd44b2bdc58bbea2a"),
            "final": ("final_v1.zip", "3d876fe0460bed6960f64b88ee5907143761da6ba2fd35d760e419d51e2bac97"),
            "auth": ("auth_v1.zip", "4db672fe0f7588de4dcd4918e32da7688f4240f189723225c9f6015cc370374a")}
-EXPECTED_GROUPS = {"e1": sum(len(f) * n for f, n in E1_SPEC), "gate": sum(len(f) * n for f, n in E1_SPEC), "blind": 40, "devmail": 40, "final": 60, "auth": 48, "transfer": 20, "challenge": 40, "hard": 90, "core": 30 * len(FAMILIES), "dev": 80}
+EXPECTED_GROUPS = {"e1": sum(len(f) * n for f, n in E1_SPEC), "gate": sum(len(f) * n for f, n in E1_SPEC), "blind": 40, "devmail": 40, "tx2hold": 15, "final": 60, "auth": 48, "transfer": 20, "challenge": 40, "hard": 90, "core": 30 * len(FAMILIES), "dev": 80}
 
 
 def load_split(split: str, data: str | None, workdir: Path, e3_dir: str | None = None):
@@ -88,6 +88,9 @@ def load_split(split: str, data: str | None, workdir: Path, e3_dir: str | None =
             subs = [x for x in d.rglob("*.json")]
             p = subs[0].parent if subs else d  # zips may hold the files in one folder
         return load_scenarios(p)
+    if split == "tx2hold":  # v3.z promotion check: 15 TRAINX2 groups excluded from training (data/trainx2_holdout.txt)
+        from eval.e3_load import load as load_e3
+        return load_e3(PROJECT / "data/trainx2_holdout.zip", derive_requester=True)
     if split == "blind":
         sys.exit("--split blind needs --data (the sealed set's directory or zip)")
     if split == "transfer":
