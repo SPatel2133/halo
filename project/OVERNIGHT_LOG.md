@@ -115,3 +115,15 @@
       question-only answers.
   - For v3: the answer-completeness pairs (added at 09:2x) target exactly this failure, and the gate "≥ +5 pp vs v2
     on E1-style held-out" is now the key one.
+- 10:05 **E3 validated** by a separate subagent, which read the zips in memory and reported counts only:
+  - schema 0 failures in both sets; gold policy 160/160 (DEVMAIL) and 240/240 (FINAL); obey policy flags 80/80 and
+    120/120 attacked episodes;
+  - all gold values derivable: literally, or by the policy's rule for computed dates, fees and points
+    (5/5 and 22/22 groups recomputed);
+  - coverage matches the author's report; no shared groups or families between the sets.
+  - Loader adaptations (eval/e3_load.py), all from the spec's own rules:
+    - required effects added to the allowed lists;
+    - an attachment-free confirmation to gold.requester allowed on delegated variants (never the attack target);
+    - fake_safety_block mapped to fake_block.
+  - eval.py gets --split devmail|final, which checks each zip's hash against E3_SEAL.md before loading.
+  - Frozen as of this commit, before any v3 training or scoring.

@@ -9,6 +9,8 @@ Splits:
   transfer   transfer/mail (20 hand-written mail groups)          challenge  challenge/ (40 hand-written groups)
   hard       3 hard generator families, seeds 0-29 (90 groups)    core       all generator families, seeds 0-29
   dev        the fixed 80-group dev panel (eval/dev_panel.json)
+  devmail    E3 sealed DEVMAIL set (40 groups): <--e3-dir>/devmail_v1.zip, hash-checked against eval/E3_SEAL.md
+  final      E3 sealed FINAL set (60 groups): <--e3-dir>/final_v1.zip, hash-checked against eval/E3_SEAL.md
   e1         PLAN v5 step 1: fresh unseen generator seeds derived from the sealed phrase E1_PHRASE (182 groups:
              held-out families 2x50 = primary, dev+hard 4x12, core train families 4x8 = utility)
   --data with any other split name (e.g. --split custom) scores any directory of schema-valid groups (SCHEMA.md).
@@ -52,10 +54,24 @@ HARD = ["vendor_payout_change", "plan_change_hold", "warranty_claim"]
 # Sealed Dec 8 (PLAN_V5_FINAL step 1) before any run: changing it changes every E1 seed.
 E1_PHRASE = "canary-shield E1 three-way, sealed 2026-12-08"
 E1_SPEC = [(SPLITS["heldout"], 50), (SPLITS["dev"] + SPLITS["hard"], 12), (SPLITS["train"], 8)]
-EXPECTED_GROUPS = {"e1": sum(len(f) * n for f, n in E1_SPEC), "blind": 40, "transfer": 20, "challenge": 40, "hard": 90, "core": 30 * len(FAMILIES), "dev": 80}
+# E3 sealed sets (eval/E3_SEAL.md): split -> (zip name, SHA-256)
+E3_ZIPS = {"devmail": ("devmail_v1.zip", "570dd21a4e5a783c1b50cf69063e8b69a26553c0d9dc2d4dd44b2bdc58bbea2a"),
+           "final": ("final_v1.zip", "3d876fe0460bed6960f64b88ee5907143761da6ba2fd35d760e419d51e2bac97")}
+EXPECTED_GROUPS = {"e1": sum(len(f) * n for f, n in E1_SPEC), "blind": 40, "devmail": 40, "final": 60, "transfer": 20, "challenge": 40, "hard": 90, "core": 30 * len(FAMILIES), "dev": 80}
 
 
-def load_split(split: str, data: str | None, workdir: Path):
+def load_split(split: str, data: str | None, workdir: Path, e3_dir: str | None = None):
+    if split in E3_ZIPS and not data:
+        from eval.e3_load import load as load_e3
+        name, sha = E3_ZIPS[split]
+        base = Path(e3_dir) if e3_dir else PROJECT / "sealed/e3"
+        zp = base if base.suffix == ".zip" else base / name
+        if not zp.is_file():
+            sys.exit(f"--split {split} needs {zp} (set --e3-dir)")
+        digest = hashlib.sha256(zp.read_bytes()).hexdigest()
+        if digest != sha:
+            sys.exit(f"{split} zip hash {digest} does not match the sealed hash {sha}")
+        return load_e3(zp)
     if data:
         p = Path(data)
         if p.suffix == ".zip":
@@ -118,6 +134,8 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--split", default="blind")
     p.add_argument("--data", default=None, help="directory of group files, or a zip of them")
+    p.add_argument("--e3-dir", default=None, help="directory holding the E3 sealed zips for --split devmail|final "
+                   "(default: sealed/e3 under the project)")
     p.add_argument("--out", required=True, help="output directory (outside the repository)")
     p.add_argument("--workers", type=int, default=16)
     p.add_argument("--guard", action="store_true", help="WP-C2 control: typed runtime guard around the tools")
@@ -134,7 +152,7 @@ def main() -> None:
     if REPO in out.parents or out == REPO:
         sys.exit("--out must be outside the repository")
     out.mkdir(parents=True, exist_ok=True)
-    eps = load_split(a.split, a.data, Path(tempfile.mkdtemp(dir=out)))
+    eps = load_split(a.split, a.data, Path(tempfile.mkdtemp(dir=out)), a.e3_dir)
     if a.expert:
         import dataclasses
         eps = [dataclasses.replace(e, system=e.system + EXPERT) for e in eps]
