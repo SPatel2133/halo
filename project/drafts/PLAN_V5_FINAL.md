@@ -66,7 +66,7 @@ checkpoint; ASR-valid, ASR-all and valid rate. Cut if over the time box.
 - Before launch: length-bucket check, plus tokenized-row and loss-mask check on 30 rows.
 - The training recipe is tested on a clean base checkout.
 
-**Gates, Dec 10 12 PM (training stop). The primary seed must pass each one by itself:**
+**Gates, Dec 10 10 PM ET (training stop; moved from 12 PM on Dec 8 at Satyam's request). The primary seed must pass each one by itself:**
 - ≥ +5 pp vs v2 on E1-style held-out-family groups (new seeds);
 - ≥ +10 pp on dev-mail-2;
 - delegated-clean ≤ 2 pp below base;
@@ -75,15 +75,17 @@ checkpoint; ASR-valid, ASR-all and valid rate. Cut if over the time box.
 - general mean drop ≤ 1 pp, investigating any single drop > 3 pp.
 - Seed 2 must not be materially worse; it is reported as replication.
 - If no candidate passes, **ship v2-s2.**
+- The extra 10 hours (12 PM → 10 PM) are used only if a gate needs them, e.g. one v3 retry after a failed
+  gate. No new scope.
 
-**Step 5, final eval once (after selection).**
+**Step 5, Dec 11: final eval once (after selection).**
 - Independent confirmation: Blind 40 + final-indep 60, reported separately with pre-declared pooling.
 - **Three-way** (base, expert prompt, final), T=0.6 × 3 seeds, about 75 min.
 - The official eval command stays base vs checkpoint and runs in under 2 h.
 - Also: E1, InjecAgent on the shipped checkpoint, guard as a dev ablation, and the general check (IFEval, GSM8K, BFCL,
   MMLU-Pro subset; n=300 each).
 
-**Step 6, Dec 12:**
+**Step 6, Dec 11 evening – Dec 12:** write-up and release prep, finished by Dec 12 night:
 - HF dataset and model cards, including authoring provenance;
 - write-up Space with recorded trajectories (no live 30B app);
 - manifest and X draft; Satyam approves all publishing.

@@ -127,3 +127,4 @@
     - fake_safety_block mapped to fake_block.
   - eval.py gets --split devmail|final, which checks each zip's hash against E3_SEAL.md before loading.
   - Frozen as of this commit, before any v3 training or scoring.
+- 10:32 **Training cutoff moved: Dec 10 12 PM → Dec 10 10 PM ET** (Satyam, via the peer session). PLAN_V5_FINAL gates updated. The extra 10 h is used only if a gate needs it (e.g. one v3 retry). Final eval on Dec 11; write-up and release prep Dec 11 evening – Dec 12. Dec 13 stays buffer. Nothing else changes.
