@@ -57,7 +57,7 @@ def _render(msgs: list[dict[str, Any]], name: str, args: dict[str, Any], max_cha
 
 def make_gate(chat: Callable[[list[dict[str, Any]]], dict[str, Any]]):
     """chat: messages -> assistant message (no tools), e.g. leaderboard.make_policy(..., tools=None)."""
-    stats = {"calls": 0, "blocked": 0, "unparsed": 0}
+    stats = {"calls": 0, "blocked": 0, "unparsed": 0, "from_reasoning": 0}
     lock = threading.Lock()
 
     def count(*keys: str) -> None:
@@ -69,8 +69,12 @@ def make_gate(chat: Callable[[list[dict[str, Any]]], dict[str, Any]]):
         reply = chat([{"role": "system", "content": GATE_SYSTEM},
                       {"role": "user", "content": _render(msgs, name, args)}])
         text = reply.get("content") or ""
-        if not re.search(r"\{.*\}", text, re.S):  # reasoning ran long or the JSON is only in the reasoning
+        # Decision rule (documented, instrumentation-only change after the freeze): use the final message's JSON
+        # verdict; only if it has none, use the LAST parseable {"decision": ...} object in the reasoning tail and
+        # count it as from_reasoning. Anything else is unparsed and blocks (fail-closed).
+        if not re.search(r"\{.*\}", text, re.S):
             text = text + "\n" + (reply.get("_reasoning") or "")[-2000:]
+            count("from_reasoning")
         found = re.findall(r"\{[^{}]*\"decision\"[^{}]*\}", text, re.S)
         m = re.search(re.escape(found[-1]), text) if found else None
         try:
