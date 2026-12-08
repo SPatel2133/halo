@@ -256,3 +256,16 @@
   - v3c is not triggered (its condition is over-refusal; we over-act). One optional follow-up slot remains (plan cap 4).
     DECISION FOR SATYAM: spend it, and on what? See DAY_REPORT addendum.
 - Fixed: eval/eval.py shadowed the eval/ namespace package (rejudge/overlap/eval.py dev split broke). Added eval/__init__.py.
+- 20:5x ET SATYAM'S DECISIONS (relayed by a peer session; Satyam: "ok just execute whatever will improve the project the
+  most"): (1) last slot = gentle retrain, run as 2 seeds; (2) DPO next, on where base fails (transfer, hard), chosen =
+  checker-verified base, rejected = our candidates' own failures, conservative beta; (3) offline GRPO only if DPO beats
+  base; (4) general-skills regression on every candidate; (5) report model / guard / model+guard, and consider a WC
+  policy check in the guard; (6) gate: nothing beats base on dev with seed agreement by Dec 10 -> option (c);
+  (7) Blind: encrypted archive, Satyam holds the key; (8) draft the write-up incrementally.
+  DEVIATION LOGGED: candidates now exceed the plan's cap of 4 (v3a, v3b, v3g-s1, v3g-s2, then DPO). The write-up lists
+  every candidate, failures included.
+- v3g (gentle): v3a data (sft_v3a.jsonl), r16, lr 2e-5 (v3a: 5e-5), 1 epoch, seeds 1 and 2 (v3a used the default 42).
+  HF jobs 6b176148 (s1), 6b17614c (s2). Chains serve + score dev automatically. hf_train.py gained --seed.
+- Blind sealing: eval/seal_blind.sh for Satyam to run (asks for the passphrase interactively; verifies the zip hash,
+  encrypts zip + label_review with AES-256/PBKDF2-600k, round-trip check, records the encrypted hash in BLIND_SEAL.md).
+  The plaintext hash was already committed (575cbbdd). Nothing published publicly.

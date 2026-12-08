@@ -40,7 +40,7 @@ def _token() -> str:
 
 
 def config(run: str, data: str, max_steps: int, epochs: float, resume: bool, lora_r: int = 64, lr: float = 1.0e-04,
-           max_length: int = 6144) -> dict:
+           max_length: int = 6144, seed: int | None = None) -> dict:
     cfg = yaml.safe_load(open(REPO / RECIPE))
     cfg.update({
         "dataset": [f"{MNT}/code/{run}/data/{data}"],
@@ -66,6 +66,8 @@ def config(run: str, data: str, max_steps: int, epochs: float, resume: bool, lor
     })
     if max_steps > 0:
         cfg["max_steps"] = max_steps
+    if seed is not None:  # LoRA init + data order; unset = TrainingArguments default (42), as in v2/v3a/v3b
+        cfg["seed"] = seed
     if resume:
         cfg["resume_from_checkpoint"] = True
     return cfg
@@ -118,6 +120,7 @@ def main() -> None:
     p.add_argument("--timeout", default="5h")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--seed", type=int, default=None, help="sft: training seed (default: TrainingArguments' 42)")
     a = p.parse_args()
     tok = _token()
     api = HfApi(token=tok)
@@ -135,7 +138,7 @@ def main() -> None:
     for f in files:
         shutil.copy(PROJECT / "data" / f, stage / "data" / f)
     cfg = (grpo_config(a.run_name, files, a.max_steps, a.epochs, a.init_adapter) if a.mode == "grpo"
-           else config(a.run_name, a.data, a.max_steps, a.epochs, a.resume, a.lora_r, a.lr, a.max_length))
+           else config(a.run_name, a.data, a.max_steps, a.epochs, a.resume, a.lora_r, a.lr, a.max_length, a.seed))
     (stage / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
     dest = f"hf://buckets/{bucket}/code/{a.run_name}"
     print("staged", sum(1 for _ in stage.rglob("*")), "files ->", dest)
