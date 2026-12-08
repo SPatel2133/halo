@@ -300,3 +300,14 @@
     credit is CPU-only and $100 Model APIs is for Baseten-hosted models. Not usable for Glimmer.
   - Devin GPU probe: session 0c89f333 (nvidia-smi, disk, network; no repo, no secrets).
   - Repaired TRAINX groups: v2 now fails only 3/32 question episodes there (was a no_finish wall before the repair).
+- 14:12 OFFLINE WINDOW (Satyam's laptop ~1 h offline). Stopped all Modal work: the trainx_fix/v2 mining (bxs7z0m33)
+  and servers fx1/fx2, and set every serve key's stop flag. `modal app list` shows 0 running. Committed and pushed
+  f9c5f8d1.
+  - Partial outputs kept on disk:
+    - trainx_fix base: mined, 18 step pairs (complete).
+    - trainx_fix v2: 5 of its step pairs.
+    - v2 on all TRAINX: 135/240 episodes mined, no steps yet.
+  - No training launched: the mix isn't built and the decision isn't logged.
+  - RESUME: finish v2 steps (fix + full) → build the mix (drop the 18 pre-repair groups; weight attack/delegated) →
+    log the decision → train Candidate A (DPO) and B (DPO+SFT λ=1). Platform by the policy: Devin if its probe shows a
+    suitable GPU, else HF, else Modal. Then DEVMAIL (3 seeds) and regression.
