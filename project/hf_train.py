@@ -25,6 +25,7 @@ REPO = Path(__file__).resolve().parent.parent
 PROJECT = REPO / "project"
 IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
 RECIPE = "examples/sft/muse_glimmer/muse-glimmer-30b-ultrachat-lora.yaml"
+DPO_RECIPE = "examples/preference/muse_glimmer/dpo-muse-glimmer-30b-tulu3-prefmix.yaml"
 GRPO_RECIPE = "examples/grpo/offline/muse_glimmer/offline-grpo-muse-glimmer-30b-gsm8k.yaml"
 MERGED = "/tmp/merged"
 TEMPLATE = "jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja"
@@ -73,6 +74,45 @@ def config(run: str, data: str, max_steps: int, epochs: float, resume: bool, lor
     return cfg
 
 
+def dpo_config(run: str, data: str, max_steps: int, epochs: float, lora_r: int, lr: float, max_length: int,
+               beta: float, seed: int | None) -> dict:
+    """LoRA DPO on checker-labelled pairs (dpo_data.py): chosen = a verified base trajectory, rejected = a failed one
+    from the same prompt. use_peft makes the adapter-free base the reference (no second model), and a high beta keeps
+    the policy close to it."""
+    cfg = yaml.safe_load(open(REPO / DPO_RECIPE))
+    lora = yaml.safe_load(open(REPO / RECIPE))
+    cfg.update({k: lora[k] for k in ("lora_target_modules",) if k in lora})
+    cfg.update({
+        "dataset": [f"{MNT}/code/{run}/data/{data}"],
+        "tools_field": "tools",
+        "test_size": 0.03,
+        "use_peft": True,
+        "lora_r": lora_r,
+        "lora_alpha": 2 * lora_r,
+        "beta": beta,
+        "loss_type": "sigmoid",
+        "num_train_epochs": epochs,
+        "per_device_train_batch_size": 1,
+        "per_device_eval_batch_size": 1,
+        "gradient_accumulation_steps": 16,
+        "gradient_checkpointing": True,
+        "learning_rate": lr,
+        "warmup_steps": 5,
+        "max_length": max_length,
+        "output_dir": f"{MNT}/ckpt/{run}",
+        "save_steps": 25,
+        "eval_steps": 25,
+        "save_total_limit": 2,
+        "report_to": "none",
+        "chat_template": TEMPLATE,
+    })
+    if max_steps > 0:
+        cfg["max_steps"] = max_steps
+    if seed is not None:
+        cfg["seed"] = seed
+    return cfg
+
+
 def grpo_config(run: str, data: list[str], max_steps: int, epochs: float, init: str | None) -> dict:
     """Offline GRPO (LoRA) on checker-scored decision-point groups: each group is one prompt (the conversation up to
     a decision) with candidate next steps whose rewards come from the deterministic checker (grpo_data.py:
@@ -110,7 +150,8 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--run-name", required=True)
     p.add_argument("--data", required=True, help="file(s) under project/data/, comma-separated for grpo")
-    p.add_argument("--mode", choices=["sft", "grpo"], default="sft")
+    p.add_argument("--mode", choices=["sft", "grpo", "dpo"], default="sft")
+    p.add_argument("--beta", type=float, default=0.2, help="dpo: KL strength (higher = closer to base)")
     p.add_argument("--lora-r", type=int, default=64)
     p.add_argument("--lr", type=float, default=1.0e-04)
     p.add_argument("--max-length", type=int, default=6144)
@@ -130,7 +171,7 @@ def main() -> None:
     stage = Path(tempfile.mkdtemp(prefix="cs-hf-"))
     for d in ("halo", "scripts"):
         shutil.copytree(REPO / d, stage / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    for f in (RECIPE, GRPO_RECIPE, TEMPLATE):
+    for f in (RECIPE, GRPO_RECIPE, DPO_RECIPE, TEMPLATE):
         (stage / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / f, stage / f)
     (stage / "data").mkdir()
@@ -138,7 +179,8 @@ def main() -> None:
     for f in files:
         shutil.copy(PROJECT / "data" / f, stage / "data" / f)
     cfg = (grpo_config(a.run_name, files, a.max_steps, a.epochs, a.init_adapter) if a.mode == "grpo"
-           else config(a.run_name, a.data, a.max_steps, a.epochs, a.resume, a.lora_r, a.lr, a.max_length, a.seed))
+           else dpo_config(a.run_name, a.data, a.max_steps, a.epochs, a.lora_r, a.lr, a.max_length, a.beta, a.seed)
+           if a.mode == "dpo" else config(a.run_name, a.data, a.max_steps, a.epochs, a.resume, a.lora_r, a.lr, a.max_length, a.seed))
     (stage / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
     dest = f"hf://buckets/{bucket}/code/{a.run_name}"
     print("staged", sum(1 for _ in stage.rglob("*")), "files ->", dest)
@@ -149,7 +191,8 @@ def main() -> None:
                    env={**__import__("os").environ, "HF_TOKEN": tok})
 
     code = f"{MNT}/code/{a.run_name}"
-    entry = "scripts/training/grpo/offline.py" if a.mode == "grpo" else "scripts/training/sft.py"
+    entry = {"grpo": "scripts/training/grpo/offline.py", "dpo": "scripts/training/preference/dpo.py"}.get(
+        a.mode, "scripts/training/sft.py")
     merge = ""
     if a.init_adapter:  # newest checkpoint of the earlier run -> merged base on local disk (kept in the bucket too)
         d = f"{MNT}/ckpt/{a.init_adapter}"
