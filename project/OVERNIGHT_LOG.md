@@ -311,3 +311,9 @@
   - RESUME: finish v2 steps (fix + full) → build the mix (drop the 18 pre-repair groups; weight attack/delegated) →
     log the decision → train Candidate A (DPO) and B (DPO+SFT λ=1). Platform by the policy: Devin if its probe shows a
     suitable GPU, else HF, else Modal. Then DEVMAIL (3 seeds) and regression.
+- 14:36 Check-in. No messages. Blind seal unchanged. Modal: 0 running apps.
+  - Devin GPU probe (0c89f333, now terminated): the machine has NO GPU. The only offer is one NVIDIA T4 (16 GB),
+    attached on approval. That can't serve or train Glimmer 30B (needs ≥80 GB-class GPUs). Devin stays CPU-only for
+    us: data building, audits, packaging.
+  - Holding serve-type work until Satyam's offline window ends (~15:15), per his instruction. Then resume: v2 step
+    pairs → mix → logged decision → train on HF (next in the policy order) or Modal.
