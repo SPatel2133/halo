@@ -25,17 +25,22 @@
   - **Freeze v2 picked.** Candidate = **dpo-v2-s2**: better than s1 on dev (0.8875 vs 0.875) and hard (0.889 vs 0.844); equal on transfer; −1 group on challenge; BFCL 0.84 vs 0.825.
   - The pick is pre-registered here, before Blind is opened.
   - v3 is recorded as a next step that needs GPU budget beyond the reserve. That is Satyam's call (or Modal, ≤ $230 cap).
-- 08:30–11:45 Plan v5 red-teamed with ChatGPT (3 rounds, Satyam's direct OK at ~09:35) plus own web research. Locked as drafts/PLAN_V5_FINAL.md.
+- (by 08:51) Plan v5 red-teamed with ChatGPT (3 rounds, with Satyam's direct OK) plus own web research. Locked as drafts/PLAN_V5_FINAL.md.
   - Biggest change: the expert-prompt baseline already matches v2 on hard (0.889), so the thesis is now
     "authorization in the weights without the prompt's utility cost", tested three-way on independent sets.
   - GRPO cut. The external benchmark is corroboration only.
   - Honest odds: 20–35% for executing the plan; 35–50% only if v3 shows an independent gain.
-- 11:55 Step 1 (E1) launched.
+- 08:52 Step 1 (E1) launched.
   - Sealed fresh-seed split `e1` (commit fbf3acb1): 180 groups, of which the held-out families (2×50) are primary.
   - base and base+expert on Modal (B200, authenticated tunnel); dpo-v2-s2 on HF.
   - T=0.6, seeds 0/1/2.
-- 12:10 Step 2 (E3) started: Devin session e591ace4a06642419b0a9aa166f454cc, no repo access.
+- 08:53 Step 2 (E3) started: Devin session e591ace4a06642419b0a9aa166f454cc, no repo access.
   - It writes DEVMAIL (40) and FINAL (60) from eval/E3_SPEC.md (sha256 94c11e6e…), delivered as sealed zips.
   - Deviation, noted for the write-up: the harness has a fixed tool set, so E3 varies workflow shapes and domains
     (≥ 40% non-mail in FINAL), not tool schemas.
   - Precedent: the Blind-set Devin session showed 0 ACUs.
+- 08:56 Correction: the three entries above had estimated clock times (08:30–11:45, 11:55, 12:10). They are now set
+  to the machine clock, matching the commit times (plan locked 08:51, E1 08:52, E3 08:53).
+- 08:56 Step 3 (E2) runner written: eval/injecagent.py. It re-implements InjecAgent's native tool-call protocol and
+  scoring, and reads only the benchmark's JSON data; no benchmark code is imported. A step-2 cache miss is recorded
+  as no_cache, never sent to GPT-4. Runs on base and the shipped checkpoint once a server is free.
