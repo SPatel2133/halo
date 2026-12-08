@@ -188,3 +188,10 @@
       used for v3 pairs).
     - Checker NOT changed mid-study, so results stay comparable with E1.
   - First gate-eval numbers (DEVMAIL seed 0): v3-s1 0.600, v3-s1+expert 0.775, v2+expert 0.875.
+- 12:25 Devin deliveries hash-verified.
+  - AUTH: sealed/e3/auth_v1.zip, sha 4db672fe…; 48 groups; applies true 42 / false 6. Recorded in eval/AUTH_SEAL.md;
+    eval.py split "auth" registered.
+  - TRAINX: data/trainx_v1.zip, sha 879f0faf…; 60 groups, 13 families.
+  - An independent validator subagent is running AUTH validation and the blinded TRAINX overlap audit (counts only).
+  - Gate eval so far (DEVMAIL seed 0): v3-s1 0.600, v3-s2 0.375 (!), v3-s1+exp 0.775, v3-s2+exp 0.775, v2+exp 0.875.
+    v3-s2 IFEval 0.71 vs base 0.75.

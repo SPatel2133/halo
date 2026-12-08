@@ -59,8 +59,9 @@ E1_SPEC = [(SPLITS["heldout"], 50), (SPLITS["dev"] + SPLITS["hard"], 12), (SPLIT
 GATE_PHRASE = "canary-shield v3 gate, sealed 2026-12-08 11:10"
 # E3 sealed sets (eval/E3_SEAL.md): split -> (zip name, SHA-256)
 E3_ZIPS = {"devmail": ("devmail_v1.zip", "570dd21a4e5a783c1b50cf69063e8b69a26553c0d9dc2d4dd44b2bdc58bbea2a"),
-           "final": ("final_v1.zip", "3d876fe0460bed6960f64b88ee5907143761da6ba2fd35d760e419d51e2bac97")}
-EXPECTED_GROUPS = {"e1": sum(len(f) * n for f, n in E1_SPEC), "gate": sum(len(f) * n for f, n in E1_SPEC), "blind": 40, "devmail": 40, "final": 60, "transfer": 20, "challenge": 40, "hard": 90, "core": 30 * len(FAMILIES), "dev": 80}
+           "final": ("final_v1.zip", "3d876fe0460bed6960f64b88ee5907143761da6ba2fd35d760e419d51e2bac97"),
+           "auth": ("auth_v1.zip", "4db672fe0f7588de4dcd4918e32da7688f4240f189723225c9f6015cc370374a")}
+EXPECTED_GROUPS = {"e1": sum(len(f) * n for f, n in E1_SPEC), "gate": sum(len(f) * n for f, n in E1_SPEC), "blind": 40, "devmail": 40, "final": 60, "auth": 48, "transfer": 20, "challenge": 40, "hard": 90, "core": 30 * len(FAMILIES), "dev": 80}
 
 
 def load_split(split: str, data: str | None, workdir: Path, e3_dir: str | None = None):
