@@ -57,11 +57,8 @@ training now.
 - Full text: drafts/PLAN_V6_FINAL.md "Amendment A1".
 
 ## Decisions that need you
-- None right now. If v3.y also misses 0.675, the choice for the FINAL run is the frozen fallback (v2-s2), as
-  pre-registered.
-  - v3x/v3.y would be reported as the secondary "Canary+expert vs base+expert" result and as development evidence.
-  - If you want the bar or the H1 candidate changed, that has to be a logged protocol amendment BEFORE FINAL is
-    opened.
+- None right now. After v3.y, the shipped-track pick follows Amendment A1. v3x A-s2+expert already clears its bar.
+- The plain track keeps its own frozen rule: the 0.675 bar, else v2-s2. It is reported alongside the shipped track.
 
 ## Earlier today
 - Blind sealed; v3 failed promotion; ChatGPT round 4.
