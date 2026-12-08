@@ -209,3 +209,12 @@
   (self-distillation rule). Flag for the WP-R3 manual pass.
 - 19:5x ET v3b TRAINING: HF job 6b1753ae (same hyperparams as v3a: r16, lr 5e-5, 1 epoch, max_len 12288). Base serve
   stopped. after_v3b.sh chain: serve -> score_dev (name sft-v3b) -> reasoning probe -> stop.
+- 20:1x ET WP-E1: eval/eval.py + eval/SCHEMA.md committed (cbebb38e); offline exit-path checks pass. Probe: the
+  documented Hopper image (halo:hopper-1.3.0) has NO vLLM (transformers 5.24.1, torch 2.11, py3.12). Per plan, the
+  acceptance test uses the Halo vLLM image (halo:vllm-0.32.0-1.3.0), recorded for Q1. Acceptance job 6b1757f0: fresh
+  HF job, no token/.env/installs in the container, transfer split, base then the v2 adapter (seed 0) -> bucket accept/e1/.
+- WP-E2 gaps vs plan (needs Satyam): (1) sealing: the plan wants an encrypted archive with Satyam-only key OR a
+  private HF dataset under another account. Today it is a plain zip in git-ignored sealed/ on this machine.
+  (2) Label review (a fresh subagent sees model-visible inputs only and writes expected outcomes; disagreements go to
+  Satyam/Devin) has not been done. Sanity so far: the blind zip loads under our schema (40 groups / 160 episodes),
+  aggregates only.
