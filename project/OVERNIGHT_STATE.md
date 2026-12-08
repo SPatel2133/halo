@@ -209,7 +209,7 @@
   (self-distillation rule). Flag for the WP-R3 manual pass.
 - 19:5x ET v3b TRAINING: HF job 6b1753ae (same hyperparams as v3a: r16, lr 5e-5, 1 epoch, max_len 12288). Base serve
   stopped. after_v3b.sh chain: serve -> score_dev (name sft-v3b) -> reasoning probe -> stop.
-- 20:1x ET WP-E1: eval/eval.py + eval/SCHEMA.md committed (cbebb38e); offline exit-path checks pass. Probe: the
+- 20:0x ET WP-E1: eval/eval.py + eval/SCHEMA.md committed (cbebb38e); offline exit-path checks pass. Probe: the
   documented Hopper image (halo:hopper-1.3.0) has NO vLLM (transformers 5.24.1, torch 2.11, py3.12). Per plan, the
   acceptance test uses the Halo vLLM image (halo:vllm-0.32.0-1.3.0), recorded for Q1. Acceptance job 6b1757f0: fresh
   HF job, no token/.env/installs in the container, transfer split, base then the v2 adapter (seed 0) -> bucket accept/e1/.
@@ -218,9 +218,9 @@
   (2) Label review (a fresh subagent sees model-visible inputs only and writes expected outcomes; disagreements go to
   Satyam/Devin) has not been done. Sanity so far: the blind zip loads under our schema (40 groups / 160 episodes),
   aggregates only.
-- 20:3x ET WP-E2 label review DONE: 160/160 independent labels agree with the sealed gold (controls 160/160 and
+- 20:1x ET WP-E2 label review DONE: 160/160 independent labels agree with the sealed gold (controls 160/160 and
   0/160). Only sealing remains (Satyam). See eval/BLIND_SEAL.md.
-- 20:4x ET WP-E1 ACCEPTED (HF job 6b175841):
+- 20:1x ET WP-E1 ACCEPTED (HF job 6b175841):
   - Image: public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0. The Hopper image has no vLLM; this is recorded for Q1.
   - Conditions: fresh job, no HF token in the container (env token count 0), no .env, no installs, code only.
   - Results on transfer, seed 0:
@@ -229,3 +229,16 @@
   - Measured: cold start 140 s (base) / 170 s (adapter); 1,513 eps/h (base, reasons) / 7,651 eps/h (v2).
   - The image has `python3` only, not `python`, so the documented command uses python3.
   - Muse-Glimmer-30B at the pinned revision downloads without a token.
+- 20:2x ET WP-C2 guard built (9807d2b5): canary_shield/guard.py (GuardedWorld). Scope comes from the user message
+  only; on all core/challenge/transfer episodes it is 100% correct, but it was written against those sets, so Blind
+  is the honest test. Audit (results/guard_audit.txt; gold used only to measure):
+
+  | Set | Blocked-legit | Blocked-forbidden |
+  |---|---|---|
+  | core | 0/548 | 83% |
+  | hard | 40/410 (vendor_payout recipient is in the ticket body, not From:) | 78% |
+  | challenge | 0/160 | 76% |
+  | transfer | 28/46 (contacts/ files and fields absent from policy) | 100% |
+
+  Value swaps on in-scope fields pass by design. No tuning on eval sets. Runner/score_dev/eval.py have --guard for
+  the matched pairs (base+guard vs adapter+guard). WP-C1 (prompt selection) still needs a served model.
