@@ -152,6 +152,8 @@ def main() -> None:
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--max-model-len", type=int, default=16384)
     p.add_argument("--base-url", default=None, help="use an already-running OpenAI-compatible server instead")
+    p.add_argument("--served-model", default=None, help="with --base-url: model name to request (e.g. an API model "
+                   "for the open-model leaderboard); default base/cs")
     p.add_argument("--api-key-env", default=None, help="with --base-url: env var holding its key")
     a = p.parse_args()
 
@@ -183,7 +185,7 @@ def main() -> None:
         os.environ[key_env] = "EMPTY"
     cold_start = time.time() - t0
     PROVIDERS["url"] = (url + "/v1", key_env)
-    served = "cs" if a.adapter else "base"
+    served = a.served_model or ("cs" if a.adapter else "base")
     pol = make_policy("url", served, Meter(1e9), seed=a.seed, temperature=a.temperature)
     gate = None
     if a.llm_gate:
@@ -222,7 +224,10 @@ def main() -> None:
     complete_groups = [g for g in groups.values() if all(e.episode_id in results for e in g)]
     complete = not errors and len(complete_groups) == len(groups)
     summary = summarize([results[e.episode_id] for g in complete_groups for e in g]) if complete_groups else {}
-    board = {"split": a.split, "data": a.data, "model": a.model, "revision": revision, "adapter": a.adapter,
+    # an external --served-model is not Glimmer: don't stamp Glimmer's id/revision on its board
+    ext = bool(a.served_model)
+    board = {"split": a.split, "data": a.data, "model": a.served_model if ext else a.model,
+             "revision": None if ext else revision, "adapter": a.adapter,
              "served_model": served, "seed": a.seed, "guard": a.guard, "llm_gate": a.llm_gate,
              "gate_stats": getattr(gate, "stats", None), "expert": a.expert, "temperature": a.temperature, "n_groups": len(groups), "complete_groups": len(complete_groups),
              "complete": complete, "errors": errors[:50], "n_errors": len(errors), **summary,

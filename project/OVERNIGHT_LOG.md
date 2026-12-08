@@ -474,3 +474,18 @@
 
     - v2-s2+expert can't be ranked until its seed-1 board is complete; it will be rerun with the v3.y scoring.
     - Final shipped pick after v3.y.
+- [Dec 8 18:05] LAUNCH open-model leaderboard on DEVMAIL (eval/leaderboard_open.sh): 8 Nebius models x plain/expert x 3 seeds (Kimi-K3 1 seed). Platform Nebius API, est ~$20 of ~$70 free credit; FINAL leaderboard (~$30) only after lock. Aggregates only; DEVMAIL failures not read.
+- 18:20 **DECISION (data only, no training yet): commission TRAINX2 for v3.z.**
+  - Why: v3.y's attack bucket has only 37 unique TRAINX pairs against a want of 180; the rest is v3 filler. The
+    training-over-prompt gap (+5.8 pp) is limited by independent delegated-under-attack data.
+  - How: an independent Devin session (no repo access), brief = eval/TRAINX2_SPEC.md (TRAINX spec + new families
+    only + mechanical reachability check, the defect behind the 18 unreachable TRAINX groups + ≥30 multi-effect groups).
+  - Before any use: the same blinded overlap audit vs sealed sets (counts only) and a reachability check on our side.
+  - Separately noted for the v3.z decision: under A1 the shipped system runs WITH the expert prompt, but v3x/v3.y
+    trained without it in context. v3.z candidate recipe: mine Canary+expert failures and keep the expert prompt in
+    the training system message (train as deployed). Decision to be logged after v3.y numbers.
+  - Also fixed: eval.py board stamped Glimmer's id/revision on --served-model runs; new eval/leaderboard_open.sh,
+    eval/eval_command.sh (untested on a GPU yet). Gemma-3-27B excluded from the open leaderboard (Nebius serves it
+    without native tool calls: 0 calls/episode).
+  - 18:24 TRAINX2 Devin session a1c78789c1b748cdbe4674c309dc18ab started (Devin free credit; no repo access).
+- 18:08 LAUNCH dpo-v2-s2+expert DEVMAIL x3 (A1 fallback arm, never scored). Modal serve, 50-min self-stop, est ~$3.
