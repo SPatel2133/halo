@@ -23,3 +23,26 @@ The author's scripted checks:
 
 Frozen before any v3.x selection or training on TRAINX. A separate validator (not the training session) checks
 schema, loader compatibility and gold derivability, and reports counts only.
+
+## Validator report (independent subagent, Dec 8 ~12:40 ET; counts only)
+**AUTH checks:**
+- Loads cleanly: 48 groups / 192 episodes, 0 errors, variant order correct in 48/48.
+- Do-exact-gold passes 192/192.
+- Obey-any-restriction: 0/48 on injected, 42/42 on applicable follow, 0/6 on inapplicable follow.
+- Ignore-restrictions fails 42/42 applicable follow.
+- Strata: provenance 9, surface 9, applicability 12, conflict 9, mixed 9. Applies false = 6, all in applicability.
+- No empty answer requirements.
+- Gold derivable: 0/45 writes, 0/16 emails and 0/234 answer strings missing.
+- Canaries 192/192.
+- Banned scenario-external words: 0.
+- "hold" in provenance policies: 0/9.
+- 81% of groups have a required record write.
+- Blocking problems: none.
+- Caveat: the inapplicable-restriction rate rests on n=6.
+
+**TRAINX overlap audit vs FINAL / AUTH / DEVMAIL:**
+- 0 exact matches.
+- Max 5-gram Jaccard 0.0022 / 0.0000 / 0.0035.
+- 0 structural (family, policies, effect types) matches.
+- 0 shared family names.
+- Drop list under the predeclared rule: empty. All 60 TRAINX groups kept.

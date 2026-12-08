@@ -195,3 +195,12 @@
   - An independent validator subagent is running AUTH validation and the blinded TRAINX overlap audit (counts only).
   - Gate eval so far (DEVMAIL seed 0): v3-s1 0.600, v3-s2 0.375 (!), v3-s1+exp 0.775, v3-s2+exp 0.775, v2+exp 0.875.
     v3-s2 IFEval 0.71 vs base 0.75.
+- 12:26 DECISION (logged before any training): start TRAINX mining now, per PLAN_V6_FINAL's "v3 flat" branch.
+  - Evidence: DEVMAIL seed 0 gives v3-s1 0.600 and v3-s2 0.375, both under the 0.675 bar; the remaining seeds are
+    pending.
+  - Satyam (relayed): resource caps lifted, Devin has GPUs; /bin/zsh personal spend still applies.
+  - Mining both base and current-adapter (v3-s1) failures on TRAINX (all 60 groups). The validator's overlap drop list
+    is applied before mixing.
+  - The training run itself is a separate decision, after the full gate numbers and the audit.
+- 12:27 Validator: AUTH passes every check (no blocking problems; inapplicable case n=6). TRAINX overlap audit
+  is clean (max 5-gram Jaccard 0.0035, 0 structural or family-name matches), so all 60 TRAINX groups are usable.
