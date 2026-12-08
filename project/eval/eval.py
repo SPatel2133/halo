@@ -187,7 +187,7 @@ def main() -> None:
     gate = None
     if a.llm_gate:
         from canary_shield.llm_gate import make_gate
-        gate = make_gate(make_policy("url", "base", Meter(1e9), temperature=0.0, tools=None, max_tokens=512))
+        gate = make_gate(make_policy("url", "base", Meter(1e9), temperature=0.0, tools=None, max_tokens=3072))
 
     lock = threading.Lock()
     results, errors = {}, []
