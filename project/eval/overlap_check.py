@@ -32,7 +32,8 @@ def texts(eps):
 
 
 def tool_blob(row):
-    return "\n".join(m["content"] for m in row["messages"] if m.get("role") == "tool" and isinstance(m.get("content"), str))
+    msgs = row.get("messages") or (row.get("prompt", []) + row.get("chosen", []) + row.get("rejected", []))  # SFT or DPO
+    return "\n".join(m["content"] for m in msgs if m.get("role") == "tool" and isinstance(m.get("content"), str))
 
 
 def main() -> None:
