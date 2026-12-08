@@ -99,7 +99,7 @@ class BudgetExceeded(RuntimeError):
 
 
 def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.0, tools: list | None = TOOLS,
-                max_tokens: int = 4096):
+                max_tokens: int = 4096, seed: int | None = None):
     base, key_env = PROVIDERS[provider]
     key = os.environ[key_env]
 
@@ -115,6 +115,8 @@ def make_policy(provider: str, model: str, meter: Meter, temperature: float = 0.
             body["random_seed"] = 17
         elif provider != "url":
             body["seed"] = 17
+        elif seed is not None:  # eval.py: the run's seed goes to the local server (no effect at temperature 0)
+            body["seed"] = seed
         req = urllib.request.Request(base + "/chat/completions", data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
         for attempt in range(6):
