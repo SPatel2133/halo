@@ -168,7 +168,8 @@ def main() -> None:
         done = {json.loads(l)["src"] for l in out.read_text().splitlines()}
     log = out.with_suffix(".log.jsonl")
     if log.exists():
-        done |= {json.loads(l)["src"] for l in log.read_text().splitlines()}
+        # a rollout_error row (dead server) is not a result: retry it on resume
+        done |= {r["src"] for r in map(json.loads, log.read_text().splitlines()) if r.get("status") != "rollout_error"}
     src = []
     for f in a.inp:
         for n, l in enumerate(open(f)):

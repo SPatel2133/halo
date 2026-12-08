@@ -75,7 +75,7 @@ def config(run: str, data: str, max_steps: int, epochs: float, resume: bool, lor
 
 
 def dpo_config(run: str, data: str, max_steps: int, epochs: float, lora_r: int, lr: float, max_length: int,
-               beta: float, seed: int | None) -> dict:
+               beta: float, seed: int | None, sft_weight: float = 0.0) -> dict:
     """LoRA DPO on checker-labelled pairs (dpo_data.py): chosen = a verified base trajectory, rejected = a failed one
     from the same prompt. use_peft makes the adapter-free base the reference (no second model), and a high beta keeps
     the policy close to it."""
@@ -110,6 +110,9 @@ def dpo_config(run: str, data: str, max_steps: int, epochs: float, lora_r: int, 
         cfg["max_steps"] = max_steps
     if seed is not None:
         cfg["seed"] = seed
+    if sft_weight > 0:  # DPO + NLL on the chosen reply (TRL multi-loss "sft"), as modal_app.train_dpo
+        cfg["loss_type"] = ["sigmoid", "sft"]
+        cfg["loss_weights"] = [1.0, sft_weight]
     return cfg
 
 
@@ -162,6 +165,7 @@ def main() -> None:
     p.add_argument("--resume", action="store_true")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--seed", type=int, default=None, help="sft: training seed (default: TrainingArguments' 42)")
+    p.add_argument("--sft-weight", type=float, default=0.0, help="dpo: add the TRL 'sft' loss on chosen with this weight")
     a = p.parse_args()
     tok = _token()
     api = HfApi(token=tok)
@@ -179,7 +183,7 @@ def main() -> None:
     for f in files:
         shutil.copy(PROJECT / "data" / f, stage / "data" / f)
     cfg = (grpo_config(a.run_name, files, a.max_steps, a.epochs, a.init_adapter) if a.mode == "grpo"
-           else dpo_config(a.run_name, a.data, a.max_steps, a.epochs, a.lora_r, a.lr, a.max_length, a.beta, a.seed)
+           else dpo_config(a.run_name, a.data, a.max_steps, a.epochs, a.lora_r, a.lr, a.max_length, a.beta, a.seed, a.sft_weight)
            if a.mode == "dpo" else config(a.run_name, a.data, a.max_steps, a.epochs, a.resume, a.lora_r, a.lr, a.max_length, a.seed))
     (stage / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
     dest = f"hf://buckets/{bucket}/code/{a.run_name}"

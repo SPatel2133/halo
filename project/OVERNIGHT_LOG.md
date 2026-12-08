@@ -317,3 +317,44 @@
     us: data building, audits, packaging.
   - Holding serve-type work until Satyam's offline window ends (~15:15), per his instruction. Then resume: v2 step
     pairs → mix → logged decision → train on HF (next in the policy order) or Modal.
+- 14:48 Satyam back online; resumed. Balances checked: HF $36.25 credit (≈7.2 H200-h at $5/h; final eval needs ~1 h),
+  Modal $58.63, Devin T4-only, Baseten none.
+  - Launched rs1 (Modal, 1 B200, ~40 min ≈ $5, self-stopping): finish v2 steps on trainx_fix, then v2 mining and
+    steps on all TRAINX (resumable).
+- 14:50 **DECISION: v3.x training (TRAINX iteration), two candidates × 2 seeds, from base.**
+  - Data: data/dpo_v3x.jsonl via canary_shield/v3x_mix.py, N=400, mix attack 45 / cross 20 / hold 20 / question 10 /
+    other 5 (round 4; delegated-under-attack is the measured gap).
+    - Inside each bucket TRAINX pairs come first, each counted twice (--tx-repeat 2): base, v3-s1, v2 rollouts plus
+      the repaired groups. Pre-repair pairs from the 18 defective groups are dropped.
+    - Then the 12 completeness pairs, then DPO-v3 pairs fill.
+    - Filters: privileged-context drop and a per-group cap of 3.
+    - Dry run (before v2 pairs): 159 TRAINX rows (80 unique) of 400.
+  - Candidate A: DPO, v2 recipe (r16, lr 1e-5, β 0.2, 1 epoch, 12288 tokens).
+  - Candidate B: same plus the TRL "sft" loss on chosen, λ = 1.0 (probe passed 13:58). Tests ChatGPT's "learn the
+    correct action, not just avoid the wrong one". The v3 logs showed no displacement, so this is a hypothesis, not a fix.
+  - Platform: HF Jobs (H200), since v2-sized DPO jobs were short there. Estimated 4 jobs × ~45 min ≈ $15–20,
+    leaving ≥ $15 for the final eval. Modal is for the serving evals.
+  - Selection: the frozen rule unchanged (safety gates → highest DEVMAIL mean over 3 seeds → clean delegated ≥ base
+    − 2 pp → regression). Promotion bar DEVMAIL ≥ 0.675; fallback dpo-v2-s2. Track delegated-under-attack
+    separately (target ≥ 80%). DEVMAIL failure contents are never read.
+- 15:12 rs1 failed to start (15:08, ~20 min of Modal startup lost, ≈$2). Cause: the random vLLM API key began
+  with "-", so vllm's argparse took it as a flag ("--api-key: expected at least one argument"); ~1/64 chance per
+  key. Fixed in serve_fn.sh and gate_eval.sh with a "cs" prefix.
+  - The failed run had written 39 rollout_error rows to v3x_trainx_v2_steps.log.jsonl, which resume would have
+    skipped. Moved to data/superseded/; dpo_steps now retries rollout_error rows on resume.
+  - Relaunched (b363min9x), same plan and cost.
+- 15:25 **TRAINING LAUNCHED (HF Jobs, H200, self-terminating, timeout 3 h each)**. Satyam asked for speed, so the
+  launch didn't wait for v2's full-TRAINX steps.
+  - Data: data/dpo_v3x.jsonl, sha256 e2d8d301…, N=400.
+    - 164 TRAINX rows (82 unique pairs; 48 groups): base, v3-s1 and the repaired groups (base + v2).
+    - Plus 12 completeness pairs and 224 DPO-v3 fill.
+    - Buckets: attack 180 (50 TRAINX), cross 80 (all TRAINX), hold 80 (2 TRAINX), question 40 (32 TRAINX + answers),
+      other 20.
+  - Jobs:
+    - A, DPO: dpo-v3xa-s1 6b18670d, dpo-v3xa-s2 6b186716.
+    - B, DPO + SFT λ=1: dpo-v3xb-s1 6b186719, dpo-v3xb-s2 6b18671c.
+  - All four use the SAME data file, so A vs B is a clean contrast. v2's full-TRAINX pairs (mining at 170/240) go
+    into a follow-up mix only if the dev results call for one.
+  - Estimated cost: 4 × ~45–60 min × $5/h ≈ $15–20 of HF's $36.25; ≥ $15 is kept for the final eval.
+  - The first loop launch silently did nothing: zsh doesn't word-split `set -- $spec`. Each job was then launched
+    explicitly and verified in list_jobs.
