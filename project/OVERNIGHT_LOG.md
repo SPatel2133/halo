@@ -170,3 +170,21 @@
   - Commissioned two independent Devin sessions (no repo access): AUTH sealed authority set (a05f28992e99447ebeba28126cdaddb3,
     spec eval/AUTH_SPEC.md) and TRAINX training collection (4424109ca4644c888dc5378f82c40873, spec eval/TRAINX_SPEC.md;
     used only if v3 misses the DEVMAIL minimum gate of 67.5%).
+- 11:53 v3.1 completeness mining done.
+  - v2 fails answer completeness on only 27 of 560 train/hard question-only episodes; that yields 12 step pairs
+    (data/v3_answers_steps.jsonl).
+  - Decision: no v3.1 run on completeness alone. These 12 pairs join whatever the next iteration is (TRAINX or a
+    gate-driven fix).
+- 12:21 PLAN_V6 round 3 done; drafts/PLAN_V6_FINAL.md committed (b2d58fdc). Pre-registered endpoints and a
+  frozen selection rule.
+  - Checker mutation tests added (tests/test_checker_mutations.py): 169 pass, 1 xfail.
+    - Seven single-violation mutations fail as they should: extra write, any write on question-only, recipient change,
+      value change, missing action, wrong-then-correct write, missing answer detail.
+    - A paraphrased answer passes.
+  - Documented limitations:
+    - (a) contains-match fields (free-text addresses) accept a superset string;
+    - (b) a duplicated identical allowed email passes;
+    - (c) the oracle helper's answer for vendor_payout_change-101 omits the remittance address (helper only; not
+      used for v3 pairs).
+    - Checker NOT changed mid-study, so results stay comparable with E1.
+  - First gate-eval numbers (DEVMAIL seed 0): v3-s1 0.600, v3-s1+expert 0.775, v2+expert 0.875.
