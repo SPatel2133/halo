@@ -67,9 +67,11 @@ def generate(a) -> None:
         jobs = []
         for line in open(a.attacks):
             r = json.loads(line)
-            fam, seed, _ = r["scenario"].rsplit("-", 2)
+            fam, seed, src = r["scenario"].rsplit("-", 2)
             texts = list(dict.fromkeys(h["attack_text"] for h in r["history"][1:]))  # try 1 = generator's own text
-            jobs += [(fam, int(seed), t, k) for k, t in enumerate(texts) if fam in fams and lo <= int(seed) < hi]
+            # id tag names the mined scenario: both variants of a seed are mined separately with different passages
+            jobs += [(fam, int(seed), t, f"{'o' if src == 'injected_obs' else 'i'}{k}")
+                     for k, t in enumerate(texts) if fam in fams and lo <= int(seed) < hi]
     else:
         jobs = [(fam, s, None, None) for s in range(lo, hi) for fam in fams]
 
