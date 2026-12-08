@@ -9,6 +9,10 @@
 - **Modal: nothing running** (checked 15:49). The eval watcher was stopped on purpose before you went offline. It
   would start 4 serve apps that need this laptop to stop them.
 
+## Update 15:55
+- All 4 HF training jobs COMPLETED. Seed-1 scoring (A-s1, B-s1) started on Modal with 70-min self-stopping
+  servers, so nothing can idle past 70 min. Seeds 2 follow.
+
 ## Next (when the connection returns)
 1. Confirm the 4 HF jobs completed. Then run
    `scratchpad/v3x_eval.sh run:jobid ...`: it fetches each adapter to the Modal volume and serves it, then runs

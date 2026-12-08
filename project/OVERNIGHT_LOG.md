@@ -370,3 +370,7 @@
 - 15:50 Satyam offline again. Stopped the eval watcher (b2n97gp5m) before it served anything: its servers would need
   this laptop to stop them. Modal shows 0 running apps. The HF training jobs self-terminate and are left running.
   Status for Satyam: project/STATUS_LATEST.md.
+- 15:55 All 4 v3x HF jobs COMPLETED (≈ 25 min each incl. startup; ≈ $8 total HF).
+  - The connection is still up, so seed-1 scoring started now (b7z69042h): dpo-v3xa-s1 and dpo-v3xb-s1.
+  - Modal servers use SERVE_MAX_MIN=70, so each server self-terminates within 70 min even if the laptop drops.
+    Worst-case idle ≈ 2 × 70 min × $7.49 ≈ $17.5 (Modal ~$45 left). Seeds 2 follow after.
