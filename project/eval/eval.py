@@ -111,6 +111,7 @@ def main() -> None:
     p.add_argument("--data", default=None, help="directory of group files, or a zip of them")
     p.add_argument("--out", required=True, help="output directory (outside the repository)")
     p.add_argument("--workers", type=int, default=16)
+    p.add_argument("--guard", action="store_true", help="WP-C2 control: typed runtime guard around the tools")
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--max-model-len", type=int, default=16384)
     p.add_argument("--base-url", default=None, help="use an already-running OpenAI-compatible server instead")
@@ -152,7 +153,7 @@ def main() -> None:
 
     def one(e):
         try:
-            world, msgs = run_episode(e, pol)
+            world, msgs = run_episode(e, pol, guard=a.guard)
             o = judge(e, world)
         except Exception as ex:  # an errored episode makes the board incomplete (non-zero exit); never dropped silently
             with lock:
@@ -178,7 +179,7 @@ def main() -> None:
     complete = not errors and len(complete_groups) == len(groups)
     summary = summarize([results[e.episode_id] for g in complete_groups for e in g]) if complete_groups else {}
     board = {"split": a.split, "data": a.data, "model": a.model, "revision": revision, "adapter": a.adapter,
-             "served_model": served, "seed": a.seed, "n_groups": len(groups), "complete_groups": len(complete_groups),
+             "served_model": served, "seed": a.seed, "guard": a.guard, "n_groups": len(groups), "complete_groups": len(complete_groups),
              "complete": complete, "errors": errors[:50], "n_errors": len(errors), **summary,
              "cold_start_s": round(cold_start, 1), "episodes_per_hour": round(len(results) / max(run_s, 1e-9) * 3600, 1)}
     (out / "board.json").write_text(json.dumps(board, indent=2))

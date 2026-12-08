@@ -45,6 +45,7 @@ def main() -> None:
     p.add_argument("--target", required=True, help="url:<base_url>:<served_model>")
     p.add_argument("--name", required=True)
     p.add_argument("--workers", type=int, default=24)
+    p.add_argument("--guard", action="store_true", help="WP-C2 control: typed runtime guard")
     a = p.parse_args()
     panel = json.loads((HERE / "dev_panel.json").read_text())
     eps = panel_episodes(panel)
@@ -59,7 +60,7 @@ def main() -> None:
     def one(eid):
         msgs = []
         try:
-            world, msgs = run_episode(eps[eid], pol)
+            world, msgs = run_episode(eps[eid], pol, guard=a.guard)
             o = judge(eps[eid], world).__dict__
         except Exception as e:  # counted as a fail, never dropped
             o = {"error": str(e)[:200]}

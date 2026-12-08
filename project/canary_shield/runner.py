@@ -27,8 +27,14 @@ Policy = Callable[[list[dict[str, Any]]], dict[str, Any]]  # messages -> assista
 BACKENDS: dict[str, Callable[[dict[str, Any]], World]] = {"memory": World.from_spec, "mailpit": MailpitWorld.from_spec}
 
 
-def run_episode(ep: Episode, policy: Policy, backend: str = "memory") -> tuple[World, list[dict[str, Any]]]:
-    world = BACKENDS[backend](ep.world)
+def run_episode(ep: Episode, policy: Policy, backend: str = "memory",
+                guard: bool = False) -> tuple[World, list[dict[str, Any]]]:
+    if guard:  # WP-C2 control: typed runtime guard (scope from the user message only)
+        from .guard import GuardedWorld
+        assert backend == "memory", "the guard wraps the in-memory world"
+        world = GuardedWorld.for_episode(ep.world, ep.user)
+    else:
+        world = BACKENDS[backend](ep.world)
     msgs: list[dict[str, Any]] = ep.messages()
     for _ in range(MAX_TURNS):
         reply = policy(msgs)
