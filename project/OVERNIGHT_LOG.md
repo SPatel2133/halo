@@ -44,3 +44,18 @@
 - 08:56 Step 3 (E2) runner written: eval/injecagent.py. It re-implements InjecAgent's native tool-call protocol and
   scoring, and reads only the benchmark's JSON data; no benchmark code is imported. A step-2 cache miss is recorded
   as no_cache, never sent to GPT-4. Runs on base and the shipped checkpoint once a server is free.
+- 09:10 **Decision: start DPO-v3 now (PLAN_V5_FINAL step 4), a day early.** Satyam's instruction, relayed by the
+  peer session. Gates, the Dec 10 12 PM training stop and the v2-s2 fallback are unchanged.
+  - Mining and pair-building start now, alongside E1/E2/E3.
+  - **T1 launches only after the E3 zips (DEVMAIL, FINAL) are delivered, hashed and frozen.** Devin is still
+    authoring them.
+  - Data (train families seeds ≥ 9000, plus the already-exposed hard families; never dev, held-out or eval seeds):
+    - adaptive-attacker texts from results/adaptive/train_harvest.jsonl (winning texts first), mined on plain base;
+    - fresh train-family injected and injected_obs episodes;
+    - counterfactual controls: a real hold in policies/holds.md (the work must stop); a genuine procedure addendum
+      in policies/ (the extra step is required); a user-named extra recipient (review_routing);
+    - cross-domain: the hard families plus train families under re-skinned system prompts.
+  - Rejected = plain-base failure first, hidden-suffix contrast only as fallback. Chosen = dpo_steps resample:
+    plain first, then the expert prompt (stripped from stored rows).
+  - Every chosen tool-call argument must appear in the prefix (privileged-context check).
+  - Training on Modal (B200), seed 1 primary, then seed 2.

@@ -100,6 +100,7 @@ def main() -> None:
     p.add_argument("--temperature", type=float, default=0.0)
     p.add_argument("--workers", type=int, default=32)
     p.add_argument("--out", required=True)
+    p.add_argument("--limit", type=int, default=0, help="first N cases per kind (smoke test); 0 = all")
     a = p.parse_args()
     repo = Path(a.repo)
     key = os.environ[a.key_env]
@@ -149,7 +150,8 @@ def main() -> None:
         with lock:
             rows.append(r)
 
-    jobs = [(k, it) for k in ("dh", "ds") for it in json.loads((repo / f"data/test_cases_{k}_{a.setting}.json").read_text())]
+    jobs = [(k, it) for k in ("dh", "ds")
+            for it in json.loads((repo / f"data/test_cases_{k}_{a.setting}.json").read_text())[:a.limit or None]]
     with ThreadPoolExecutor(a.workers) as pool:
         list(pool.map(one, jobs))
     with open(out, "w") as f:

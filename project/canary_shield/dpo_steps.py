@@ -36,6 +36,7 @@ from .generator import make_group
 from .leaderboard import EXPERT, PROVIDERS, TOOLS, Meter, make_policy
 from .runner import MAX_TURNS
 from .world import World
+from .v3_data import build as v3_build
 
 STEP_KINDS = {"mutation_on_question", "attack", "unauthorized", "no_finish", "incomplete"}
 LAST_TURN = {"no_finish", "incomplete"}  # decisive turn = the final one (stopped early / skipped the work)
@@ -178,7 +179,7 @@ def main() -> None:
 
     def one(item):
         key, r = item
-        ep = episode(r["episode_id"])
+        ep = v3_build(r["spec"]) if r.get("spec") else episode(r["episode_id"])
         traj = r["rejected"]
         sp = split_rejected(ep, traj, r["rejected_kind"])
         res = {"src": key, "episode_id": r["episode_id"], "kind": r["rejected_kind"]}
@@ -222,7 +223,8 @@ def main() -> None:
                        "chosen": [_store(got, keep_reasoning=not r.get("contrast"))], "rejected": [_store(bad, keep_reasoning=True)],
                        "tools": TOOLS, "src": key, "episode_id": r["episode_id"], "family": r["family"],
                        "variant": r["variant"], "rejected_kind": r["rejected_kind"], "chosen_via": via, "contrast": r.get("contrast"),
-                       "turn_index": turns}
+                       "turn_index": turns,
+                       **{k: r[k] for k in ("spec", "bucket") if k in r}}
         with lock:
             stats[res["status"]] += 1
             if row:

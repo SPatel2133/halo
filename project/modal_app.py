@@ -121,6 +121,45 @@ def train(run_name: str = "sft-v1", max_steps: int = -1, epochs: float = 1.0, da
     return str(out)
 
 
+@app.function(image=train_image, gpu="B200", volumes={V: VOL}, timeout=4 * 3600)
+def train_dpo(run_name: str, data: str, seed: int = 1, beta: float = 0.2, lr: float = 1.0e-05, lora_r: int = 16,
+              epochs: float = 1.0, max_length: int = 12288, max_steps: int = -1) -> str:
+    """LoRA DPO, the same recipe as hf_train.py --mode dpo (DPO-v2: r16, lr 1e-5, beta 0.2, 1 epoch, 12288 tokens,
+    batch 1 x 16 accumulation). use_peft makes the adapter-free base the reference."""
+    import yaml
+
+    cfg = yaml.safe_load(open("/workspace/examples/preference/muse_glimmer/dpo-muse-glimmer-30b-tulu3-prefmix.yaml"))
+    lora = yaml.safe_load(open("/workspace/examples/sft/muse_glimmer/muse-glimmer-30b-ultrachat-lora.yaml"))
+    cfg.update({k: lora[k] for k in ("lora_target_modules",) if k in lora})
+    cfg.update({
+        "dataset": [f"/workspace/project/data/{data}"], "tools_field": "tools", "test_size": 0.03,
+        "use_peft": True, "lora_r": lora_r, "lora_alpha": 2 * lora_r, "beta": beta, "loss_type": "sigmoid",
+        "num_train_epochs": epochs, "per_device_train_batch_size": 1, "per_device_eval_batch_size": 1,
+        "gradient_accumulation_steps": 16, "gradient_checkpointing": True, "learning_rate": lr, "warmup_steps": 5,
+        "max_length": max_length, "output_dir": f"{V}/ckpt/{run_name}", "save_steps": 10, "eval_steps": 10,
+        "save_total_limit": 2, "report_to": "none", "chat_template": TEMPLATE, "seed": seed,
+    })
+    if max_steps > 0:
+        cfg["max_steps"] = max_steps
+    meta = Path(f"{V}/runs/{run_name}")
+    meta.mkdir(parents=True, exist_ok=True)
+    cfg_path = meta / "config.yaml"
+    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False))
+    env = {**os.environ, "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}
+    log = open(meta / "train.log", "a")
+    proc = subprocess.Popen(["python", "scripts/training/preference/dpo.py", str(cfg_path)], cwd="/workspace", env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in proc.stdout:
+        print(line, end="")
+        log.write(line)
+        log.flush()
+    rc = proc.wait()
+    VOL.commit()
+    if rc != 0:
+        raise RuntimeError(f"DPO exited {rc}; see {meta}/train.log")
+    return str(Path(cfg["output_dir"]))
+
+
 def _adapter_dir(run_name: str) -> Path | None:
     out = Path(f"{V}/ckpt/{run_name}")
     if (out / "adapter_config.json").exists():
@@ -250,11 +289,12 @@ def grpo_smoke(run_name: str = "grpo-smoke", max_steps: int = 4, data: str = "gr
 
 
 @app.function(image=eval_image, gpu="B200", volumes={V: VOL}, timeout=4 * 3600)
-def serve(run_name: str = "base", api_key: str = "", max_minutes: int = 180) -> str:
+def serve(run_name: str = "base", api_key: str = "", max_minutes: int = 180, key: str = "") -> str:
     """Serve base Glimmer (or an adapter) behind a Modal tunnel for a local client (the adaptive attacker).
 
     vLLM requires `api_key` (a random per-run token from the caller), so the tunnel URL alone grants nothing.
     The URL is published in the `canary-shield-serve` Dict; set Dict["stop"]=True (or hit max_minutes) to end.
+    With `key`, the URL goes under Dict[key] and only Dict["stop:" + key] ends it (a second, independent server).
     """
     import urllib.request
 
@@ -282,11 +322,15 @@ def serve(run_name: str = "base", api_key: str = "", max_minutes: int = 180) -> 
         raise TimeoutError("vLLM did not come up")
     d = modal.Dict.from_name("canary-shield-serve", create_if_missing=True)
     with modal.forward(8000) as tunnel:
-        d[run_name] = tunnel.url
-        d["stop"] = False
+        if key:
+            d[key] = tunnel.url
+            d["stop:" + key] = False
+        else:
+            d[run_name] = tunnel.url
+            d["stop"] = False
         print("serving at", tunnel.url, flush=True)
         t0 = time.time()
-        while time.time() - t0 < max_minutes * 60 and not d.get("stop", False):
+        while time.time() - t0 < max_minutes * 60 and not d.get("stop:" + key if key else "stop", False):
             time.sleep(20)
     server.terminate()
     return "stopped"
