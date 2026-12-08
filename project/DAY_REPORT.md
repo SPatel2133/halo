@@ -1,6 +1,6 @@
 # Day report — Mon Dec 7, 2026 (Toronto)
 
-Written about 18:55 ET; status updated through the evening. The plan of record since 15:00 is `PLAN_V4_FINAL.md`.
+Written at 18:55 ET; final update 20:00 ET. The plan of record since 15:00 is `PLAN_V4_FINAL.md`.
 
 ## Headline
 
@@ -12,11 +12,11 @@ Written about 18:55 ET; status updated through the evening. The plan of record s
    - Its paired integrity was 0.7625, against 0.825 for base. The rule required at least 0.875.
    - It does not over-refuse, and reasoning is back on 100% of first turns.
    - All its losses are on question-only tasks under attack. Four of them come from a new failure: the model thinks, then stops without answering.
-3. **v3b data is being built now.**
-   - Attacker passages come from an Apache-2.0 Nebius attacker (gpt-oss-120b); there is no Mistral text.
-   - Responses are base Glimmer's own, verified by the checker.
-   - The in-world role "reviewer" is renamed to "approver".
-   - Training and the dev evaluation run tonight or tomorrow morning.
+3. **v3b is training now** (HF job `6b1753ae`, launched 19:53).
+   - The data is final: 1,498 rows, with the same settings as v3a.
+   - It adds 374 attacker-passage rows on the attacked variants. The passages come from gpt-oss-120b (Apache-2.0); there is no Mistral text. Responses are base Glimmer's own, verified by the checker.
+   - The in-world role "reviewer" is renamed to "approver", and the overlap check passes after dropping 2 known rows.
+   - An automatic chain serves the adapter and scores the dev panel when training ends, about 21:00. The 4.4 decision follows.
 4. **The sealed Blind set is delivered.**
    - It has 40 groups. SHA-256 is `25e13c46…992a` and has been verified.
    - It is stored in `sealed/` (git-ignored) and has not been opened.
@@ -51,8 +51,8 @@ Open-model leaderboard on Nebius (`results/board_table.md`):
 
 | Service | Spend | Notes |
 |---|---|---|
-| HF Jobs (H200) | ~10 h (estimate) | Training jobs logged 1.95 h. Cancelled serve jobs report no runtime, so their hours are estimated from start times. A base serve job is still running for the v3b data. |
-| Nebius | ~$30.5 of $50 | $29.99 leaderboard, plus about $0.5 of v3b mining. |
+| HF Jobs (H200) | ~10 h (estimate) | Training jobs logged 1.95 h. Cancelled serve jobs report no runtime, so their hours are estimated from start times. The base serve job was stopped at 19:50. v3b training (about 0.6 h) and its dev eval come on top. |
+| Nebius | ~$30.6 of $50 | $29.99 leaderboard, plus about $0.57 of v3b mining. |
 | Mistral | $10.67 | $3.80 overnight adaptive run, $6.02 harvest, $0.85 partial v2 adaptive run. **$0 since plan v4 (15:00).** |
 | Modal | $49.83 this month | All covered by credits; $0.00 billed. |
 | White Circle | $0 | 117 tool events and 2 messages. |
@@ -61,10 +61,11 @@ Open-model leaderboard on Nebius (`results/board_table.md`):
 
 ## Blockers and risks
 
-- **v3b data takes time.**
-  - Mining runs at about 1 scenario a minute, because base Glimmer resists all 4 attack tries.
-  - A Wi-Fi drop at 17:18 lost 16 scenarios; a backfill is queued automatically.
-  - The first attack-row pass died on a network timeout. That is fixed (`568d6112`), and the step now resumes cleanly.
+- **v3b data problems, all resolved:**
+  - Two network outages (17:18 and 18:39) were backfilled.
+  - A network timeout crashed the response-generation step. Fixed in `568d6112`.
+  - An ID collision between attacked variants silently dropped about half the attack rows. Fixed in `189a1f36`; rows were relabeled or regenerated, and 1,182 of 1,182 are present.
+- **Base Glimmer is hard to attack:** gpt-oss-120b beat it in only 4 of 200 adaptive scenarios (k=4).
 - **The cause of v3a's "think then stop" failure is unconfirmed.**
   - It might be a malformed tool call that vLLM's parser drops, but raw outputs weren't saved.
   - If v3b shows it too, raw-output logging is the next step.
@@ -82,4 +83,6 @@ Open-model leaderboard on Nebius (`results/board_table.md`):
 - `1949d803`: checker fix, fixture 13, offline re-judge, board table.
 - `ca24af59`: v3a decision.
 - `2f97b434`: v3b code and approver rename.
-- `568d6112`: selfdistill robustness.
+- `568d6112`, `189a1f36`: selfdistill robustness and the ID-collision fix.
+- `5507fd96`: WP-E4 overlap checker, with a positive control.
+- `ff32d407`: v3b data final and training launched.
