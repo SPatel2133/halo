@@ -193,3 +193,7 @@
   queued after the pipeline (scratchpad v3b_backfill.sh): resumable re-mine of only the missing scenarios ->
   attack rows -> recombine -> remix. Mining rate is ~1 scenario/min (base resists all 4 tries), so the v3b data
   should be ready late evening.
+- 18:39-18:45 ET second outage (Network unreachable): the backfill mined only 3/16 scenarios, and the attack-row step got 0
+  rows (all errors; nothing written to fails, so still retryable). 19:15: network, the HF base server and Nebius are
+  back. Backfill rerun (resumable). sft_v3b.jsonl at 18:45 is PROVISIONAL (attack rows from only 846 of ~2,200
+  episodes). Do NOT train on it; the rerun rebuilds it.
