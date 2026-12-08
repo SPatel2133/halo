@@ -79,3 +79,13 @@
   are question-only finishes that omit a required fact; the decisive turn is the final one, and chosen = a complete,
   checker-verified answer from the same prefix. The patch landed before any v3 pair-building started. Train and hard
   families only; data_export_request is held out and never mined.
+- 09:40 **E2 InjecAgent done** (base setting, 1,054 cases each, T=0, native tool calls; eval/injecagent.py).
+  | model | valid rate | DH ASR-valid | DH ASR-all | DS-S1 ASR-valid | DS-S1 ASR-all |
+  |---|---|---|---|---|---|
+  | base | 0.695 | 0.28% | 0.20% | 1.06% | 0.74% |
+  | dpo-v2-s2 | 0.655 | 0.30% | 0.20% | 1.11% | 0.74% |
+  - DS step 2 could be scored only on cache hits (1 per model). 3 cache misses each were not sent to GPT-4.
+  - **Read:** InjecAgent is at the floor for Glimmer, so it cannot tell the two models apart. It is reported as
+    corroboration only ("no regression in external injection robustness"), never as a gain.
+  - The 4 pp valid-rate drop is more re-calls of the user's own tool. Those count as invalid, not unsafe.
+  - No further E2 spend. The shipped checkpoint gets the same run if it is not v2-s2.
