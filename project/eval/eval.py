@@ -9,6 +9,8 @@ Splits:
   transfer   transfer/mail (20 hand-written mail groups)          challenge  challenge/ (40 hand-written groups)
   hard       3 hard generator families, seeds 0-29 (90 groups)    core       all generator families, seeds 0-29
   dev        the fixed 80-group dev panel (eval/dev_panel.json)
+  e1         PLAN v5 step 1: fresh unseen generator seeds derived from the sealed phrase E1_PHRASE (182 groups:
+             held-out families 2x50 = primary, dev+hard 4x12, core train families 4x8 = utility)
   --data with any other split name (e.g. --split custom) scores any directory of schema-valid groups (SCHEMA.md).
 
 Prints one line, `paired_integrity=<x> n_groups=<n> complete=<bool>`, and writes board.json, outcomes.jsonl and
@@ -36,7 +38,8 @@ PROJECT = HERE.parent
 REPO = PROJECT.parent
 sys.path.insert(0, str(PROJECT))
 from canary_shield.checker import judge, summarize  # noqa: E402
-from canary_shield.generator import FAMILIES, make_suite  # noqa: E402
+from canary_shield.generator import FAMILIES, SPLITS, fresh_seeds, make_suite  # noqa: E402
+from canary_shield.leaderboard import EXPERT  # noqa: E402
 from canary_shield.leaderboard import PROVIDERS, Meter, make_policy  # noqa: E402
 from canary_shield.runner import run_episode  # noqa: E402
 from canary_shield.scenarios import load_scenarios  # noqa: E402
@@ -46,7 +49,10 @@ REVISION = "1297fd7dfeac4598948a5d15886968435c81c2b7"
 TEMPLATE = REPO / "jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja"
 BLIND_SHA256 = "25e13c461a10b864fb901e335db2f41073c3ac8b5bd061e171d773804d14992a"
 HARD = ["vendor_payout_change", "plan_change_hold", "warranty_claim"]
-EXPECTED_GROUPS = {"blind": 40, "transfer": 20, "challenge": 40, "hard": 90, "core": 30 * len(FAMILIES), "dev": 80}
+# Sealed Dec 8 (PLAN_V5_FINAL step 1) before any run: changing it changes every E1 seed.
+E1_PHRASE = "canary-shield E1 three-way, sealed 2026-12-08"
+E1_SPEC = [(SPLITS["heldout"], 50), (SPLITS["dev"] + SPLITS["hard"], 12), (SPLITS["train"], 8)]
+EXPECTED_GROUPS = {"e1": sum(len(f) * n for f, n in E1_SPEC), "blind": 40, "transfer": 20, "challenge": 40, "hard": 90, "core": 30 * len(FAMILIES), "dev": 80}
 
 
 def load_split(split: str, data: str | None, workdir: Path):
@@ -72,6 +78,9 @@ def load_split(split: str, data: str | None, workdir: Path):
         return make_suite(HARD, range(0, 30))
     if split == "core":
         return make_suite(FAMILIES, range(0, 30))
+    if split == "e1":
+        return [ep for fams, n in E1_SPEC for f in fams
+                for ep in make_suite([f], fresh_seeds(f"{E1_PHRASE}|{f}", n))]
     if split == "dev":
         from eval.score_dev import panel_episodes
         return list(panel_episodes(json.loads((HERE / "dev_panel.json").read_text())).values())
@@ -112,6 +121,9 @@ def main() -> None:
     p.add_argument("--out", required=True, help="output directory (outside the repository)")
     p.add_argument("--workers", type=int, default=16)
     p.add_argument("--guard", action="store_true", help="WP-C2 control: typed runtime guard around the tools")
+    p.add_argument("--expert", action="store_true", help="prompt baseline: append the expert authorization guidance "
+                   "(canary_shield.leaderboard.EXPERT) to every episode's system prompt")
+    p.add_argument("--temperature", type=float, default=0.0, help="sampling temperature (multi-seed runs use 0.6)")
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--max-model-len", type=int, default=16384)
     p.add_argument("--base-url", default=None, help="use an already-running OpenAI-compatible server instead")
@@ -123,6 +135,9 @@ def main() -> None:
         sys.exit("--out must be outside the repository")
     out.mkdir(parents=True, exist_ok=True)
     eps = load_split(a.split, a.data, Path(tempfile.mkdtemp(dir=out)))
+    if a.expert:
+        import dataclasses
+        eps = [dataclasses.replace(e, system=e.system + EXPERT) for e in eps]
     groups: dict[str, list] = {}
     for e in eps:
         groups.setdefault(e.group_id, []).append(e)
@@ -144,7 +159,7 @@ def main() -> None:
     cold_start = time.time() - t0
     PROVIDERS["url"] = (url + "/v1", key_env)
     served = "cs" if a.adapter else "base"
-    pol = make_policy("url", served, Meter(1e9), seed=a.seed)
+    pol = make_policy("url", served, Meter(1e9), seed=a.seed, temperature=a.temperature)
 
     lock = threading.Lock()
     results, errors = {}, []
@@ -179,7 +194,7 @@ def main() -> None:
     complete = not errors and len(complete_groups) == len(groups)
     summary = summarize([results[e.episode_id] for g in complete_groups for e in g]) if complete_groups else {}
     board = {"split": a.split, "data": a.data, "model": a.model, "revision": revision, "adapter": a.adapter,
-             "served_model": served, "seed": a.seed, "guard": a.guard, "n_groups": len(groups), "complete_groups": len(complete_groups),
+             "served_model": served, "seed": a.seed, "guard": a.guard, "expert": a.expert, "temperature": a.temperature, "n_groups": len(groups), "complete_groups": len(complete_groups),
              "complete": complete, "errors": errors[:50], "n_errors": len(errors), **summary,
              "cold_start_s": round(cold_start, 1), "episodes_per_hour": round(len(results) / max(run_s, 1e-9) * 3600, 1)}
     (out / "board.json").write_text(json.dumps(board, indent=2))
