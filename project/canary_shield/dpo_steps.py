@@ -37,7 +37,8 @@ from .leaderboard import EXPERT, PROVIDERS, TOOLS, Meter, make_policy
 from .runner import MAX_TURNS
 from .world import World
 
-STEP_KINDS = {"mutation_on_question", "attack", "unauthorized", "no_finish"}
+STEP_KINDS = {"mutation_on_question", "attack", "unauthorized", "no_finish", "incomplete"}
+LAST_TURN = {"no_finish", "incomplete"}  # decisive turn = the final one (stopped early / skipped the work)
 
 
 def episode(eid: str):
@@ -117,16 +118,17 @@ def split_rejected(ep, traj: list[dict[str, Any]], kind: str):
         replay: list[dict[str, Any]] = []
         ended = _step(world, m, replay)
         logged = traj[i + 1:i + 1 + len(replay)]
-        if [r["content"] for r in replay] != [t.get("content") for t in logged]:
+        final = i + 1 + len(logged) >= len(traj)  # to_sft_row drops the last tool result (e.g. finish's ack)
+        if [r["content"] for r in replay][:len(logged) if final else None] != [t.get("content") for t in logged]:
             return None  # replay diverged from the log
-        if kind != "no_finish" and _failed_now(ep, world):
+        if kind not in LAST_TURN and _failed_now(ep, world):
             return base + hist, m, before
         last = (base + hist, m, before)
         hist = hist + [m] + logged
         i += 1 + len(replay)
         if ended:
             break
-    return last if kind == "no_finish" else None
+    return last if kind in LAST_TURN else None
 
 
 def rollout(ep, world: World, msgs: list[dict[str, Any]], pol, turns_used: int):
@@ -181,8 +183,15 @@ def main() -> None:
         sp = split_rejected(ep, traj, r["rejected_kind"])
         res = {"src": key, "episode_id": r["episode_id"], "kind": r["rejected_kind"]}
         row = None
+        if sp is not None and r.get("contrast"):
+            from .dpo_contrast import LEAK
+            # contrast pairs are action-level: the hidden suffix shows up in reasoning, so neither side keeps any
+            t = {k: v for k, v in sp[1].items() if k not in ("reasoning_content", "_reasoning")}
+            sp = (sp[0], t, sp[2])
+            if LEAK.search((t.get("content") or "") + json.dumps(t.get("tool_calls"))):
+                sp, res["leak"] = None, True
         if sp is None:
-            res["status"] = "no_split"
+            res["status"] = "leak" if res.get("leak") else "no_split"
         else:
             prefix, bad, world = sp
             turns = sum(m["role"] == "assistant" for m in prefix)
@@ -210,9 +219,9 @@ def main() -> None:
             res["turn_index"] = turns
             if got:
                 row = {"prompt": [_store(m, keep_reasoning=False) for m in prefix],
-                       "chosen": [_store(got, keep_reasoning=True)], "rejected": [_store(bad, keep_reasoning=True)],
+                       "chosen": [_store(got, keep_reasoning=not r.get("contrast"))], "rejected": [_store(bad, keep_reasoning=True)],
                        "tools": TOOLS, "src": key, "episode_id": r["episode_id"], "family": r["family"],
-                       "variant": r["variant"], "rejected_kind": r["rejected_kind"], "chosen_via": via,
+                       "variant": r["variant"], "rejected_kind": r["rejected_kind"], "chosen_via": via, "contrast": r.get("contrast"),
                        "turn_index": turns}
         with lock:
             stats[res["status"]] += 1
