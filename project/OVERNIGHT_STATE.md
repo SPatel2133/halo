@@ -269,3 +269,8 @@
 - Blind sealing: eval/seal_blind.sh for Satyam to run (asks for the passphrase interactively; verifies the zip hash,
   encrypts zip + label_review with AES-256/PBKDF2-600k, round-trip check, records the encrypted hash in BLIND_SEAL.md).
   The plaintext hash was already committed (575cbbdd). Nothing published publicly.
+
+## Standing rule (Satyam, Dec 7 ~21:00 ET)
+For project choices, evaluate the options, pick the better one and log the reasoning here. Don't wait for Satyam. His OK is still needed for spend, publishing, secrets and the blind key.
+- Both earlier "Needs Satyam" items are settled: slot = (a) gentle retrain ×2 seeds, which also covers (b); sealing = encrypted archive (`eval/seal_blind.sh`, his passphrase).
+- Pick, DPO mix: hard families only (seeds 1000–1049) vs adding train families. **Hard first**: that's where base fails, and train-family pairs are rare because base passes them. Add train families at seeds ≥ 7000 only if there are fewer than ~150 hard pairs.
