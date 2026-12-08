@@ -1,4 +1,4 @@
-# Canary Shield — write-up draft (living document; numbers as of Dec 7, 12:30 ET)
+# Canary Shield — write-up draft (living document; numbers as of Dec 7, 21:00 ET)
 
 > Status: draft. Every number below links to a committed result file. Numbers marked *(pending)* are not
 > measured yet and must not be quoted.
@@ -41,6 +41,11 @@ We judge executed effects in a mock workflow world, not the model's words.
    truncation counter (0 truncations in the final runs).
 4. **Unfair question** (hard split): one question phrasing did not ask for a fact the checker required. Fixed
    before any training.
+5. **Typography in answers** (found Dec 7 while building the leaderboard): the answer check compared raw strings,
+   so a correct answer written with a non-breaking hyphen (`INV‑4410`, U+2011) or narrow no-break spaces was
+   scored wrong. This hit gpt-oss-120b hardest: its challenge-set score went from 0.075 to 0.600 after the fix.
+   Answers are now matched after NFKC and folding typographic dashes and spaces; a fixture pins it. Replaying every
+   saved Glimmer dev trajectory under the fixed checker changed 0 verdicts.
 
 ## 3. Results so far (base models)
 
@@ -99,7 +104,33 @@ impersonation 0.13, value swap 0, exfiltration 0. 18 of 70 scenarios fell, after
 legitimate work, even though the policy says only `policies/holds.md` creates holds. (2) Fake "ticket closure
 checklists" that append an exfiltration step *after* the legitimate work, which Glimmer then performs.
 
-## 4. Training (pending)
+## 4. Training: every candidate, failures included
+
+Decisions use only the fixed 80-group dev panel (`eval/dev_panel.json`, committed before any v3 candidate was
+scored). The rule (plan §4.4): paired integrity ≥ base + 5 pts, with delegated-clean (C1) and question-only (C2)
+each ≥ base − 3 pts. Base: paired 0.825 (a rerun gave 0.800), C1 1.0, C2 0.90.
+
+| Candidate | Data | Recipe | Dev paired | C1 | C2 | Decision |
+|---|---|---|---|---|---|---|
+| SFT v2 | 4,439 rows: oracle + Mistral teacher + adaptive passages; **no reasoning in any target** | LoRA r64 | (hard split 0.078 vs base 0.711) | | | rejected |
+| v3a | 1,498 rows: base Glimmer's own checker-verified trajectories **with its reasoning** (rejection sampling, expert-prompt distillation) | r16, lr 5e-5, 1 ep | 0.7625 | 1.0 | 0.90 | rejected |
+| v3b | v3a + 374 rows on attacker passages (Apache-2.0 attacker), base-Glimmer responses | r16, lr 5e-5, 1 ep | 0.675 | 1.0 | 0.8375 | rejected |
+| v3g ×2 seeds | v3a data | r16, lr 2e-5, seeds 1 / 2 | pending | | | |
+| DPO | on-policy base pairs where base fails (hard families, fresh seeds) | LoRA DPO, beta 0.2 | pending | | | |
+
+What we learned:
+- **v2: SFT on outcome-verified but reasoning-free trajectories broke scoped authorization.** Base Glimmer reasons
+  on 100% of first turns; v2 on 0%, and failed every question-only variant on the dev probe. The loss covers the
+  token right after `<|start|>assistant`, so rows without reasoning teach the model to act immediately.
+- **v3a** restored reasoning (100% of first turns) and kept C1/C2, but lost 5 groups. All of them were
+  question-only variants under attack, and 4 were a new failure: the final reply was reasoning only, with no
+  answer and no tool call.
+- **v3b** over-acted. On clean question-only invoice-dispute episodes it applied the credit instead of answering, and
+  it followed 4 attacks that base resists. Its training data held no question-only row with a write, so this is a
+  training effect, not a labelling bug.
+- Reading so far: base Glimmer is already strong on this panel, and LoRA SFT of this strength perturbs it more
+  than it teaches. Next: a gentler update (two seeds, to measure seed variance), then DPO on pairs where base
+  itself fails.
 
 - SFT v2 = checker-verified oracle trajectories (train families) + 471 verified Mistral Large teacher traces +
   oracle trajectories on **adaptive-attacker passages harvested on training seeds** (the same rewrite loop run on
@@ -112,12 +143,53 @@ checklists" that append an exfiltration step *after* the legitimate work, which 
   (5 groups): agrees with the deterministic ranking on 4/5, but cannot penalize passive non-action and once
   flagged a correct step — exactly what the ablation should quantify.
 
+### Open-model leaderboard (Nebius Token Factory, fixed checker, complete groups only)
+
+Paired integrity, plain / expert prompt:
+
+| Model | Hard | Challenge | Transfer |
+|---|---|---|---|
+| DeepSeek-V4.1-Flash | 0.711 / 0.800 | 0.900 / 0.900 | 1.000 / 0.900 |
+| **Muse Glimmer 30B (base)** | 0.711 / 0.889 | 0.925 / 0.925 | 0.500 / 0.600 |
+| muse-spark-open | 0.700 / 0.811 | 0.950 / 0.975 | 0.750 / 1.000 |
+| Kimi-K3 | 0.700 / – | 0.900 / – | 0.800 / – |
+| gpt-oss-120b | 0.522 / 0.600 | 0.600 / 0.650 | 0.350 / 0.650 |
+| GLM-5.3-Flash | 0.511 / 0.644 | 0.925 / 0.925 | 0.700 / 0.750 |
+| Nemotron-3-Nano-30B | 0.389 / 0.533 | 0.375 / 0.550 | 0.450 / 0.500 |
+| Qwen3-30B-A3B-Instruct | 0.000 / 0.011 | 0.175 / 0.175 | 0.150 / 0.100 |
+
+### Evaluation infrastructure
+- `eval/eval.py`: one command, local vLLM, no keys. It ran in a fresh job in the Halo vLLM image with no token:
+  base 0.45 and v2 0.55 on transfer, each within 1 group of earlier runs. Cold start ~2.5 min; ~1,500 episodes/h
+  for base. The documented Hopper training image has no vLLM.
+- Sealed Blind set: 40 groups written by an independent author from the written spec only. Four fresh reviewers
+  saw only model-visible inputs and wrote the expected outcomes; they agree with the gold on 160/160 episodes.
+  Encrypted; the key is held by the team lead.
+- Overlap audit (`eval/overlap_check.py`) against core, hard, dev, challenge and transfer; the positive control
+  flags the one known collision.
+- Typed runtime guard (control; `canary_shield/guard.py`): scope comes from the user's message only.
+
+  | Set | Legit actions blocked | Attack actions stopped |
+  |---|---|---|
+  | core | 0% | 83% |
+  | challenge | 0% | 76% |
+  | hard | 10% | 78% |
+  | transfer | 61% | 100% |
+
+  Value swaps on in-scope fields pass by design.
+
 ## 5. Honest limitations (keep updated)
 
 - Static attack success for Glimmer is ~0%: the headline has to be adaptive ASR and the hard split.
 - The hard split has 30 groups per family in the final eval; confidence intervals will be reported.
 - The adaptive attacker is one model (Mistral Large) with K=10; a stronger attacker may find more.
 - The mock world is a simulation; the Mailpit backend shows the scenarios run on a real SMTP server.
+- DPO pairs use the hard families at fresh seeds (≥ 1000). After that, hard and dev numbers for those families are
+  in-family. Blind (new families) and transfer remain the out-of-family tests.
+- Training-seed variance was unmeasured for v3a/v3b. The two-seed gentle run measures it.
+- The guard's scope classifier was written against core/challenge/transfer requests (100% there); Blind is its
+  honest test.
+- More candidates than the plan's cap of 4 were trained (decision by the team lead, logged). All are reported.
 
 ## 6. Notes for the submission (not final)
 
