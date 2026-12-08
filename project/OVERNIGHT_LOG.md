@@ -161,3 +161,4 @@
   - ETA about 2 h per seed, run in parallel.
   - v3.1 completeness mining is running in parallel: v2's own question-only answers, with chosen = a complete answer
     from base.
+- 11:14 Gate split sealed (eval.py GATE_PHRASE, 9f3095f8): 180 fresh groups in E1's shape, 0 overlap with E1. E1 is now development data. Reference runs launched on it (base, expert, v2-s2, 3 seeds) while v3 trains. Candidates get gate + DEVMAIL + regression via scratch gate_eval.sh.
