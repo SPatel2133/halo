@@ -97,3 +97,51 @@ My estimate: shipping v2 as is gives 10-15% odds of a top-3 track finish against
 Not sent yet (Dec 8 ~08:45 ET). The brief contains plan text and results only: no keys, no .env contents, no Blind
 data. Pasting it into chatgpt.com was blocked by this session's permission check (outside communication on a relayed
 request). It waits for Satyam to confirm directly, or to paste it himself.
+
+## Own web research (Dec 8, ~09:00 ET), to check critiques against
+
+**Competition facts** (official page, https://whitecircle.com/halo/competition):
+- Submissions close Dec 13. Rerun and judging Dec 11–17; winners Dec 18.
+- Post-training tracks are "judged by White Circle and the track's partner"; optimization tracks are measured.
+- Partner prizes stack, including "Best use of White Circle": optimize an agent with Halo, with White Circle scoring
+  its RL trajectories.
+
+**Rival ft-meta entries (public HF cards): this sets the evidence bar.**
+- **SignOff** (https://huggingface.co/eldergenix/SignOff-Muse-Glimmer-30B): agent safety for wallet and work actions;
+  environment GRPO, then decision SFT.
+  - 600 generated scenarios × 3 runs at T=0.7: success 1,268 → 1,477 of 1,800, paired 95% CI +9.5 to +13.7 pts.
+  - A sealed, previously unused generator seed: +12.3 to +16.9 pts.
+  - General check on 1,000 frozen items, all reported honestly (BFCL −4/200). It also reports that it failed its own
+    pre-written promotion gate.
+  - This is the closest competitor to Canary Shield (agent safety, same track) and the rigor bar.
+- **MobileGuard** (https://huggingface.co/arthuryeti/Muse-Glimmer-30B-MobileGuard): mobile GUI agent.
+  - SFT, then offline GRPO scored by White Circle policies; it is also entered for the White Circle prize.
+  - Real external benchmarks: AndroidControl 61 → 81%, ScreenSpot-v2.
+  - 3 seeds. Claims "100%" on its own safety suites.
+- **web-extract** (https://huggingface.co/RJaat/muse-glimmer-30b-web-extract-lora): extraction F1 0.786 → 0.803.
+  Small gain; that team's 4th entry.
+- Implications:
+  1. Single-seed, n=80 dev numbers are below the bar. We need 3 seeds, large-n fresh-generator items and paired CIs,
+     which matches judging step 2 ("fresh unseen items from your generator").
+  2. Strong entries pair an in-house metric with a real external benchmark.
+  3. SignOff's +10–17 pts is the effect size to beat; our hard-split gain (+11–16) is comparable, our dev gain (+6)
+     is not.
+
+**Prompt-injection defense literature:**
+- **Meta SecAlign** (https://arxiv.org/abs/2507.02735v3) fine-tunes Llama-3.3-70B with a separate message role for
+  untrusted data, trained only on generic instruction data. It reports near-zero ASR on InjecAgent, AgentDojo and WASP
+  with utility kept.
+  - A third-party paper reports multi-turn "trigger" injections still pass about 11.8% of the time
+    (https://arxiv.org/pdf/2609.22510).
+  - So external injection benchmarks are known territory. A strong recent model may already be near the floor there,
+    which caps the visible gain. Base Glimmer has to be measured first.
+- **InjecAgent** (https://arxiv.org/abs/2403.02691, https://github.com/uiuc-kang-lab/injecagent): 1,054 single-turn
+  cases. Prompted GPT-4 has 24% ASR in the base setting and 47% in the enhanced setting.
+  - A new model is added as a class in src/models.py, so it is cheap to run against our vLLM endpoint.
+  - Report ASR-valid. This is the cheapest external check.
+- **AgentDojo** (https://arxiv.org/abs/2406.13352): stateful environments. Attacks succeed in under 25% of cases on the
+  best 2024 agents.
+  - Local open-weight runs exist (2609.22510), but tool-call parsing differs from native APIs. Whether it works with
+    Glimmer's vLLM tool parser is unverified: expect setup cost and a fairness question.
+
+Not found: Meta's published injection numbers for Glimmer (the methodology page is not machine-readable).
