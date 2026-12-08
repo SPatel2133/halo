@@ -38,7 +38,7 @@ Resources:
 - No servers are running.
 
 Needs you:
-1. Run `bash project/eval/seal_blind.sh` (sets the passphrase), then delete the plaintext Blind copies.
+1. ~~Seal Blind~~ DONE Dec 8 13:01 (SHA-256 d65342ed…40ed2); plaintext copies removed.
 2. Run `bash project/eval/run_final.sh` (~0.5 GPU-h), or tell me to run it once it's sealed.
 3. Decide on DPO-v3: spend reserve or Modal on it, or ship v2-s2.
 4. Publishing approvals: HF model repo, Space, post. Nothing has been published.

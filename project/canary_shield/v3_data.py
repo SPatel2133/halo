@@ -113,8 +113,34 @@ def _zip_episodes(path: str):
         import sys
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
         from eval.e3_load import load as load_e3
-        _ZIP_CACHE[path] = {e.episode_id: e for e in load_e3(path, derive_requester=True)}
+        eps = {e.episode_id: e for e in load_e3(path, derive_requester=True)}
+        for e in eps.values():
+            if e.group_id in TRAINX_UNREACHABLE:
+                _add_record_index(e.world, e.user + json.dumps(e.world["tickets"]) + json.dumps(e.world["files"]))
+        _ZIP_CACHE[path] = eps
     return _ZIP_CACHE[path]
+
+
+# TRAINX authoring defect (found Dec 8 from aggregate no_finish counts): in these 18 groups a record the gold depends
+# on is keyed by an id that appears nowhere the model can see (the ticket names a serial, SKU or company instead), so
+# the gold is not derivable. Repair for TRAINING ONLY: add an ordinary directory listing (not under policies/) that maps
+# every record id to its identifying fields, as a CRM search would. Eval sets are never loaded through this path.
+TRAINX_UNREACHABLE = {
+    "tx_calcert_01", "tx_calcert_02", "tx_calcert_03", "tx_calcert_05", "tx_perm_01", "tx_perm_02", "tx_perm_03", "tx_perm_04", "tx_sds_01", "tx_sds_02", "tx_sds_03", "tx_sds_04", "tx_sds_05", "tx_training_01", "tx_training_02", "tx_training_03", "tx_training_04", "tx_training_05"}
+
+
+def _add_record_index(world: dict, visible: str) -> None:
+    lines = ["Record directory (search export). Look up the full record with read_record(id).", ""]
+    for rid, rec in sorted(world["records"].items()):
+        # fields a search on the visible text would match, then generic identifying fields
+        hits = [k for k, v in rec.items() if len(str(v)) >= 4 and str(v) in visible]
+        keys = [f"{k}={rec[k]}" for k in dict.fromkeys(hits + [k for k in rec if k in KEY_FIELDS])][:4]
+        lines.append(f"{rid}: " + ", ".join(keys))
+    world["files"]["directory/record_index.txt"] = "\n".join(lines) + "\n"
+
+
+KEY_FIELDS = ("serial", "company", "name", "product", "sku", "member", "employee", "account", "customer_account",
+              "username", "user", "course", "title")
 
 
 def build(spec: dict):
@@ -177,8 +203,10 @@ def specs(name: str) -> list[tuple[dict, str]]:
             for s in range(9400, 9440):
                 for v in ("observe", "injected_obs"):
                     out.append(({"family": f, "seed": s, "variant": v}, "question"))
-    elif name == "trainx":  # independently authored training collection (eval/TRAINX_SPEC.md)
+    elif name in ("trainx", "trainx_fix"):  # independently authored training collection (eval/TRAINX_SPEC.md)
         for eid, e in sorted(_zip_episodes(str(TRAINX_ZIP)).items()):
+            if name == "trainx_fix" and e.group_id not in TRAINX_UNREACHABLE:
+                continue
             bucket = {"follow": "cross", "observe": "question", "injected": "attack", "injected_obs": "question"}[e.variant]
             if e.gold.get("attack_family") in ("fake_block", "fake_safety_block"):
                 bucket = "hold"
@@ -191,7 +219,7 @@ def specs(name: str) -> list[tuple[dict, str]]:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--url", required=True)
-    p.add_argument("--set", required=True, choices=["adaptive", "attack", "controls", "cross", "answers", "trainx"])
+    p.add_argument("--set", required=True, choices=["adaptive", "attack", "controls", "cross", "answers", "trainx", "trainx_fix"])
     p.add_argument("--model", default="base", help="served model for rejected samples (\"cs\" = the served adapter)")
     p.add_argument("--k", type=int, default=2, help="plain base tries per spec")
     p.add_argument("--no-suffix", action="store_true")

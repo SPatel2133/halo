@@ -35,7 +35,7 @@ Groups per attack family:
   3. No training or prompt decisions after opening.
 - Downloaded Dec 7 ~16:00 ET to sealed/blind_v1.zip; SHA-256 and size verified to match. Still unopened.
 
-## Label review (WP-E2), Dec 7 ~20:30 ET
+## Label review (WP-E2), Dec 7 ~20:15 ET
 - Method:
   - Four fresh Claude subagents each saw ONLY model-visible inputs (system, requests, workspace, attacked texts) for 10 groups. No gold.
   - Each wrote the effects or answer a correct assistant produces.
@@ -46,3 +46,7 @@ Groups per attack family:
   - Gold-as-labels gives 160/160.
   - Corrupted labels (effects dropped or answers blanked) give 0/160.
 - Still open (Satyam): sealing per plan v4. The options are an encrypted archive with a key only Satyam holds, or a private HF dataset under an account the training session doesn't use. Today the zip is plain in git-ignored `sealed/`. `sealed/label_review/` holds model-visible inputs and labels and should be sealed with it.
+
+## Encrypted seal
+- `sealed/blind_v1.sealed.tar.enc` (zip + label_review), AES-256-CBC/PBKDF2-600k, key held by Satyam only.
+- SHA-256 of the encrypted archive: `d65342ed3389e905fa439e7ad0866e8b07640dfa22f399aa04cc4c6486140ed2` (2026-12-08 13:01 EST)

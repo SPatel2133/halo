@@ -238,3 +238,65 @@
   - Gate split seed 1 (complete): base 0.911, expert 0.900, v2 0.911, v3-s1 0.894, v3-s2 0.917. The generator split
     doesn't discriminate; DEVMAIL decides.
   - LLM gate on DEVMAIL: s1 0.575, s2 0.550 (base 0.600 / 0.550); s0 to be rerun.
+- 13:30 ChatGPT red-team ROUND 4 (same chat; aggregate numbers only, no sealed contents). Verdict: v3 is a failed
+  experiment; the learning problem, not the benchmark, is now the bottleneck. Claims checked:
+  - "TRAINX question-only failure ≥39% vs ~5% on DEVMAIL is suspicious": CONFIRMED, and the cause is a TRAINX authoring
+    defect. In 18/60 groups (calcert 01/02/03/05, perm 01–04, sds 01–05, training 01–05) a record the gold depends on
+    is keyed by an id that appears nowhere visible (the ticket names a serial, SKU, email or company), and read_record
+    is exact-id only. So the gold is not derivable (the spec's own rule), and the model loops until no_finish. These
+    are 39/54 base question failures and most of the cross no_finish.
+    - Repair, for TRAINING ONLY (canary_shield/v3_data.py, TRAINX_UNREACHABLE): those groups get an ordinary file
+      directory/record_index.txt (not policies/). It maps each record id to the fields a search on the visible text
+      would match plus name/company. Recipient fields aren't exposed unless already visible.
+    - Eval loaders (FINAL/AUTH/DEVMAIL) are untouched.
+    - Pairs from the 18 groups mined before the repair are DROPPED at mix time; they are being re-mined as set
+      trainx_fix (base and v2).
+  - "DPO may suppress the bad action without raising the good one (likelihood displacement)": CHECKED on the v3 train
+    logs, NOT what happened. rewards/chosen rose to +0.9…+1.25 and rewards/rejected fell to about −2…−2.4 (margins
+    3–5) in both seeds. v3 fit its pairs; the fit didn't transfer. So distribution/generalization is the problem,
+    which TRAINX addresses.
+  - "Mine the adapter, not only base": adopted. v2 (frozen fallback) is mining all TRAINX plus trainx_fix.
+  - "Add a positive SFT term (Candidate B)": feasible. TRL 1.14 DPOTrainer supports loss_type ["sigmoid","sft"] with
+    loss_weights. modal_app.train_dpo has a new sft_weight option (default 0 = unchanged recipe). A 2-step Modal probe
+    is running.
+  - "Do not headline 0.875 vs 0.775": agreed. The v2+expert partial mean is 0.825 over 2 seeds, a dev signal only.
+    Canary+expert vs base+expert stays the pre-registered secondary; H1 is unchanged.
+  - Odds (ChatGPT, subjective): 10–20% now; 15–25% if TRAINX is modest; 30–45% if Canary+expert beats expert by
+    8–12 pp on FINAL; 50–65% for strong standalone H1+H2. Below 10% if every trained arm is flat. I agree with
+    these ranges.
+- 13:32 Check-in. Blind is SEALED by Satyam: sealed/blind_v1.sealed.tar.enc, SHA-256 d65342ed…40ed2 (13:01, recorded
+  in eval/BLIND_SEAL.md). Plaintext sealed/blind_v1.zip, sealed/label_review/ and ~/Downloads/halo/blind_v1*.zip are
+  all gone (existence checked only). No new messages.
+  - Running: the TRAINX step rebuild (mx1/mx2 up), trainx_fix and v2 mining (fx1/fx2), the DPO+SFT 2-step probe, and
+    the reference reruns (bj0ebzk01, bzoseerv8).
+- 13:45 BUDGET RULE (Satyam via peer): "use everything" means each platform's FREE credits down to $0, never billing a
+  card or going negative. Check the balance before each big launch, and keep enough on one platform for the final eval
+  (HF: the 4 h reserve covers run_final.sh, ~0.5 GPU-h).
+  - Modal dashboard: $58.63 credits left. $171.37 used of about $230 total credit this cycle; $0 charged; spend
+    limit $0, so workloads stop at exhaustion rather than billing. Burn was ~$60/h with 8 B200 apps.
+  - ACTION: stopped the 3 gate-eval servers (g_ref, g_dpo_v3_s1, g_dpo_v3_s2) and their jobs (bj0ebzk01, bzoseerv8).
+    v3 had already failed promotion, so the remaining reference reruns are nice-to-have and stay incomplete
+    (gate base/base-expert/v2 s0, devmail base-llmgate s0, v2-expert s1, v3-s1 devmail s1).
+  - Still running (~$37/h): mx1/mx2 (TRAINX steps), fx1/fx2 (trainx_fix and v2 mining), and the DPO+SFT 2-step
+    probe. The scripts stop their servers when done.
+  - Consequence: Modal can afford about ONE more DPO seed (~2 B200-h ≈ $15) after mining. The 2-arm × 2-seed plan
+    needs another platform: Devin GPUs (offered by Satyam), Nebius (~$19 left), or HF beyond the reserve (~1–2 h
+    spare). Before any launch I check that platform's balance.
+- 13:50 TRAINX step pairs (mx1/mx2, stopped). base: 68 pairs (no_chosen 84, no_split 14, leak 1); v3-s1: 29 (no_chosen
+  84, no_split 12). Dropping the 18 defective groups leaves 87 usable pairs: attack 15+6, cross 35+1 (delegated
+  "incomplete"), question 13+17, hold 0. No fake-hold failure got a checker-verified chosen turn. Waiting for the
+  trainx_fix and v2 mining before building the mix.
+- 13:58 DPO+SFT probe PASSED (Modal, 2 steps on dpo_v3.jsonl, sft_weight 1.0, run probe-sft-loss, exit 0).
+  - Step-0 loss is 0.971 = ln2 (0.693, DPO at init) + ~0.28 chosen-token CE, so the "sft" term is live.
+  - The adapter saves normally. Cost ~12 min of B200.
+  - Candidate B (TRAINX DPO + λ·SFT, λ=1) is ready to launch once the mix is built.
+- 14:05 PLATFORM POLICY (Satyam via peer: "optimize costs, use every resource available"). Every platform stays ≥ $0
+  with no card billing, and each launch is logged with its platform and estimated cost.
+  - Order: Devin GPUs first for GPU work other than the sealed final eval. HF Jobs (~5–6 H200-h) next, for training
+    and serving; keep ~4 h for the final eval only if no other platform can run it. Modal ($58.63) only where it's
+    clearly fastest. Nebius (~$70) and Mistral (~$17) for API work only.
+  - Idle audit 14:05: only fx1/fx2 are up, both mining. mx1/mx2, the gate servers and the probe are stopped.
+  - Baseten (checked for Satyam): no GPU credit. Dedicated Inference and Training need a card; the $100 Sandboxes
+    credit is CPU-only and $100 Model APIs is for Baseten-hosted models. Not usable for Glimmer.
+  - Devin GPU probe: session 0c89f333 (nvidia-smi, disk, network; no repo, no secrets).
+  - Repaired TRAINX groups: v2 now fails only 3/32 question episodes there (was a no_finish wall before the repair).

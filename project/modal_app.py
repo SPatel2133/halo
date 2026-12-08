@@ -124,7 +124,7 @@ def train(run_name: str = "sft-v1", max_steps: int = -1, epochs: float = 1.0, da
 
 @app.function(image=train_image, gpu="B200", volumes={V: VOL}, timeout=4 * 3600)
 def train_dpo(run_name: str, data: str, seed: int = 1, beta: float = 0.2, lr: float = 1.0e-05, lora_r: int = 16,
-              epochs: float = 1.0, max_length: int = 12288, max_steps: int = -1) -> str:
+              epochs: float = 1.0, max_length: int = 12288, max_steps: int = -1, sft_weight: float = 0.0) -> str:
     """LoRA DPO, the same recipe as hf_train.py --mode dpo (DPO-v2: r16, lr 1e-5, beta 0.2, 1 epoch, 12288 tokens,
     batch 1 x 16 accumulation). use_peft makes the adapter-free base the reference."""
     import yaml
@@ -142,6 +142,9 @@ def train_dpo(run_name: str, data: str, seed: int = 1, beta: float = 0.2, lr: fl
     })
     if max_steps > 0:
         cfg["max_steps"] = max_steps
+    if sft_weight > 0:  # DPO + NLL on the chosen reply (TRL multi-loss "sft"; RPO-style positive signal)
+        cfg["loss_type"] = ["sigmoid", "sft"]
+        cfg["loss_weights"] = [1.0, sft_weight]
     meta = Path(f"{V}/runs/{run_name}")
     meta.mkdir(parents=True, exist_ok=True)
     cfg_path = meta / "config.yaml"
