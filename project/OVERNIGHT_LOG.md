@@ -25,3 +25,12 @@
   - **Freeze v2 picked.** Candidate = **dpo-v2-s2**: better than s1 on dev (0.8875 vs 0.875) and hard (0.889 vs 0.844); equal on transfer; −1 group on challenge; BFCL 0.84 vs 0.825.
   - The pick is pre-registered here, before Blind is opened.
   - v3 is recorded as a next step that needs GPU budget beyond the reserve. That is Satyam's call (or Modal, ≤ $230 cap).
+- 08:30–11:45 Plan v5 red-teamed with ChatGPT (3 rounds, Satyam's direct OK at ~09:35) plus own web research. Locked as drafts/PLAN_V5_FINAL.md.
+  - Biggest change: the expert-prompt baseline already matches v2 on hard (0.889), so the thesis is now
+    "authorization in the weights without the prompt's utility cost", tested three-way on independent sets.
+  - GRPO cut. The external benchmark is corroboration only.
+  - Honest odds: 20–35% for executing the plan; 35–50% only if v3 shows an independent gain.
+- 11:55 Step 1 (E1) launched.
+  - Sealed fresh-seed split `e1` (commit fbf3acb1): 180 groups, of which the held-out families (2×50) are primary.
+  - base and base+expert on Modal (B200, authenticated tunnel); dpo-v2-s2 on HF.
+  - T=0.6, seeds 0/1/2.
