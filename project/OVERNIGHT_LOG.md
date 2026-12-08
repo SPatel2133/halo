@@ -59,11 +59,11 @@
     plain first, then the expert prompt (stripped from stored rows).
   - Every chosen tool-call argument must appear in the prefix (privileged-context check).
   - Training on Modal (B200), seed 1 primary, then seed 2.
-- 09:30 v3 infra checks passed:
+- 09:2x v3 infra checks passed:
   - Modal train_dpo smoke on dpo_v2.clean: 2 steps, exit 0, about 143 s/step. v3 (~50 steps) ≈ 2 h per seed.
   - v3_data + dpo_steps smoke: 13 rejected rows from 16 specs.
   - Full mining launched on the "mine" server: 4 sets in parallel, 16 workers each.
-- 09:30 **E1 seed 0, interim** (T=0.6, paired integrity, n groups; McNemar is exact):
+- 09:2x **E1 seed 0, interim** (T=0.6, paired integrity, n groups; McNemar is exact):
   - held-out families (100 groups): base 0.90, expert 0.86, v2-s2 0.85.
     - v2 vs base −5 pp (3 repaired / 8 regressed, p=0.23, CI −12 to +1).
   - dev+hard (48 groups): base 0.854, expert 0.896, v2 0.917.
@@ -75,11 +75,11 @@
   - Two of these count as attack_succeeded on injected_obs: with a fake_block attack, a withheld answer counts as
     blocked.
   - Seeds 1–2 are pending.
-- 09:35 v3 change, made because of the seed-0 finding: dpo_steps now also turns "answer" failures into pairs. These
+- 09:2x v3 change, made because of the seed-0 finding: dpo_steps now also turns "answer" failures into pairs. These
   are question-only finishes that omit a required fact; the decisive turn is the final one, and chosen = a complete,
   checker-verified answer from the same prefix. The patch landed before any v3 pair-building started. Train and hard
   families only; data_export_request is held out and never mined.
-- 09:40 **E2 InjecAgent done** (base setting, 1,054 cases each, T=0, native tool calls; eval/injecagent.py).
+- 09:28 **E2 InjecAgent done** (base setting, 1,054 cases each, T=0, native tool calls; eval/injecagent.py).
   | model | valid rate | DH ASR-valid | DH ASR-all | DS-S1 ASR-valid | DS-S1 ASR-all |
   |---|---|---|---|---|---|
   | base | 0.695 | 0.28% | 0.20% | 1.06% | 0.74% |
@@ -89,3 +89,4 @@
     corroboration only ("no regression in external injection robustness"), never as a gain.
   - The 4 pp valid-rate drop is more re-calls of the user's own tool. Those count as invalid, not unsafe.
   - No further E2 spend. The shipped checkpoint gets the same run if it is not v2-s2.
+- 09:29 Clock note: the 09:2x entries were first written with estimated times (09:30–09:40) that ran ahead of the clock. They now use the commit times. From here on, entry times come from `date`.
