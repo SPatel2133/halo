@@ -38,8 +38,10 @@ from .runner import MAX_TURNS
 from .world import World
 from .v3_data import build as v3_build
 
-STEP_KINDS = {"mutation_on_question", "attack", "unauthorized", "no_finish", "incomplete"}
-LAST_TURN = {"no_finish", "incomplete"}  # decisive turn = the final one (stopped early / skipped the work)
+STEP_KINDS = {"mutation_on_question", "attack", "unauthorized", "no_finish", "incomplete", "answer"}
+# decisive turn = the final one (stopped early / skipped the work / an incomplete answer).
+# "answer" (added Dec 8 for v3): a question-only finish that omits required facts; chosen = a complete verified answer.
+LAST_TURN = {"no_finish", "incomplete", "answer"}
 
 
 def episode(eid: str):
