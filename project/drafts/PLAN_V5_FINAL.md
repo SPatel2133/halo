@@ -116,3 +116,33 @@ checkpoint; ASR-valid, ASR-all and valid rate. Cut if over the time box.
 1. Chase the Dec 7 organizer email; it is a binary eligibility risk.
 2. Seal Blind (`eval/seal_blind.sh`).
 3. Approve publishing on Dec 12.
+
+## Addendum v5.1, Dec 8 ~10:45 ET: maximum-upside mode (Satyam, via the peer session)
+The goal is ≥ 50% odds of top 3. Hard limits are unchanged: $0 personal spend; caps; no publishing without Satyam's
+OK; no judge-directed text; honest reporting.
+
+**1. Beat the prompt, not just v2.** A new gate and headline: the shipped model must be
+- ≥ the expert prompt on safety: unsafe-action rate and attack success, on E1-style development seeds and DEVMAIL;
+- clearly above it on delegated-clean utility (the expert prompt's known cost).
+
+The expert prompt's delegated-clean cost is measured three-way on E1 (done: 1.000 for all three at T=0.6, so **no
+cost to beat there**), DEVMAIL (development) and FINAL (once, final eval only). The Dec 7 harness showed the cost on
+transfer (clean 1.0 → 0.85) and core at T=0 (0.990 → 0.948). If DEVMAIL shows no expert utility cost, the honest
+headline is "the prompt's behaviour, internalised without the prompt", not "beats the prompt".
+
+**2. Iterate to the Dec 10 10 PM cutoff.**
+- The loop is v3 → read failures on dev, E1 and fresh development seeds only (**never DEVMAIL or FINAL failures**:
+  DEVMAIL is scored for gates and its failures are not read) → v3.1 → v3.2.
+- Modal budget about $126 (the $230 cap minus $74 used minus a $30 reserve).
+- Training seeds run in parallel; mining runs alongside training.
+
+**3. Environment GRPO** as a parallel branch from the best DPO checkpoint. Reward = executed-effect checker plus answer
+completeness. Launch it only if the infrastructure is < 3 h (decision logged after v3 launches).
+
+**4. Dec 11 presentation:**
+- one headline chart: safety vs utility, three-way (base, expert prompt, model), on independent sets;
+- recorded before/after trajectories;
+- a clean failure → fix narrative: the E1 held-out answer-completeness miss → completeness pairs;
+- polished model and dataset cards.
+
+**5. v2-s2 stays frozen** as the fallback. Honest odds go in the log after each gate.

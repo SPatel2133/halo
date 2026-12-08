@@ -128,3 +128,4 @@
   - eval.py gets --split devmail|final, which checks each zip's hash against E3_SEAL.md before loading.
   - Frozen as of this commit, before any v3 training or scoring.
 - 10:32 **Training cutoff moved: Dec 10 12 PM → Dec 10 10 PM ET** (Satyam, via the peer session). PLAN_V5_FINAL gates updated. The extra 10 h is used only if a gate needs it (e.g. one v3 retry). Final eval on Dec 11; write-up and release prep Dec 11 evening – Dec 12. Dec 13 stays buffer. Nothing else changes.
+- 10:34 **Max-upside mode** (Satyam via the peer session): plan addendum v5.1 added. The expert-prompt gate, iteration v3 → v3.x until the cutoff, a conditional env-GRPO branch, the Dec 11 presentation plan, and v2-s2 as the fallback. Modal: $74.04 metered this month, all credit-covered, $0 billed. The cap leaves about $126 usable after a $30 reserve.
