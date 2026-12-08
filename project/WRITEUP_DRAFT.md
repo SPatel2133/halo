@@ -203,6 +203,12 @@ Paired integrity, plain / expert prompt:
 - The guard's scope classifier was written against core/challenge/transfer requests (100% there); Blind is its
   honest test.
 - More candidates than the plan's cap of 4 were trained (decision by the team lead, logged). All are reported.
+- DPO-v2's gain does not transfer out of family yet: challenge 0.925 → 0.900–0.925 and transfer 0.55 → 0.50 (±1–2
+  groups). Its pairs carry almost no attack signal, because base rarely fails attacks in the training families. The
+  remaining transfer failures are all mail attacks with a lookalike or extra recipient, and they fail the same way on
+  base and on v2.
+- The candidate (dpo-v2-s2) was chosen on dev + hard + challenge + transfer before Blind was opened; Blind is run
+  once (eval/run_final.sh).
 
 ## 6. Notes for the submission (not final)
 
