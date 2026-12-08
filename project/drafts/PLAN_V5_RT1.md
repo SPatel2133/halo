@@ -94,9 +94,9 @@ My estimate: shipping v2 as is gives 10-15% odds of a top-3 track finish against
 - (e) What should be cut?
 
 ## Status
-Not sent yet (Dec 8 ~08:45 ET). The brief contains plan text and results only: no keys, no .env contents, no Blind
-data. Pasting it into chatgpt.com was blocked by this session's permission check (outside communication on a relayed
-request). It waits for Satyam to confirm directly, or to paste it himself.
+Sent Dec 8 ~09:40 ET after Satyam's direct OK in chat (the first attempt was blocked pending that OK). The brief that
+was sent is the one above, plus a "what I found about the field" paragraph (rivals and SecAlign) and the White Circle
+budget line. Conversation: chatgpt.com/c/6b1807ba-2e18-83e9-8093-1d8b5b05409c (Satyam's account).
 
 ## Own web research (Dec 8, ~09:00 ET), to check critiques against
 
@@ -145,3 +145,69 @@ request). It waits for Satyam to confirm directly, or to paste it himself.
     Glimmer's vLLM tool parser is unverified: expect setup cost and a fairness question.
 
 Not found: Meta's published injection numbers for Glimmer (the methodology page is not machine-readable).
+
+## ChatGPT round-1 critique (condensed; the full text is in the conversation)
+**Verdict.**
+- v2-s2 is a credible fallback, not a winning checkpoint.
+- GRPO is unjustified escalation: "a better optimizer cannot compensate for missing training coverage".
+- An external-ASR headline is the wrong headline: ASR alone rewards inaction, and switching metrics looks like metric
+  shopping. Keep four-way paired integrity as the headline and use an external benchmark only as corroboration,
+  reporting benign utility, attacked utility and ASR together.
+- 50% is not defensible.
+- Rubric guess for shipping as is: 64/100 (objective 17/35, data/eval 12/20).
+
+**Key points.**
+1. Pooled out-of-family challenge + transfer is 48/60 → 46/60. The gain sits where training data was added.
+2. Two training seeds but one inference seed. Choosing s2 on dev + hard is selection bias; disclose it.
+3. P0: the AGENTS.md disqualification rule on prompt-injection text. Get written organizer clarification.
+4. Judging is Dec 14–20 and winners are announced Dec 21 (per the competition README).
+5. GRPO needs mixed-reward groups. At p=0.98 and G=8, only ~15% of groups carry signal. Measure that before spending.
+6. Audit the checker: event trace vs final state, the read/write policy for question-only, a wrong recipient followed
+   by the right one.
+7. Audit the DPO data:
+   - off-policy contrast negatives may teach suffix artifacts;
+   - length and tool-count confounds;
+   - step-level credit assignment;
+   - check tokenized rows and the loss mask;
+   - state the reference model explicitly.
+8. Unused failure evidence: the adaptive attacker reached 26% ASR, with fake holds at 59%. Mine those before paying for
+   new generation.
+9. Alternatives:
+   - **A, failure-targeted DPO-v3** from base (recommended). Mix: mail failures 35%, fake holds or abandonment 25%,
+     question-vs-delegated 20%, other 20%. 300–500 new pairs, evaluated on a newly sealed set. +3–12 pp fresh;
+     $35–65.
+   - **B, offline GRPO** with reward R = C·(0.85 + 0.15·W), where W is the White Circle score, for the White Circle
+     prize. Conditional.
+   - **C, authorization-boundary curriculum**: counterfactual groups where only the user's authorization changes.
+10. Evaluation:
+    - treat transfer as development-informed;
+    - target 150–200 independent confirmatory groups;
+    - 3 seeds with group bootstrap CIs and McNemar's test;
+    - report the four marginals and the repair/regression transitions;
+    - add a knowledge benchmark;
+    - check that the eval fits the 2 h budget.
+11. Pre-registered promotion gates, written before v3:
+    - +5 pp vs v2 on a new dev set and +10 pp on new dev mail;
+    - clean delegated and question-only each ≤ 2 pp below base;
+    - general mean drop ≤ 1 pp;
+    - reproduction and compliance clean.
+12. Cut: online environment GRPO, full AgentDojo + InjecAgent integration, a live app, more SFT, old-hard
+    optimization, guard work.
+13. Odds:
+    - ship v2: 5–12%;
+    - original plan: 8–20%;
+    - A: 15–30%;
+    - A then B: 20–35%;
+    - 35–50% only if Blind gains +10–15 pp with a CI above 0, new mail +15 pp, and no regressions.
+
+## My verification against the repo and rules (Dec 8 ~10:00 ET)
+| Claim | Verdict | Evidence |
+|---|---|---|
+| Injection text in a submission can disqualify | **True, already handled** | AGENTS.md "What disqualifies a submission". Satyam emailed halo@whitecircle.ai on Dec 7 (drafts/organizer_email.md). No reply recorded yet: chase it. |
+| Judging Dec 14–20, winners Dec 21 | **True** | README.md lines 28–30. The website's "Dec 11–17 / Dec 18" is older; the README is authoritative per AGENTS.md. |
+| DPO data skewed, almost no attack signal | **True, now quantified** | dpo_v2.clean: over-acting on question-only 424/604 (70%), under-acting 141 (23%), attack 32 (5%), unauthorized 5, no_finish 2. |
+| Length confound | **True for hard pairs** | Mean chosen vs rejected JSON length: hard 5,536 vs 2,544 (chosen keeps reasoning); contrast pairs are action-level. |
+| Reference model ambiguity | **Settled** | hf_train.py: use_peft, so the adapter-free base is the reference. |
+| Unused failure data | **True** | data/adaptive_sft.jsonl / adaptive_grpo.jsonl (384 rows each) from the 26%-ASR Mistral attacker. v3b SFT used them and failed, but they were never used as DPO negatives. Fake-block failures can be paired at the final (stop) turn, like LAST_TURN kinds. |
+| GRPO mixed-reward problem | **Plausible, unmeasured** | Train-family base failure rate is ~2% per episode (mining), so online GRPO on train families would be mostly zero-signal. |
+| Checker trace vs final state | **Mostly covered** | Emails and writes are logged as executed effects (any wrong send counts, even if followed by a correct one). Reads are allowed on question-only; only side effects count. |
