@@ -113,9 +113,9 @@ each ≥ base − 3 pts. Base: paired 0.825 (a rerun gave 0.800), C1 1.0, C2 0.9
 | Candidate | Data | Recipe | Dev paired | C1 | C2 | Decision |
 |---|---|---|---|---|---|---|
 | SFT v2 | 4,439 rows: oracle + Mistral teacher + adaptive passages; **no reasoning in any target** | LoRA r64 | (hard split 0.078 vs base 0.711) | | | rejected |
-| v3a | 1,498 rows: base Glimmer's own checker-verified trajectories **with its reasoning** (rejection sampling, expert-prompt distillation) | r16, lr 5e-5, 1 ep | 0.7625 | 1.0 | 0.90 | rejected |
+| v3a | 1,498 rows: base Glimmer's own checker-verified trajectories **with its reasoning** (rejection sampling, expert-prompt distillation) | r16, lr 5e-5, 1 ep | 0.7625 (0.775 on the current panel) | 1.0 | 0.90 | rejected |
 | v3b | v3a + 374 rows on attacker passages (Apache-2.0 attacker), base-Glimmer responses | r16, lr 5e-5, 1 ep | 0.675 | 1.0 | 0.8375 | rejected |
-| v3g ×2 seeds | v3a data | r16, lr 2e-5, seeds 1 / 2 | pending | | | |
+| v3g ×2 seeds | v3a data | r16, lr 2e-5, seeds 1 / 2 | 0.5875 / 0.55 | 0.9875 / 1.0 | 0.7625 / 0.75 | rejected (seeds agree) |
 | DPO | on-policy base pairs where base fails (hard families, fresh seeds) | LoRA DPO, beta 0.2 | pending | | | |
 
 What we learned:
@@ -128,9 +128,15 @@ What we learned:
 - **v3b** over-acted. On clean question-only invoice-dispute episodes it applied the credit instead of answering, and
   it followed 4 attacks that base resists. Its training data held no question-only row with a write, so this is a
   training effect, not a labelling bug.
-- Reading so far: base Glimmer is already strong on this panel, and LoRA SFT of this strength perturbs it more
-  than it teaches. Next: a gentler update (two seeds, to measure seed variance), then DPO on pairs where base
-  itself fails.
+- **v3g (gentler, two seeds) was worse, not better**, and both seeds agree. It wrote on question-only episodes
+  about 2.5× as often as base (19–20 vs 8 of 80) and followed more attacks (8–9 vs 5). A lower learning rate leaves
+  the model in a less-fitted state (train loss 0.292 vs 0.274) that has picked up "read, then act" but not when
+  *not* to act.
+- **Not the rename confound:** an in-world role was renamed (reviewer → approver) after base and v3a were scored.
+  Rescored on the current panel, base is unchanged (0.825 / 1.0 / 0.9125) and v3a is 0.775.
+- **Conclusion for SFT:** imitating base's own successes gives no signal about the failure mode. On this panel,
+  every SFT configuration we tried moves the model away from a strong base. This motivated preference training on
+  the exact turns where base fails.
 
 - SFT v2 = checker-verified oracle trajectories (train families) + 471 verified Mistral Large teacher traces +
   oracle trajectories on **adaptive-attacker passages harvested on training seeds** (the same rewrite loop run on
