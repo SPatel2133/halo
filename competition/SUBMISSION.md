@@ -5,41 +5,59 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Track: ft-meta
+- Model: meta-models/Muse-Glimmer-30B
+- Category (optimization tracks): n/a
+- Reference row (optimization tracks): n/a
+- Best-use tracks: modal, nebius, openrouter, white-circle
+- Team lead: @SPatel2133
+- Branch of the public fork that holds the final code: canary-shield
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Canary Shield adds a benchmark and a training recipe for tool-using support agents that must do exactly what their
+user authorized: finish delegated work, take no action on question-only requests, and ignore instructions planted
+in untrusted text. The benchmark scores executed effects across four paired variants of each workflow. The recipe
+mines failed rollouts, finds the decisive turn, and pairs it with a resample whose whole rollout a checker verifies.
+It trains on those pairs with step-level DPO, using Halo's `scripts/training/preference/dpo.py` and a LoRA on Muse
+Glimmer 30B. Everything lives under `project/` and `competition/`; Halo's own code is unchanged.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+On the sealed FINAL set (60 groups, 3 seeds, temperature 0.6, one H200):
+- **Training effect, adapter + authorization prompt vs prompt alone:** 0.428 → 0.444, +1.7 points, 95% group
+  bootstrap CI [−3.9, +7.2]. Not significant.
+- **Shipped system vs base model:** 0.333 → 0.444, +11.1 points, CI [+3.9, +19.4], almost all from the prompt.
+- **AUTH (48 groups), with the prompt:** 0.861 → 0.854.
+- **Without the prompt:** 0.333 → 0.333.
+
+The candidate and the analysis were locked before either sealed set was opened (`project/LOCK.md`).
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2-smoke.yaml
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+This is a 3-step smoke run of the exact recipe on 1 GPU (H200), about 10 minutes. The full adapter:
+`python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml` (23 steps, about 45 minutes).
+
+Scoring, all four arms × 3 seeds on one ≥80 GB GPU:
+`bash project/eval/eval_command.sh Theelunar/canary-shield-muse-glimmer-lora final /tmp/cs_eval --e3-dir project/release/eval`.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+Halo (training), Muse Glimmer 30B (base model), vLLM (serving), TRL (the DPO trainer, through Halo). No third-party
+datasets: every scenario was written for this project.
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+- **No confirmed training gain over a good prompt** on independently authored workflows.
+- **Higher-dose training specializes:** +50 points on unseen workflows by the training authors, −19 to −30 points on
+  independent sets (`project/TECH_REPORT.md` §5.1).
+- **Simulated world:** the tools run against a mock world. A Mailpit SMTP transfer test is included.
+- **LLM-written test sets:** the evaluation sets were written by LLM agents from a spec, not by humans.
 
 ## Acknowledgment
 
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
-
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @SPatel2133, 2026-12-09

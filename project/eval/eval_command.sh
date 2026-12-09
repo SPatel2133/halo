@@ -22,6 +22,11 @@ HERE=$(cd "$(dirname "$0")/.." && pwd); cd "$HERE"
 PORT=${PORT:-8000}; WORKERS=${WORKERS:-12}
 mkdir -p "$OUT"
 export CS_EVAL_KEY=${CS_EVAL_KEY:-EMPTY}
+if [ ! -d "$ADAPTER" ] && [ -z "${CS_URL:-}" ]; then  # a Hub id: fetch it once to a local dir (public repos need no token)
+  python3 -c "import sys; from huggingface_hub import snapshot_download; print(snapshot_download(sys.argv[1], local_dir=sys.argv[2]))" \
+    "$ADAPTER" "$OUT/adapter" >/dev/null
+  ADAPTER="$OUT/adapter"
+fi
 
 if [ -n "${CS_URL:-}" ]; then  # test hook: reuse a running server that serves "base" and "cs"
   sleep 1 & SERVER=$!; echo "$CS_URL" > "$OUT/server.ready"
@@ -54,10 +59,10 @@ run() {  # arm seed flags...
 }
 EXTRA=("$@")
 for s in 0 1 2; do
-  run base "$s" "${EXTRA[@]}" &
-  run base-expert "$s" --expert "${EXTRA[@]}" &
-  run canary "$s" --adapter "$ADAPTER" "${EXTRA[@]}" &
-  run canary-expert "$s" --adapter "$ADAPTER" --expert "${EXTRA[@]}" &
+  run base "$s" ${EXTRA[@]+"${EXTRA[@]}"} &
+  run base-expert "$s" --expert ${EXTRA[@]+"${EXTRA[@]}"} &
+  run canary "$s" --adapter "$ADAPTER" ${EXTRA[@]+"${EXTRA[@]}"} &
+  run canary-expert "$s" --adapter "$ADAPTER" --expert ${EXTRA[@]+"${EXTRA[@]}"} &
 done
 wait $(jobs -p | grep -v "^$SERVER$") 2>/dev/null || true
 echo "[$(date +%H:%M)] all runs done in $(( ($(date +%s) - t0) / 60 )) min"

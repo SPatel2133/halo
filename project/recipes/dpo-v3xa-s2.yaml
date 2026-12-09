@@ -1,0 +1,42 @@
+# Canary Shield, the locked adapter (LOCK.md): DPO on 400 execution-verified step-level pairs, seed 2.
+# Train: python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml   (1x H200/B200, ~45 min)
+# The served adapter is the last checkpoint (checkpoint-23 = all 23 optimizer steps).
+
+model_name_or_path: meta-models/Muse-Glimmer-30B
+model_revision: 1297fd7dfeac4598948a5d15886968435c81c2b7
+use_liger_kernel: false
+dataset:
+- project/release/dpo_v3x.jsonl
+test_size: 0.03
+beta: 0.2
+loss_type: sigmoid
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+num_train_epochs: 1.0
+gradient_accumulation_steps: 16
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 5
+max_length: 12288
+generation_max_prompt_length: 2048
+output_dir: outputs/canary-shield-v3xa-s2
+save_steps: 10
+eval_strategy: steps
+eval_steps: 10
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
+use_peft: true
+chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+force_chat_template: true
+lora_target_modules: .*language_model\.layers\.\d+\.(self_attn\.(original_attention\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))
+tools_field: tools
+lora_r: 16
+lora_alpha: 32
+gradient_checkpointing: true
+seed: 2

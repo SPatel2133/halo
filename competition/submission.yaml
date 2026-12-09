@@ -23,18 +23,18 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
+track: "ft-meta"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks: [modal, nebius, openrouter, white-circle]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Canary Shield: execution-verified authorization training for Muse Glimmer 30B, and a four-way benchmark that shows where it stops transferring"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "A four-variant executed-effects benchmark (delegated vs question-only x clean vs attacked) for tool-using support agents, plus step-level DPO in Halo on execution-verified preference pairs. Pre-registered and locked before the sealed sets were opened. The shipped system (adapter + fixed authorization prompt) beats base by +11.1 pp on sealed FINAL, but the training-attributable part (adapter+prompt vs prompt) is +1.7 pp [-3.9, +7.2] on FINAL and -0.7 pp on AUTH: no confirmed gain. A higher-dose run shows why: +50 pp on unseen workflows by its training authors and -19 to -30 pp on independently authored sets."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,11 @@ base_commit: "4a6c0a60420262c1da8de11b32277a0d1bc1581b"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: "python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2-smoke.yaml"       # ONE command that reproduces your result
+  config: "project/recipes/dpo-v3xa-s2-smoke.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 10     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,23 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "four-way paired integrity on the sealed FINAL set (60 workflow groups)"        # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: "fraction of groups with all four variants correct"
+  baseline: 0.428    # headline number WITHOUT your change (base commit, or the base model)
+  value: 0.444       # the same WITH it
+  repeats: 3     # how many times you measured each side. At least 3.
+  seed: 2
+  conditions: "baseline = Muse Glimmer 30B + fixed authorization prompt; value = + Canary Shield LoRA + the same prompt. vLLM 0.32, temperature 0.6, sampling seeds 0/1/2, max-model-len 16384, one server serving both. Paired 95% group-bootstrap CI of the difference: [-0.039, +0.072]."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "FINAL, no prompt: base vs adapter", baseline: 0.333, value: 0.333}
+    - {label: "FINAL, with prompt: base vs adapter (headline)", baseline: 0.428, value: 0.444}
+    - {label: "AUTH (48 groups), with prompt: base vs adapter", baseline: 0.861, value: 0.854}
+    - {label: "DEVMAIL (40 groups, selection set), with prompt: base vs adapter", baseline: 0.775, value: 0.833}
+  # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,15 +107,15 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "Theelunar/canary-shield-muse-glimmer-lora"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  recipe: "project/recipes/dpo-v3xa-s2.yaml"            # path of the Halo config you trained with
+  command: "python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml"           # the training command you ran. Its seed goes in result.seed.
+  dataset: "Theelunar/canary-shield-pairs"           # where your FULL training dataset is, on HuggingFace
+  dataset_code: "project/canary_shield"      # path of the code that generated it
+  generated_with: ["vLLM (self-hosted): meta-models/Muse-Glimmer-30B", "Devin: scenario authoring sessions (TRAINX)"]    # models that generated the data, each as "<service>: <model>"
+  eval_command: "bash project/eval/eval_command.sh Theelunar/canary-shield-muse-glimmer-lora final /tmp/cs_eval --e3-dir project/release/eval"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_data: "project/release/eval/final_v1.zip"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -120,7 +125,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
+  used: "Modal: B200 training and vLLM serving (v4-D dose study, gates, AUTH). Nebius Token Factory: open-model characterization of the benchmark and a fallback adaptive attacker. OpenRouter: base Muse Glimmer parity check. White Circle: Halo for all training, plus a policy-pack/offline-scorer ablation. Details in the writeup's Platforms used section."          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -156,10 +161,10 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
+agents: [{name: "Claude Code", model: "claude-opus-5-5"}, {name: "Devin", model: "Devin"}, {name: "ChatGPT (planning only)", model: "GPT-6.2 Sol"}]          # coding agents used: - {name: "Claude Code", model: "..."}
 notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+limitations: "No confirmed training gain over a good prompt on independently authored workflows (FINAL +1.7 pp, AUTH -0.7 pp, both CIs span 0). Higher-dose training specializes to the training authors and loses 19-30 pp elsewhere. The world is a simulation (a Mailpit SMTP transfer test is included). Evaluation sets were written by LLM agents from a spec, not by humans."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "meta-models/Muse-Glimmer-30B"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
