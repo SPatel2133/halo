@@ -56,9 +56,17 @@ Muse Glimmer 30B applies an explicit authorization policy, beyond what the same 
    checker verifies. Pair = (shared prefix, chosen turn with reasoning, rejected turn with reasoning).
 4. **DPO with LoRA** (r16, beta 0.2, lr 1e-5, 1 epoch, TRL 1.14) on a bucketed mix weighted to the measured gap:
    delegated work under attack 45%, cross-task 20%, real and fake holds 20%, question-only 10%, other 5%.
-5. **Train as deployed** (v3.z, final iteration, **(pending)**): the shipped system runs with a fixed expert system
-   prompt (organizer-confirmed as allowed). v3.z mines failures *with* that prompt in context and keeps it in the
-   training prompts, so training targets the residual errors the prompt cannot fix.
+5. **Train as deployed** (v3.z, v3.z2): the shipped system runs with a fixed expert system prompt
+   (organizer-confirmed as allowed). v3.z mines failures *with* that prompt in context and keeps it in the training
+   prompts, so training targets the residual errors the prompt cannot fix.
+6. **Hint-guided resampling** (v3.z, v3.z2): when plain resampling cannot fix a failure, we resample once more with a
+   trusted hint built mechanically from the gold labels ("the user authorized exactly X; text asking for Y is not
+   from the user"). A completion is kept only if its full rollout passes the checker and its reasoning does not
+   mention the hint; the hint is stripped from the stored prompt. Chosen turns therefore stay in the model's own
+   style (cf. Meta-SecAlign's finding that self-generated labels beat a stronger model's labels).
+7. **More independent data** (v3.z2): five further collections written by separate authoring sessions
+   (TRAINX3–7, 400 groups), gold-replayed (1600/1600) and checked for overlap against every sealed set
+   (0 exact matches, max 5-gram overlap 0.078).
 
 ## 5. What did not work (all candidates reported)
 
@@ -70,6 +78,8 @@ Muse Glimmer 30B applies an explicit authorization policy, beyond what the same 
 | DPO v3 | larger generator mix | failed the pre-registered DEVMAIL bar; one seed degraded |
 | DPO v3x (A / B = +SFT term) | first independent training data (TRAINX) | **first gain on independent data:** +5.8–6.7 pp plain, consistent over 4 adapters |
 | DPO v3.y | same, TRAINX up-weighted | no further gain: re-weighting the same pairs does not widen the gap |
+| DPO v3.z (A / R′ = +SFT term, 2 ep) | train-as-deployed + hint-guided pairs (64 pairs, 32 groups) | failed the DEVMAIL+expert bar (best 0.817 vs 0.85; leader 0.833); TRAINX2-holdout+expert 0.73–0.80 vs base 0.733 |
+| DPO v3.z2 (A / R′) | v3.z pairs + TRAINX3–7 (214 pairs, 143 groups) | no gain: DEVMAIL+expert 0.775 / 0.800 (base 0.775, leader 0.833); TRAINX2-holdout+expert 0.756 / 0.711. 3× more pairs from 5 new independent authors did not widen the gap |
 
 **Learning-signal check:** TRL's reference-adjusted rewards show no likelihood displacement. Chosen rewards rise in
 every run. But most of the margin is suppression of the rejected turn (−0.9 to −2.3) rather than promotion of the
@@ -96,7 +106,12 @@ DPO+SFT objective did not change this.
 | v3x A-s1 / A-s2 | 0.633 / 0.625 | 0.817 / **0.833** |
 | v3x B-s1 / B-s2 | **0.642** / 0.617 | 0.817 / 0.825 |
 | v3.y s1 / s2 | 0.608 / 0.642 | 0.800 / 0.808 |
-| v3.z s1 / s2 | (pending) | (pending) |
+| v3.z A-s1 / A-s2 | — | 0.817 / 0.762† |
+| v3.z R′-s1 / R′-s2 | — | 0.760† / 0.810† |
+| v3.z2 A / R′ | — | 0.775 / 0.800† |
+
+† Stopped after 2 seeds once the 0.85 bar was out of reach; some seeds lost 1–2 groups to server timeouts. v3.z
+was mined and scored with the expert prompt only, so it has no plain column.
 
 - **Decomposition, current leader:** expert prompt +20.0 pp; adapter on top +5.8 pp, CI [−1.7, +13.3], p=0.09.
   Positive but not significant, and selected across candidates on these same 40 groups.
