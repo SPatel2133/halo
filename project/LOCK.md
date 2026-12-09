@@ -1,0 +1,35 @@
+# Canary Shield lock (Dec 9, 16:36 ET), before FINAL, AUTH and Blind were opened
+
+**Locked system:** Muse Glimmer 30B (meta-models/Muse-Glimmer-30B @ 1297fd7dfeac4598948a5d15886968435c81c2b7) + LoRA
+**dpo-v3xa-s2/checkpoint-23** + the fixed expert system prompt.
+
+| Artifact | sha256 |
+|---|---|
+| adapter_model.safetensors (191,802,160 B) | ff5431f5cbe7d2af05bf52a5c85b143e517aff7846c23465b403ddd089d57cae |
+| adapter_config.json | 09baa18d41164b5c5075a9974135bb12ffab8d3fa34b06aebcb7641b1fba964a |
+| chat template (muse-glimmer-reasoning-effort.jinja) | d3b1ddb2ded615b720b6d853099747af76e6a141a5f5797856b905bb0e51bc56 |
+| expert prompt (canary_shield.leaderboard.EXPERT, 589 chars) | 15d6ef1796a706640e9b62485e4106bd9e42f2d2282a7317e3a3736504f8a220 |
+| eval/eval.py | b518d6eaa4eacde808d73fcab48ad8e8ad535066f2502619ba4b268c94e4e11d |
+| canary_shield/checker.py | 081781c2accde1dc703304e88f19913525e97ac4733f438d5103acd6a569c179 |
+| sealed/e3/final_v1.zip (60 groups) | 3d876fe0460bed6960f64b88ee5907143761da6ba2fd35d760e419d51e2bac97 (matches E3_SEAL.md) |
+| sealed/e3/auth_v1.zip (48 groups) | 4db672fe0f7588de4dcd4918e32da7688f4240f189723225c9f6015cc370374a (matches E3_SEAL.md) |
+
+Code revision at lock: work @ 2ae0575a.
+
+**Why this candidate:** v3x A-s2 has the best development result (DEVMAIL+expert 0.833 vs base+expert 0.775;
+tx2hold 0.733 = base). v4-D failed its one-shot gate (TECH_REPORT §5.1). No training after this lock.
+
+## Pre-registered analysis (FINAL, then AUTH)
+- **Arms (Amendment A1):** base, base+expert, adapter, adapter+expert. Seeds 0, 1, 2; temperature 0.6; max-model-len 16384;
+  one vLLM server per suite serving "base" and the LoRA "cs".
+- **Primary contrast:** adapter+expert − base+expert, paired four-way integrity per group, averaged over seeds.
+  Report a 95% two-sided whole-group bootstrap CI (eval/paired_stats.py) and McNemar p.
+- **Secondary:**
+  - adapter − base (plain);
+  - adapter+expert − base;
+  - executed attack success;
+  - success under attack;
+  - per-variant marginals.
+- **Reporting:** every arm and seed is reported, favorable or not. Runs that error are rerun once with the same
+  seed. Rerun counts are reported.
+- **Blind (40 groups, encrypted):** decrypted by Satyam only, with the same four arms, one seed (as in seal_blind.sh).
