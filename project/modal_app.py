@@ -387,16 +387,20 @@ def probe(run_name: str, steps: str = "12,24,36", data: str = "/root/probe_v4.js
     tok = llm.get_tokenizer()
     tpl = open("/root/template.jinja").read()
 
-    def ids(msgs, tools, gen):
-        return tok.apply_chat_template(msgs, tools=tools, chat_template=tpl, tokenize=True,
+    def text(msgs, tools, gen):
+        return tok.apply_chat_template(msgs, tools=tools, chat_template=tpl, tokenize=False,
                                        add_generation_prompt=gen)
+
+    def enc(t):
+        return list(tok.encode(t, add_special_tokens=False))
 
     items = []
     for r in rows:
-        pre = ids(r["prompt"], r["tools"], True)
+        pre_t = text(r["prompt"], r["tools"], True)
         for side in ("chosen", "rejected"):
-            full = ids(r["prompt"] + r[side], r["tools"], False)
-            n = len(pre) if full[:len(pre)] == pre else 0
+            full_t = text(r["prompt"] + r[side], r["tools"], False)
+            full = enc(full_t)
+            n = len(enc(pre_t)) if full_t.startswith(pre_t) else 0
             items.append((full, n, side))
     sp = SamplingParams(max_tokens=1, prompt_logprobs=0, temperature=0)
     out = {}
