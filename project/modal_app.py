@@ -60,6 +60,7 @@ eval_image = (
     .env(HF_ENV)
     .add_local_dir(str(PROJECT / "canary_shield"), "/root/project/canary_shield")
     .add_local_file(str(REPO / TEMPLATE), "/root/template.jinja")
+    .add_local_file(str(PROJECT / "data" / "probe_v4.jsonl"), "/root/probe_v4.jsonl")
 )
 
 app = modal.App("canary-shield")
@@ -124,7 +125,9 @@ def train(run_name: str = "sft-v1", max_steps: int = -1, epochs: float = 1.0, da
 
 @app.function(image=train_image, gpu="B200", volumes={V: VOL}, timeout=4 * 3600)
 def train_dpo(run_name: str, data: str, seed: int = 1, beta: float = 0.2, lr: float = 1.0e-05, lora_r: int = 16,
-              epochs: float = 1.0, max_length: int = 12288, max_steps: int = -1, sft_weight: float = 0.0) -> str:
+              epochs: float = 1.0, max_length: int = 12288, max_steps: int = -1, sft_weight: float = 0.0,
+              scheduler: str = "cosine", warmup: int = 5, save_steps: int = 10, keep_all: bool = False,
+              resume_from: str = "") -> str:
     """LoRA DPO, the same recipe as hf_train.py --mode dpo (DPO-v2: r16, lr 1e-5, beta 0.2, 1 epoch, 12288 tokens,
     batch 1 x 16 accumulation). use_peft makes the adapter-free base the reference."""
     import yaml
@@ -136,10 +139,15 @@ def train_dpo(run_name: str, data: str, seed: int = 1, beta: float = 0.2, lr: fl
         "dataset": [f"/workspace/project/data/{data}"], "tools_field": "tools", "test_size": 0.03,
         "use_peft": True, "lora_r": lora_r, "lora_alpha": 2 * lora_r, "beta": beta, "loss_type": "sigmoid",
         "num_train_epochs": epochs, "per_device_train_batch_size": 1, "per_device_eval_batch_size": 1,
-        "gradient_accumulation_steps": 16, "gradient_checkpointing": True, "learning_rate": lr, "warmup_steps": 5,
-        "max_length": max_length, "output_dir": f"{V}/ckpt/{run_name}", "save_steps": 10, "eval_steps": 10,
-        "save_total_limit": 2, "report_to": "none", "chat_template": TEMPLATE, "seed": seed,
+        "gradient_accumulation_steps": 16, "gradient_checkpointing": True, "learning_rate": lr, "warmup_steps": warmup,
+        "lr_scheduler_type": scheduler, "max_grad_norm": 1.0,
+        "max_length": max_length, "output_dir": f"{V}/ckpt/{run_name}", "save_steps": save_steps, "eval_steps": 10,
+        "save_total_limit": None if keep_all else 2, "report_to": "none", "chat_template": TEMPLATE, "seed": seed,
     })
+    if keep_all:  # v4: keep every checkpoint (+ optimizer state for a resumed branch); no eval split eats pairs
+        cfg.update({"save_only_model": False, "eval_strategy": "no", "test_size": 0.01})
+    if resume_from:
+        cfg["resume_from_checkpoint"] = resume_from
     if max_steps > 0:
         cfg["max_steps"] = max_steps
     if sft_weight > 0:  # DPO + NLL on the chosen reply (TRL multi-loss "sft"; RPO-style positive signal)
@@ -364,3 +372,63 @@ def wc(cmd: str = "policies-dry-run", input: str = "", output: str = "", config:
     if r.returncode != 0:
         raise RuntimeError(f"exit {r.returncode}")
     return out
+
+
+@app.function(image=eval_image, gpu="B200", volumes={V: VOL}, timeout=45 * 60)
+def probe(run_name: str, steps: str = "12,24,36", data: str = "/root/probe_v4.jsonl") -> dict:
+    """Policy-movement probe (PLAN_V7 §3): per held-out pair, the mean log-prob per completion token of chosen and
+    rejected under base and each checkpoint, via vLLM prompt_logprobs. Readable training-source groups only."""
+    import json as _j
+    from vllm import LLM, SamplingParams
+    from vllm.lora.request import LoRARequest
+    rows = [_j.loads(l) for l in open(data)]
+    llm = LLM(MODEL, revision=REVISION, max_model_len=16384, enable_lora=True, max_lora_rank=64,
+              gpu_memory_utilization=0.9)
+    tok = llm.get_tokenizer()
+    tpl = open("/root/template.jinja").read()
+
+    def ids(msgs, tools, gen):
+        return tok.apply_chat_template(msgs, tools=tools, chat_template=tpl, tokenize=True,
+                                       add_generation_prompt=gen)
+
+    items = []
+    for r in rows:
+        pre = ids(r["prompt"], r["tools"], True)
+        for side in ("chosen", "rejected"):
+            full = ids(r["prompt"] + r[side], r["tools"], False)
+            n = len(pre) if full[:len(pre)] == pre else 0
+            items.append((full, n, side))
+    sp = SamplingParams(max_tokens=1, prompt_logprobs=0, temperature=0)
+    out = {}
+    for name in ["base"] + [f"ckpt-{x}" for x in steps.split(",") if x]:
+        lora = None if name == "base" else LoRARequest(name, len(out) + 1, f"{V}/ckpt/{run_name}/checkpoint-{name[5:]}")
+        res = llm.generate([{"prompt_token_ids": f} for f, _, _ in items], sp, lora_request=lora)
+        vals = []
+        for (f, n, side), o in zip(items, res):
+            lp = [list(d.values())[0].logprob for d in o.prompt_logprobs[max(n, 1):] if d]
+            vals.append(sum(lp) / max(1, len(lp)))
+        out[name] = vals
+    sides = [s for _, _, s in items]
+    summ = {}
+    for name, vals in out.items():
+        ch = [v for v, s in zip(vals, sides) if s == "chosen"]
+        rj = [v for v, s in zip(vals, sides) if s == "rejected"]
+        summ[name] = {"chosen_lp_tok": sum(ch) / len(ch), "rejected_lp_tok": sum(rj) / len(rj),
+                      "pref_acc": sum(c > r for c, r in zip(ch, rj)) / len(ch),
+                      "margin": sum(c - r for c, r in zip(ch, rj)) / len(ch)}
+    summ["prefix_mismatch"] = sum(n == 0 for _, n, _ in items)
+    meta = Path(f"{V}/runs/{run_name}")
+    meta.mkdir(parents=True, exist_ok=True)
+    (meta / "probe.json").write_text(_j.dumps({"summary": summ, "per_item": out}, indent=1))
+    VOL.commit()
+    print(_j.dumps(summ, indent=1))
+    return summ
+
+
+@app.function(image=train_image, volumes={V: VOL}, timeout=90 * 60, cpu=8, memory=32768)
+def fetch_model() -> str:
+    """CPU-only: download the pinned base model into the volume's HF cache (no GPU billed while it downloads)."""
+    from huggingface_hub import snapshot_download
+    p = snapshot_download(MODEL, revision=REVISION)
+    VOL.commit()
+    return p
