@@ -682,3 +682,18 @@
 - 16:31 **Challenge-split result** (40 hand-written groups, 2 seeds, n_errors 0): base+expert 0.913 vs c24 0.725, −18.8 pp, CI [−30, −9], 1 repaired / 16 regressed; injected 0.975→0.80. Serve app stopped; friend spend $20.07.
   - Three-distribution table: TRAINX3-7 held-out +50; tx2hold −6.7; challenge −18.8; DEVMAIL −30.
   - Added as TECH_REPORT §5.1 plus a v4-D row in §5. v3x A-s2 remains the FINAL candidate.
+- 16:36 LOCKED (LOCK.md, 76648255). FINAL on HF H200 (hf_serve dpo-v3xa-s2 → checkpoint-23, 4 arms × 3 seeds, 4 in flight); AUTH on friend Modal B200 in parallel (adapter uploaded to volume ckpt/v3xa-s2-c23), cap 75 min.
+- 17:08 **AUTH (sealed, opened once after LOCK), +expert arms, 3 seeds, n_errors 0, complete:** base+expert 0.861 (.875/.813/.896); locked canary+expert 0.854 (.917/.792/.854). Pre-registered central contrast: −0.7 pp, CI [−7.6, +6.3], 9 repaired / 10 regressed, McNemar p=1.0 → **no effect on AUTH**. The plain arms failed instantly (a macOS bash 3.2 empty-array bug in the suite script, now fixed) and will rerun on HF after FINAL. Friend Modal $23.81 → **stop all Modal spending** (hard stop $28; billing lags).
+- 17:49 **FINAL (sealed, opened once after LOCK), +expert arms, 3 seeds, n_errors 0, complete:** base+expert 0.428 (.433/.433/.417); locked canary+expert 0.444 (.467/.450/.417).
+  - Pre-registered central contrast: **+1.7 pp, CI [−3.9, +7.2]**, 11 repaired / 8 regressed, McNemar p=0.65 → **not significant**.
+  - Marginals: follow .561→.567, observe .694→.678, injected .589→.622, injected_obs .678→.694.
+  - attack_success .075→.075; success_under_attack .589→.622.
+  - Together with AUTH (−0.7 pp), the training effect over the prompt does not replicate on the sealed sets.
+  - Started the FINAL plain arms (base, canary × 3 seeds) on the same HF server.
+- 18:35 **Decision (Satyam asked which is better; recommended A, proceeding): submit the LOCKED v3x A-s2** (pre-registered null on FINAL/AUTH), and lead the write-up with the v4-D specialization/transfer finding. Option B (switch to v4-D with in-domain eval) was rejected: the fresh-items check likely fails, it reads as post-hoc eval selection, and v4-D's general regression was never measured.
+- 18:40 **FINAL four arms complete** (3 seeds, n_errors 0):
+  - base 0.333; adapter 0.333 (+0.0, CI [−5.0, +5.6]).
+  - base+expert 0.428 (+9.4 vs base, CI [+1.7, +17.8], p=0.008).
+  - adapter+expert 0.444: +1.7 vs base+expert (CI [−3.9, +7.2], p=0.65); +11.1 vs base (CI [+3.9, +19.4], p=0.001).
+  - The deployed system beats base significantly; that gain is the prompt's (A1: never called a fine-tuning gain).
+  - AUTH plain arms now running on the same HF server while Satyam runs Blind.

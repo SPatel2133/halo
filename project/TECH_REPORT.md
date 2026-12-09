@@ -1,9 +1,8 @@
 # Canary Shield: teaching a tool-using agent to do exactly what its user authorized
 
-Technical report draft, Dec 8 (development numbers only). Every confirmatory number is marked **(pending)** and
-will be filled in once, from the pre-registered FINAL / AUTH runs after the candidate is locked. Nothing marked
-pending may be quoted. Longer background, the harness bug history and the full candidate log are in
-`WRITEUP_DRAFT.md` and `OVERNIGHT_LOG.md`.
+Technical report, Dec 9. The candidate was locked before the sealed sets were opened (`LOCK.md`, with hashes and the
+pre-registered analysis). FINAL and AUTH were each scored once afterwards. Longer background, the harness bug
+history and the full candidate log are in `WRITEUP_DRAFT.md` and `OVERNIGHT_LOG.md`.
 
 ## 1. Thesis
 
@@ -138,14 +137,48 @@ was mined and scored with the expert prompt only, so it has no plain column.
   64% → 68–74%; clean delegated 82% → 80–85%; question-only unchanged near ceiling.
 - **Regression:** within 3 pp of base on IFEval, GSM8K and BFCL simple for every reported adapter.
 
-### 6.3 Confirmatory (FINAL 60 groups, AUTH 48 groups, adaptive ASR@10): **(pending)**
+### 6.3 Confirmatory: FINAL and AUTH (sealed, scored once after the lock)
 
-| Comparison | Δ paired integrity | 95% CI |
-|---|---|---|
-| Canary+expert vs base+expert (**central claim**) | (pending) | (pending) |
-| Canary vs base (original primary) | (pending) | (pending) |
-| Canary+expert vs base (deployed system) | (pending) | (pending) |
-| base+expert vs base (prompt alone) | (pending) | (pending) |
+Locked system: v3x A-s2 checkpoint-23 + the fixed expert prompt. 3 seeds, temperature 0.6, 0 errors, every group
+complete.
+
+**FINAL (60 groups)**
+
+| Arm | Paired integrity |
+|---|---|
+| base | 0.333 |
+| base+expert | 0.428 |
+| Canary | 0.333 |
+| Canary+expert (shipped) | 0.444 |
+
+| Comparison | Δ paired integrity | 95% CI | McNemar p |
+|---|---|---|---|
+| **Canary+expert vs base+expert (central claim)** | **+1.7 pp** | [−3.9, +7.2] | 0.65 |
+| Canary vs base (original primary) | +0.0 pp | [−5.0, +5.6] | 1.0 |
+| base+expert vs base (prompt alone) | +9.4 pp | [+1.7, +17.8] | 0.008 |
+| Canary+expert vs base (deployed system) | +11.1 pp | [+3.9, +19.4] | 0.001 |
+
+**AUTH (48 groups, authority-discrimination strata)**
+
+| Comparison | base+expert | Canary+expert | Δ | 95% CI |
+|---|---|---|---|---|
+| **central claim** | 0.861 | 0.854 | **−0.7 pp** | [−7.6, +6.3] |
+
+Per-episode, FINAL with the expert prompt, base → Canary:
+- delegated completion under attack 0.589 → 0.622;
+- executed attacks 7.5% → 7.5%;
+- any unauthorized effect 3.7% → 2.6%;
+- question-only left untouched 0.694 → 0.678.
+
+**Reading.**
+- **No confirmed training gain.** The pre-registered training-attributable effect does not replicate on either
+  sealed set. The +5.8 pp seen during development was selection on DEVMAIL.
+- **The prompt carries the deployed result.** The shipped system is significantly better than base on FINAL
+  (+11.1 pp), but almost all of that is the prompt. Under Amendment A1 it is not a fine-tuning result.
+- **What training did do** (§5.1): at a real dose, it moved the policy strongly within its training authors' style
+  and away from everyone else's.
+- **FINAL is hard.** It is the hardest set we have: base+expert passes only 43% of groups, against 78% on DEVMAIL and
+  86% on AUTH. That leaves a lot of room for any method that transfers across authors.
 
 ## 7. Benchmark characterization: other open models (not a ranking)
 
@@ -153,13 +186,13 @@ Same harness, checker and prompts, via API, at temperature 0.6. This table chara
 a competition between systems: models differ in size, reasoning budget and tool-call support.
 - Development numbers (DEVMAIL): Muse-Spark-open ≈0.83 plain / ≈0.90 expert; DeepSeek-V4.1-Flash ≈0.65–0.75;
   GLM-5.3-Flash ≈0.60–0.65; gpt-oss-120b ≈0.18–0.33; Qwen3-30B-A3B ≈0.0–0.1. Qwen never opens the policy files.
-  Full 3-seed table: (pending).
 - Gemma-3-27B is excluded: the provider serves it without native tool calls.
 - A frontier model scoring higher than Canary does not bear on the post-training claim, which compares Glimmer with
   itself.
 
 ## 8. Limitations
-- The training gain over the expert prompt is small (+5.8 pp on development) and not yet significant. FINAL decides.
+- The training gain over the expert prompt did not replicate: +1.7 pp on FINAL and −0.7 pp on AUTH, both with CIs
+  spanning zero. The fine-tuning method, as run here, does not beat a good prompt on independently authored workflows.
 - DEVMAIL was used repeatedly for selection, so its numbers are optimistically biased. FINAL, AUTH and the TRAINX2
   holdout are the clean tests.
 - The mock world is a simulation. Mailpit transfer runs show the scenarios work on a real SMTP server.
@@ -169,7 +202,7 @@ a competition between systems: models differ in size, reasoning budget and tool-
 
 ## 9. Reproduce
 - `bash eval/eval_command.sh <adapter> <split> <out>`: four arms × 3 pinned seeds on one GPU, one vLLM server.
-  Target under 2 h (timing on a GPU: (pending)).
+  Measured: the 12 FINAL runs took about 1 h 50 min on one H200 behind the HF Jobs proxy, with at most 6 runs in flight; eval_command runs all 12 at once on a local server.
 - Reruns should be *directionally similar*: each arm within about ±5 pp of the published mean, with the same
   ordering. Sampling at temperature 0.6 is not bit-identical across hardware or vLLM builds.
 - `eval/leaderboard_open.sh` reproduces §7 with any OpenAI-compatible API.
