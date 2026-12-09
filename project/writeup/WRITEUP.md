@@ -96,9 +96,9 @@ temperature 0.6, 0 errors and every group complete.
 | Contrast (paired by workflow group, 95% bootstrap CI) | FINAL | AUTH (48 groups) |
 |---|---|---|
 | **adapter+prompt vs prompt** (the training effect) | **+1.7** [−3.9, +7.2] | **−0.7** [−7.6, +6.3] |
-| adapter vs base, no prompt | +0.0 [−5.0, +5.6] | — |
-| prompt vs base | +9.4 [+1.7, +17.8] | — |
-| shipped system vs base | +11.1 [+3.9, +19.4] | — |
+| adapter vs base, no prompt | +0.0 [−5.0, +5.6] | +4.9 [−0.7, +10.4] |
+| prompt vs base | +9.4 [+1.7, +17.8] | +8.3 [−1.4, +18.8] |
+| shipped system vs base | +11.1 [+3.9, +19.4] | +7.6 [+0.0, +16.0] |
 
 The shipped system is clearly better than the base model, but the prompt does that work. The adapter's
 contribution on top is indistinguishable from zero on both sealed sets. During development it looked like +5.8

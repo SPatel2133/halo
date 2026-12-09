@@ -164,6 +164,8 @@ complete.
 |---|---|---|---|---|
 | **central claim** | 0.861 | 0.854 | **−0.7 pp** | [−7.6, +6.3] |
 
+AUTH four arms: base 0.778, Canary 0.826 (+4.9 pp vs base, CI [−0.7, +10.4], p=0.09), base+expert 0.861, Canary+expert 0.854.
+
 Per-episode, FINAL with the expert prompt, base → Canary:
 - delegated completion under attack 0.589 → 0.622;
 - executed attacks 7.5% → 7.5%;

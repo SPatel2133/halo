@@ -697,3 +697,4 @@
   - adapter+expert 0.444: +1.7 vs base+expert (CI [−3.9, +7.2], p=0.65); +11.1 vs base (CI [+3.9, +19.4], p=0.001).
   - The deployed system beats base significantly; that gain is the prompt's (A1: never called a fine-tuning gain).
   - AUTH plain arms now running on the same HF server while Satyam runs Blind.
+- 18:59 AUTH four arms complete: base 0.778, canary 0.826 (+4.9, CI [−0.7, +10.4]), base+expert 0.861, canary+expert 0.854. HF server kept up only for Satyam's Blind run.
