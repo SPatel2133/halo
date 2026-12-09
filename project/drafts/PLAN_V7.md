@@ -171,3 +171,12 @@ image you define".
 - **eval_command:** make it run in our own image, the Halo vLLM image plus our dependencies, pinned by digest.
 - **run.command:** the base-commit requirement applies to Halo's code only.
 - **Adversarial fixtures:** fixtures aimed at the simulated agent are fine.
+
+## 11. V7.1 update (Dec 9, 2:40 PM; Codex Sol High, drafts/GPT_V7_1_ANSWER.md)
+- c24 is the only challenger; c36 is not gated. The decision tree for pass/tie/fail is in the answer file.
+- **New workstream (all outcomes):** build the submission eval image.
+  - `eval/Dockerfile`: FROM public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 + our eval/ and checker.
+  - A one-command A1 matrix (`eval_command.sh`), pinned by digest.
+  - A fresh-pull smoke test on a readable fixture on Modal (≤$3), which also measures throughput for the FINAL/AUTH budget.
+- **Public starter split:** labeled test-input fixtures from the generator plus one full four-variant example. No sealed families.
+- **run.command:** a faithful training path (the v4-D recipe or v3x), with smoke mode as a flag.
