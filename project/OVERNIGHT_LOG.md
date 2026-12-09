@@ -659,3 +659,5 @@
   pref_acc base 0.35 → c12 0.57 → c24 0.65 → c36 0.78; margin −0.063 → +0.021 → +0.064 → +0.132; chosen lp −0.205 → −0.178 → −0.198 → −0.218.
   By bucket: cross 0.30→0.70→0.90→1.00; attack 0.50→0.62→0.62→0.75 (chosen lp −0.18→…→−0.229 at c36); question 0.25 flat, chosen lp −0.281→−0.302→−0.302→−0.337.
   **Decision: challenger = checkpoint-24** (clear held-out gain; chosen likelihood ≈ base on attack/cross; c36 shows suppression on attack + question). One gate run only (PLAN_V7 §4).
+- 14:10 **Organizer reply** (relayed by peer session; Satyam's email drafts/organizer_email.md), verbatim: "It is okay. Base commit is for halo code, not your code. eval command can run in image you define".
+  Reading: (1) adversarial fixtures aimed at the simulated agent are fine; (2) run.command on the base commit refers to Halo's own code, not ours; (3) eval_command may run in an image we define (e.g. Halo vLLM image + our deps). TODO at packaging (Dec 12): put this in the submission notes and set eval_command/image accordingly. A second numbered answer looked empty; the peer is checking with Satyam.

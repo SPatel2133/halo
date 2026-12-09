@@ -163,3 +163,11 @@ on B200.
   - at most 4 concurrent evals per server;
   - arrays or manifest files for all arguments in zsh;
   - one spend ledger that counts billed + pending + worst-case running cost.
+
+## 10. Packaging note (organizer reply, Dec 9)
+The organizer's answer, verbatim: "It is okay. Base commit is for halo code, not your code. eval command can run in
+image you define".
+- **Submission notes:** quote this reply.
+- **eval_command:** make it run in our own image, the Halo vLLM image plus our dependencies, pinned by digest.
+- **run.command:** the base-commit requirement applies to Halo's code only.
+- **Adversarial fixtures:** fixtures aimed at the simulated agent are fine.
