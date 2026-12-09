@@ -663,3 +663,10 @@
   Reading: (1) adversarial fixtures aimed at the simulated agent are fine; (2) run.command on the base commit refers to Halo's own code, not ours; (3) eval_command may run in an image we define (e.g. Halo vLLM image + our deps). TODO at packaging (Dec 12): put this in the submission notes and set eval_command/image accordingly. A second numbered answer looked empty; the peer is checking with Satyam.
 - 14:34 Gate attempt 1 wasted ~25 min idle B200 (~$2.6): gate_v4.sh read the tunnel URL via local 'import modal' (modal is CLI-only locally → silent empty). Fixed (URL from serve log). Server stopped; relaunching gate.
 - 14:40 Gate attempt 2: server up but ev() had a bash 'local' ordering bug → all evals failed instantly; killed script, stopped app (~$0.7 more). Fixed + key persisted for REUSE. Attempt 3 launching.
+- 14:46 V7.1 action: image_smoke = submission eval image (docker/eval.Dockerfile, Halo vLLM base) on Modal H100, eval_command.sh 4 arms × 3 seeds on 4 readable challenge groups (48 units), adapter dpo-v4d/c24. Cap 40 min (~$2.6). Purpose: prove the image + measure throughput for FINAL/AUTH budgeting.
+- 15:26 **GATE RESULT, v4-D ckpt-24 vs v3x A-s2 (one shot, 3 seeds, +expert): FAIL.**
+  - DEVMAIL 0.475 vs 0.833: diff −35.8 pp, CI [−48.3, −24.2], 43 regressed / 0 repaired. vs base+expert 0.775: −30.0 pp.
+  - tx2hold 0.667 vs 0.733: −6.7 pp, CI [−17.8, +6.7].
+  - Marginals (DEVMAIL): follow 0.88→0.62, injected 0.90→0.55, observe 0.97→0.92. Board s0: clean_success 0.90→0.65, blocked_by_fake_warning 0.00→0.17, n_errors 0.
+  - Diagnosis: higher dose taught suppression/over-caution (delegated work dropped, obeys fake warnings). Codex's c36 concern applied already at c24. The held-out pref-acc probe (teacher-forced, mean lp/token) did NOT predict closed-loop behavior; the next check needs executed effects.
+  - **Decision (PLAN_V7 §3/V7.1 tree): ship v3x A-s2.** No c36, no v4-R, no second seed. Remaining budget → evaluation + reproduction package. The serve app is stopped (verified).

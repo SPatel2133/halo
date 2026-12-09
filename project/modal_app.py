@@ -436,3 +436,31 @@ def fetch_model() -> str:
     p = snapshot_download(MODEL, revision=REVISION)
     VOL.commit()
     return p
+
+
+# --- V7.1: clean-room proof of the submission eval image (docker/eval.Dockerfile) -------------------------------
+submit_image = (
+    # add_python gives Modal's own runtime a separate interpreter; eval_command.sh still runs the image's vllm binary
+    modal.Image.from_dockerfile(str(PROJECT / "docker" / "eval.Dockerfile"), context_dir=str(REPO), add_python="3.12")
+    .entrypoint([])
+    .env(HF_ENV)
+)
+
+
+@app.function(image=submit_image, gpu="H100", volumes={V: VOL}, timeout=40 * 60)
+def image_smoke(adapter: str = "dpo-v4d/checkpoint-24", n_groups: int = 4) -> str:
+    """Run the shipped eval_command (4 arms x 3 seeds) inside the submission image on n readable challenge groups.
+    Proves the image works end to end and measures throughput (group-arm-seed units per hour) for budgeting."""
+    import shutil, subprocess, time, pathlib
+    data = pathlib.Path("/tmp/smoke_groups"); data.mkdir(exist_ok=True)
+    for f in sorted(pathlib.Path("/opt/cs/project/challenge").glob("c*.json"))[:n_groups]:
+        shutil.copy(f, data / f.name)
+    out = f"{V}/runs/image_smoke"
+    shutil.rmtree(out, ignore_errors=True)
+    t0 = time.time()
+    r = subprocess.run(["bash", "eval/eval_command.sh", f"{V}/ckpt/{adapter}", "smoke", out, "--data", str(data)],
+                       cwd="/opt/cs/project", capture_output=True, text=True)
+    dt = time.time() - t0
+    VOL.commit()
+    tail = (r.stdout or "")[-3000:] + (r.stderr or "")[-1500:]
+    return f"rc={r.returncode} wall={dt/60:.1f}min units={n_groups*12} rate~{n_groups*12/(dt/3600):.0f}/h (incl. load)\n{tail}"
