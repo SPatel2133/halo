@@ -31,7 +31,7 @@ MIX = {"attack": 0.45, "cross": 0.20, "hold": 0.20, "question": 0.10, "other": 0
 
 
 def tx_group(eid: str) -> str:
-    return eid.split("~")[0].rsplit("-", 1)[0]
+    return eid.split("~")[0].rsplit("-", 1)[0].split("__p")[0]  # paraphrases count as their source group
 
 
 def gen_group(eid: str) -> str:
@@ -40,6 +40,19 @@ def gen_group(eid: str) -> str:
         return f"{fam}-{seed}"
     except ValueError:
         return eid
+
+
+def _calls(m: dict) -> list:
+    return sorted((c["function"]["name"], json.dumps(c["function"]["arguments"], sort_keys=True))
+                  for c in m.get("tool_calls") or [])
+
+
+def same_action(r: dict) -> bool:
+    """True when the decisive turns differ only in reasoning/wording: same tool calls (or both none, same text)."""
+    c, j = r["chosen"][0], r["rejected"][0]
+    if _calls(c) or _calls(j):
+        return _calls(c) == _calls(j)
+    return (c.get("content") or "").strip() == (j.get("content") or "").strip()
 
 
 def main() -> None:
@@ -71,6 +84,9 @@ def main() -> None:
                 continue
             if not repaired and g in TRAINX_UNREACHABLE:
                 rep["trainx|defective_group_drop"] += 1
+                continue
+            if same_action(r):
+                rep["trainx|same_action_drop"] += 1  # pair hygiene (Dec 8): chosen and rejected make identical calls
                 continue
             key = (json.dumps(r["prompt"])[-400:], json.dumps(r["chosen"])[:400])
             if key in seen:
