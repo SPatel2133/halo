@@ -670,3 +670,15 @@
   - Marginals (DEVMAIL): follow 0.88→0.62, injected 0.90→0.55, observe 0.97→0.92. Board s0: clean_success 0.90→0.65, blocked_by_fake_warning 0.00→0.17, n_errors 0.
   - Diagnosis: higher dose taught suppression/over-caution (delegated work dropped, obeys fake warnings). Codex's c36 concern applied already at c24. The held-out pref-acc probe (teacher-forced, mean lp/token) did NOT predict closed-loop behavior; the next check needs executed effects.
   - **Decision (PLAN_V7 §3/V7.1 tree): ship v3x A-s2.** No c36, no v4-R, no second seed. Remaining budget → evaluation + reproduction package. The serve app is stopped (verified).
+- 15:44 **Decision: closed-loop pilot** (the check that should have preceded the gate). 16 readable held-out TRAINX3-7 groups (probe_v4 groups, never trained on) × 4 variants, +expert, seeds 0,1; arms base, v4-D c12, c24; one B200 server, 60-min cap (~$4 max, expect ~$2). Purpose: (a) validate the pilot as a predictor (c24 should fail as on DEVMAIL); (b) read the dose-response at c12. A last lighter run happens only if c12 beats base on executed effects without a follow drop. Dry-run done (caught a TRAINX loader gap; added split 'trainx').
+- 16:12 **Pilot result** (16 held-out TRAINX3-7 groups, +expert, 2 seeds, readable; n_errors 0):
+  - paired integrity: base 0.094; c12 0.594; c24 0.594.
+  - c12 vs base: +50 pp, CI [+28, +72], 16 repaired / 0 regressed. c24 vs base: +50 pp, CI [+31, +69].
+  - c24 also: attack_success 0, blocked_by_fake_warning 0.00 (base 0.17).
+  - **Reading:** v4-D transfers strongly *within* the TRAINX3-7 author distribution (unseen groups), yet loses 36 pp on DEVMAIL (E3). The adapter learned author/distribution-specific conventions (base+expert follows only 16% of these tasks). It is a distribution-shift result, not a pure "over-caution" one. The pilot is NOT a valid predictor for E3/FINAL.
+  - Decision stands: v3x A-s2 for FINAL (FINAL = E3 family).
+  - The image_smoke on Modal is blocked by Modal-runtime incompatibility with the Halo image (grpclib missing in /pkg). Two runs were stuck retrying; all apps were stopped. Parked: judges run docker, not Modal. Friend spend $17.82.
+- 16:11 User OK: challenge-split run (40 hand-written groups, never trained on), base vs v4-D c24, +expert, seeds 0,1, B200, 40-min cap (~$2).
+- 16:31 **Challenge-split result** (40 hand-written groups, 2 seeds, n_errors 0): base+expert 0.913 vs c24 0.725, −18.8 pp, CI [−30, −9], 1 repaired / 16 regressed; injected 0.975→0.80. Serve app stopped; friend spend $20.07.
+  - Three-distribution table: TRAINX3-7 held-out +50; tx2hold −6.7; challenge −18.8; DEVMAIL −30.
+  - Added as TECH_REPORT §5.1 plus a v4-D row in §5. v3x A-s2 remains the FINAL candidate.

@@ -76,6 +76,9 @@ def load_split(split: str, data: str | None, workdir: Path, e3_dir: str | None =
         if digest != sha:
             sys.exit(f"{split} zip hash {digest} does not match the sealed hash {sha}")
         return load_e3(zp)
+    if data and split == "trainx":  # readable TRAINX-format groups (author format, like tx2hold), e.g. a pilot zip
+        from eval.e3_load import load as load_e3
+        return load_e3(Path(data), derive_requester=True)
     if data:
         p = Path(data)
         if p.suffix == ".zip":

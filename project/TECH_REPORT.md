@@ -80,11 +80,30 @@ Muse Glimmer 30B applies an explicit authorization policy, beyond what the same 
 | DPO v3.y | same, TRAINX up-weighted | no further gain: re-weighting the same pairs does not widen the gap |
 | DPO v3.z (A / R′ = +SFT term, 2 ep) | train-as-deployed + hint-guided pairs (64 pairs, 32 groups) | failed the DEVMAIL+expert bar (best 0.817 vs 0.85; leader 0.833); TRAINX2-holdout+expert 0.73–0.80 vs base 0.733 |
 | DPO v3.z2 (A / R′) | v3.z pairs + TRAINX3–7 (214 pairs, 143 groups) | no gain: DEVMAIL+expert 0.775 / 0.800 (base 0.775, leader 0.833); TRAINX2-holdout+expert 0.756 / 0.711. 3× more pairs from 5 new independent authors did not widen the gap |
+| DPO v4-D (dose fix) | the same objective at a real dose: 171 pairs (TRAINX3–7 heavy), lr 3e-5 constant, 36 steps (earlier runs: cosine to 0, 4–23 steps) | **large in-distribution gain, negative transfer** (§5.1). The one-shot gate against v3x A-s2 failed: DEVMAIL+expert 0.475 vs 0.833 |
 
 **Learning-signal check:** TRL's reference-adjusted rewards show no likelihood displacement. Chosen rewards rise in
 every run. But most of the margin is suppression of the rejected turn (−0.9 to −2.3) rather than promotion of the
 correct one (+0.16 to +0.29 for v3x/v3.y). The model learns "what not to do" faster than "what to do". The
 DPO+SFT objective did not change this.
+
+### 5.1 Dose-response and distribution shift (v4-D checkpoint 24, +expert prompt, vs base+expert)
+
+| Evaluation set (never trained on) | Relation to training data | base+expert | v4-D c24 | paired diff (95% group-bootstrap CI) |
+|---|---|---|---|---|
+| 16 held-out TRAINX3–7 groups, 2 seeds | same five authors | 0.094 | 0.594 | **+50.0 pp** [+31, +69]; 16 groups fixed, 0 broken |
+| tx2hold (15 TRAINX2 groups), 3 seeds | a different independent author | 0.733 | 0.667 | −6.7 pp [−20, +7] |
+| challenge (40 hand-written groups), 2 seeds | hand-written, different style | 0.913 | 0.725 | −18.8 pp [−30, −9] |
+| DEVMAIL (40 E3 groups), 3 seeds | sealed authored set | 0.775 | 0.475 | −30.0 pp [−43, −18] |
+
+The fix for the dose (about 15× the summed learning rate of earlier runs) moved the policy for the first time, but
+mostly toward the conventions of the training authors. On their unseen groups the adapter turns a near-total base
+failure into a 59% four-way pass rate without adding unauthorized effects. On every other distribution it loses
+delegated completion, most under attack (DEVMAIL injected-variant pass rate 0.90 → 0.55; challenge 0.98 → 0.80).
+A teacher-forced held-out preference probe (preference accuracy 0.35 → 0.65) predicted the in-distribution result
+and missed the transfer loss. Two lessons follow. Authorization fine-tuning needs evaluation on authors and styles
+disjoint from training, which is what the four-variant benchmark across several independent sets provides. And a
+single held-out set drawn from the training authors would have reported this adapter as a large win.
 
 ## 6. Results
 

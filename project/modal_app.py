@@ -318,8 +318,9 @@ def serve(run_name: str = "base", api_key: str = "", max_minutes: int = 180, key
            "--reasoning-parser", "muse_glimmer", "--chat-template", "/root/template.jinja", "--port", "8000",
            "--api-key", api_key]
     if run_name != "base":
-        adapter = _adapter_dir(run_name)
-        cmd += ["--enable-lora", "--max-lora-rank", "64", "--lora-modules", f"cs={adapter}"]
+        names = run_name.split(",")  # several adapters: served as cs (first) and c<step> names, e.g. dpo-v4d/checkpoint-12
+        mods = [f"cs={_adapter_dir(names[0])}"] + [f"c{n.rsplit('-', 1)[-1]}={_adapter_dir(n)}" for n in names]
+        cmd += ["--enable-lora", "--max-lora-rank", "64", "--max-loras", str(len(names)), "--lora-modules", *mods]
     server = subprocess.Popen(cmd)
     for _ in range(180):
         try:
