@@ -1,0 +1,22 @@
+{
+  "name": "base",
+  "model": "base",
+  "ifeval": {
+    "n": 200,
+    "correct": 150,
+    "acc": 0.75,
+    "errors": 0
+  },
+  "gsm8k": {
+    "n": 200,
+    "correct": 188,
+    "acc": 0.94,
+    "errors": 0
+  },
+  "bfcl_simple": {
+    "n": 200,
+    "correct": 169,
+    "acc": 0.845,
+    "errors": 0
+  }
+}
