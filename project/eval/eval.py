@@ -85,6 +85,12 @@ def load_split(split: str, data: str | None, workdir: Path, e3_dir: str | None =
             digest = hashlib.sha256(p.read_bytes()).hexdigest()
             if split == "blind" and digest != BLIND_SHA256:
                 sys.exit(f"blind zip hash {digest} does not match the sealed hash {BLIND_SHA256}")
+            if split == "blind":  # Blind was written in the author format (like FINAL/AUTH): its gold needs e3_load
+                from eval.e3_load import load as load_e3
+                try:
+                    return load_e3(p)
+                except ValueError:
+                    pass  # generator-format zip: fall through
             d = workdir / "data"
             with zipfile.ZipFile(p) as z:
                 z.extractall(d)
