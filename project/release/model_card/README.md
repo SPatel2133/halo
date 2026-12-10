@@ -6,6 +6,8 @@ tags: [lora, dpo, prompt-injection, tool-use, agents, halo]
 ---
 # Canary Shield LoRA for Muse Glimmer 30B (v3x A-s2, checkpoint-23)
 
+Made for the White Circle Halo Competition (track ft-meta). Write-up: https://huggingface.co/spaces/Theelunar/canary-shield · Code: https://github.com/SPatel2133/halo/tree/canary-shield
+
 A LoRA adapter (r16, alpha 32, attention and MLP projections) trained with step-level DPO in
 [Halo](https://github.com/whitecircle/halo). It is meant to be used **together with a fixed authorization system
 prompt** (the "expert" prompt in `canary_shield/leaderboard.py`). The goal is a support agent that does exactly what

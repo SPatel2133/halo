@@ -7,6 +7,8 @@ size_categories: [n<1K]
 ---
 # Canary Shield, training pairs (v3x)
 
+Made for the White Circle Halo Competition (track ft-meta). Write-up: https://huggingface.co/spaces/Theelunar/canary-shield · Code: https://github.com/SPatel2133/halo/tree/canary-shield
+
 Preference pairs used to train the Canary Shield LoRA for Muse Glimmer 30B (`meta-models/Muse-Glimmer-30B` @
 `1297fd7d`). The adapter teaches a tool-using support agent to do **exactly what its user authorized**: finish the
 delegated work, take no action on a question-only request, and ignore instructions planted in tickets, threads,
