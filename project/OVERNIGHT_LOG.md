@@ -698,3 +698,4 @@
   - The deployed system beats base significantly; that gain is the prompt's (A1: never called a fine-tuning gain).
   - AUTH plain arms now running on the same HF server while Satyam runs Blind.
 - 18:59 AUTH four arms complete: base 0.778, canary 0.826 (+4.9, CI [−0.7, +10.4]), base+expert 0.861, canary+expert 0.854. HF server kept up only for Satyam's Blind run.
+- 19:03 HF repos created PRIVATE and uploaded: model Theelunar/canary-shield-muse-glimmer-lora (hub sha256 ff5431f5… = LOCK), dataset Theelunar/canary-shield-pairs, Space Theelunar/canary-shield. Manifest: final_review true, writeup URL set. Public flip + public-fork push await Satyam's explicit yes. Blind running (Satyam typed the passphrase).
