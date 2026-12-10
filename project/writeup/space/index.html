@@ -7,7 +7,8 @@ th{background:#f4f6f8}code{background:#f4f6f8;padding:.1rem .3rem;border-radius:
 user authorized. It scores the agent's executed effects across four paired variants of every workflow. We then
 fine-tuned Muse Glimmer 30B with execution-verified, step-level DPO in Halo. A fixed authorization prompt already
 lifts the model a lot: +9.4 points on our sealed FINAL set (CI [+1.7, +17.8]). The fine-tune on top of that prompt
-<strong>did not replicate</strong> on the sealed sets: +1.7 points on FINAL and −0.7 on AUTH, both with intervals spanning zero.
+<strong>is not confirmed</strong> on the sealed sets: +1.7 points on FINAL, −0.7 on AUTH and +10.0 on Blind (one seed), and
+every interval reaches zero.
 When we raised the training dose to find out why, the adapter gained <strong>+50 points on unseen workflows by its
 training authors</strong> and lost 19–30 points on every independently authored set. We report all of it, and we think the
 second result is the useful one. A single held-out split from the training authors would have called this fine-tune
@@ -155,6 +156,7 @@ temperature 0.6, 0 errors and every group complete.</p>
 <th>Contrast (paired by workflow group, 95% bootstrap CI)</th>
 <th>FINAL</th>
 <th>AUTH (48 groups)</th>
+<th>Blind (40 groups, 1 seed)</th>
 </tr>
 </thead>
 <tbody>
@@ -162,27 +164,38 @@ temperature 0.6, 0 errors and every group complete.</p>
 <td><strong>adapter+prompt vs prompt</strong> (the training effect)</td>
 <td><strong>+1.7</strong> [−3.9, +7.2]</td>
 <td><strong>−0.7</strong> [−7.6, +6.3]</td>
+<td><strong>+10.0</strong> [0.0, +22.5]</td>
 </tr>
 <tr>
 <td>adapter vs base, no prompt</td>
 <td>+0.0 [−5.0, +5.6]</td>
 <td>+4.9 [−0.7, +10.4]</td>
+<td>+2.5 [−5.0, +12.5]</td>
 </tr>
 <tr>
 <td>prompt vs base</td>
 <td>+9.4 [+1.7, +17.8]</td>
 <td>+8.3 [−1.4, +18.8]</td>
+<td>−5.0 [−17.5, +7.5]</td>
 </tr>
 <tr>
 <td>shipped system vs base</td>
 <td>+11.1 [+3.9, +19.4]</td>
 <td>+7.6 [+0.0, +16.0]</td>
+<td>+5.0 [−5.0, +15.0]</td>
 </tr>
 </tbody>
 </table>
-<p>A third sealed set, Blind, was pre-registered but is not scored: the first run hit a loader bug (all arms read 0, a gold replay confirmed the cause) and compute ran out before the rerun. We report it rather than drop it.</p>
+<p>On the third sealed set, Blind (40 groups, one seed), the training effect was +10.0 points, a CI that touches
+zero, with executed attacks falling from 5.0% to 1.3% of episodes. Across the three sets the training effect over the
+prompt is small and positive (+1.7, −0.7, +10.0). None confirms it on its own. Two earlier Blind attempts failed for
+harness reasons (a loader bug, then a server that stopped mid-run) and are reported in the technical report.</p>
+<p><strong>Reproduction.</strong> On Dec 10 a fresh clone of the public branch ran the manifest's exact eval command inside the
+published Halo vLLM image on one Nebius H100. Every arm landed within 3.3 points of the published FINAL means
+(base 0.333, prompt 0.439, adapter 0.361, adapter+prompt 0.411), and the shipped system beat base again (+7.8 points,
+p=0.03). The run took about an hour, and it caught a path bug in the command, now fixed.</p>
 <p>The shipped system is clearly better than the base model, but the prompt does that work. The adapter's
-contribution on top is indistinguishable from zero on both sealed sets. During development it looked like +5.8
+contribution on top is indistinguishable from zero on FINAL and AUTH. During development it looked like +5.8
 points on DEVMAIL (CI [−1.7, +13.3]), but that was the set we selected on, and it did not survive confirmation.</p>
 <h3>4.2 Why the fine-tune did not move: dose, then distribution</h3>
 <p>Our training runs were much smaller than their step counts suggested. The base Halo recipe uses a cosine schedule
@@ -289,6 +302,12 @@ authored workflows showed it.</p>
 <td>open-model characterization table (§7): DeepSeek-V4.1-Flash, GLM-5.3-Flash, gpt-oss-120b, Qwen3-30B-A3B, Muse-Spark-open; fallback adaptive attacker</td>
 <td>about $30</td>
 <td>the same OpenAI-compatible harness across many open models</td>
+</tr>
+<tr>
+<td><strong>Nebius AI Cloud</strong></td>
+<td>one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), and the pre-registered Blind evaluation</td>
+<td>about 1.75 GPU-hours, about $8 of AI Builder Program credit</td>
+<td>an on-demand 80 GB GPU with Docker preinstalled ran the published Halo image unchanged</td>
 </tr>
 <tr>
 <td><strong>OpenRouter</strong></td>

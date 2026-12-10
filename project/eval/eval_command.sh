@@ -8,11 +8,12 @@
 # Arms: base | base+expert | Canary | Canary+expert (the shipped system), seeds 0 1 2, temperature 0.6,
 # Muse-Glimmer-30B at its pinned revision. One vLLM server serves both the base model ("base") and the adapter ("cs"),
 # so all 12 runs share one model load. Needs: 1 GPU with >= 80 GB (H100/H200/A100-80G), vllm, this repository.
-# Expected wall time: ~45-90 min on one H100 for 60 groups (240 episodes x 12 runs).
+# Expected wall time: ~1 h on one H100 for 60 groups (240 episodes x 12 runs; measured 54 min + 3 min server start).
 #
-# Tolerance: sampling at temperature 0.6 on different hardware/vLLM builds is not bit-identical. Reruns should be
-# directionally similar: paired integrity per arm within ~+-5 pp of the published means, and the arm ordering
-# (Canary+expert >= base+expert > base) unchanged. The published means come with 40/60-cluster bootstrap CIs.
+# Tolerance: sampling at temperature 0.6 on different hardware/vLLM builds is not bit-identical. Reruns should land
+# within ~+-5 pp of the published means per arm, with both prompted arms above base. Canary+expert vs base+expert is
+# a null effect (CI spans 0), so their order can flip between reruns. A clean-checkout rerun on one H100 (Nebius,
+# Dec 10) gave base 0.333, base+expert 0.439, Canary 0.361, Canary+expert 0.411 (published: .333/.428/.333/.444).
 #
 # Output: OUT_DIR/<arm>-s<seed>/board.json per run, OUT_DIR/summary.{json,md} (means over seeds, paired bootstrap
 # Canary+expert vs base and vs base+expert).

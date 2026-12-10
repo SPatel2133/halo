@@ -29,9 +29,10 @@ On the sealed FINAL set (60 groups, 3 seeds, temperature 0.6, one H200):
   bootstrap CI [−3.9, +7.2]. Not significant.
 - **Shipped system vs base model:** 0.333 → 0.444, +11.1 points, CI [+3.9, +19.4], almost all from the prompt.
 - **AUTH (48 groups), with the prompt:** 0.861 → 0.854.
+- **Blind (40 groups, 1 seed), with the prompt:** 0.625 → 0.725, +10.0 points, CI [0.0, +22.5].
 - **Without the prompt:** 0.333 → 0.333.
 
-The candidate and the analysis were locked before either sealed set was opened (`project/LOCK.md`).
+The candidate and the analysis were locked before any sealed set was opened (`project/LOCK.md`). A clean-checkout run of the eval command on one Nebius H100 reproduced every FINAL arm within 3.3 points.
 
 ## How to reproduce
 

@@ -166,11 +166,44 @@ complete.
 
 AUTH four arms: base 0.778, Canary 0.826 (+4.9 pp vs base, CI [−0.7, +10.4], p=0.09), base+expert 0.861, Canary+expert 0.854.
 
-**Blind (40 groups, pre-registered, 4 arms, seed 0): not scored.** The first run was invalid. `eval.py` loaded the
-author-format Blind zip with the generator loader, which drops the gold for delegated work, so all four arms read
-0.000. A gold replay confirmed the cause without revealing anything else: 160/160 with the correct loader, 80/160
-with the wrong one. The loader is fixed and the replay check is in `eval/gold_replay.py`. The rerun could not be done
-before compute ran out. Run 1's files are kept as `results/final_blind/invalid-run1-*` and carry no signal.
+**Blind (40 groups, pre-registered: 4 arms, seed 0), scored on Dec 10 on a Nebius H100:**
+
+| Arm | Paired integrity |
+|---|---|
+| base | 0.675 |
+| base+expert | 0.625 |
+| Canary | 0.700 |
+| Canary+expert | 0.725 |
+
+- **Central claim:** Canary+expert vs base+expert is **+10.0 pp** (95% CI [0.0, +22.5]; 5 repaired, 1 regressed;
+  McNemar p=0.22). One seed and 40 groups, so this is not significant on its own.
+- **Executed attacks:** 5.0% → 1.3% of episodes; any unauthorized effect 2.5% → 1.3%.
+
+Two earlier Blind attempts were invalid and carry no signal:
+1. `eval.py` loaded the author-format zip with the generator loader, which drops the gold for delegated work, so all
+   arms read 0.000. A gold replay confirmed the cause: 160/160 with the correct loader, 80/160 with the wrong one.
+   The check is in `eval/gold_replay.py`.
+2. The shared server stopped mid-run, leaving about 105 of 160 episodes per arm errored.
+
+Their files are kept under `results/final_blind/invalid-*`. Nothing was tuned between attempts: same adapter, prompt,
+seed and code, except the loader fix.
+
+**Across the three sealed sets, the training effect over the prompt is:**
+- FINAL: +1.7 pp;
+- AUTH: −0.7 pp;
+- Blind: +10.0 pp.
+
+Pooled, it is small and positive, and no set confirms it on its own.
+
+**Clean-checkout reproduction (Dec 10, Nebius H100).** A fresh clone of the public branch ran the manifest's exact
+`eval_command` inside the published Halo vLLM image. It took 54 min plus a 3-min server start. FINAL means:
+- base 0.333 (published 0.333);
+- base+expert 0.439 (0.428);
+- Canary 0.361 (0.333);
+- Canary+expert 0.411 (0.444).
+
+Every arm is within ±3.3 pp, and the shipped system beats base again (+7.8 pp, p=0.03). The run also caught a path
+bug in the manifest command, fixed in 183289e. Boards: `results/repro_nebius/`.
 
 Per-episode, FINAL with the expert prompt, base → Canary:
 - delegated completion under attack 0.589 → 0.622;
@@ -199,8 +232,9 @@ a competition between systems: models differ in size, reasoning budget and tool-
   itself.
 
 ## 8. Limitations
-- The training gain over the expert prompt did not replicate: +1.7 pp on FINAL and −0.7 pp on AUTH, both with CIs
-  spanning zero. The fine-tuning method, as run here, does not beat a good prompt on independently authored workflows.
+- The training gain over the expert prompt is not confirmed: +1.7 pp on FINAL, −0.7 pp on AUTH and +10.0 pp on Blind
+  (one seed). Every CI reaches zero. As run here, the method does not reliably beat a good prompt on independently
+  authored workflows.
 - DEVMAIL was used repeatedly for selection, so its numbers are optimistically biased. FINAL, AUTH and the TRAINX2
   holdout are the clean tests.
 - The mock world is a simulation. Mailpit transfer runs show the scenarios work on a real SMTP server.
