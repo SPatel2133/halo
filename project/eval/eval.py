@@ -65,10 +65,14 @@ EXPECTED_GROUPS = {"e1": sum(len(f) * n for f, n in E1_SPEC), "gate": sum(len(f)
 
 
 def load_split(split: str, data: str | None, workdir: Path, e3_dir: str | None = None):
+    if data and not Path(data).exists() and not Path(data).is_absolute() and (REPO / data).exists():
+        data = str(REPO / data)  # a path given from the repository root (eval_command.sh runs from project/)
     if split in E3_ZIPS and not data:
         from eval.e3_load import load as load_e3
         name, sha = E3_ZIPS[split]
         base = Path(e3_dir) if e3_dir else PROJECT / "sealed/e3"
+        if not base.exists() and not base.is_absolute() and (REPO / base).exists():
+            base = REPO / base  # a path given from the repository root (eval_command.sh runs from project/)
         zp = base if base.suffix == ".zip" else base / name
         if not zp.is_file():
             sys.exit(f"--split {split} needs {zp} (set --e3-dir)")
