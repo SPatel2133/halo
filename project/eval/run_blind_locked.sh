@@ -7,7 +7,13 @@
 #   bash project/eval/run_blind_locked.sh <server-url> <KEY_ENV_NAME>
 set -euo pipefail
 cd "$(dirname "$0")/.."
-URL=${1:?server url}; KEYENV=${2:?env var holding the server key}
+KEYENV=${2:?env var holding the server key}
+URL=${1:-}
+if [ -z "$URL" ]; then  # no URL given: wait for the server launcher to write it
+  echo "waiting for the server (results/hf_serve_dpo-v3xa-s2.url)..."
+  until [ -s results/hf_serve_dpo-v3xa-s2.url ]; do sleep 10; done
+  URL=$(cat results/hf_serve_dpo-v3xa-s2.url); echo "server ready"
+fi
 ENC=sealed/blind_v1.sealed.tar.enc
 T=$(mktemp -d /tmp/cs_blind.XXXXXX); trap 'rm -rf "$T"' EXIT
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$ENC" | tar -x -C "$T" blind_v1.zip

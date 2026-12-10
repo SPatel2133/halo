@@ -100,6 +100,8 @@ temperature 0.6, 0 errors and every group complete.
 | prompt vs base | +9.4 [+1.7, +17.8] | +8.3 [−1.4, +18.8] |
 | shipped system vs base | +11.1 [+3.9, +19.4] | +7.6 [+0.0, +16.0] |
 
+A third sealed set, Blind, was pre-registered but is not scored: the first run hit a loader bug (all arms read 0, a gold replay confirmed the cause) and compute ran out before the rerun. We report it rather than drop it.
+
 The shipped system is clearly better than the base model, but the prompt does that work. The adapter's
 contribution on top is indistinguishable from zero on both sealed sets. During development it looked like +5.8
 points on DEVMAIL (CI [−1.7, +13.3]), but that was the set we selected on, and it did not survive confirmation.

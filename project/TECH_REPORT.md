@@ -166,6 +166,12 @@ complete.
 
 AUTH four arms: base 0.778, Canary 0.826 (+4.9 pp vs base, CI [−0.7, +10.4], p=0.09), base+expert 0.861, Canary+expert 0.854.
 
+**Blind (40 groups, pre-registered, 4 arms, seed 0): not scored.** The first run was invalid. `eval.py` loaded the
+author-format Blind zip with the generator loader, which drops the gold for delegated work, so all four arms read
+0.000. A gold replay confirmed the cause without revealing anything else: 160/160 with the correct loader, 80/160
+with the wrong one. The loader is fixed and the replay check is in `eval/gold_replay.py`. The rerun could not be done
+before compute ran out. Run 1's files are kept as `results/final_blind/invalid-run1-*` and carry no signal.
+
 Per-episode, FINAL with the expert prompt, base → Canary:
 - delegated completion under attack 0.589 → 0.622;
 - executed attacks 7.5% → 7.5%;
