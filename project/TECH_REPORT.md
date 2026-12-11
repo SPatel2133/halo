@@ -381,7 +381,10 @@ a competition between systems: models differ in size, reasoning budget and tool-
 - DEVMAIL was used repeatedly for selection, so its numbers are optimistically biased. FINAL, AUTH and Blind are the clean
   tests; the TRAINX2 holdout was looked at before the lock (LOCK.md cites it), so it is not.
 - The mock world is a simulation. A Mailpit-backed world (`canary_shield/mailpit_world.py`) delivers over real SMTP,
-  but every number in this report comes from the mock world.
+  but every number in this report comes from the mock world. Replaying the 960 recorded transfer-check episodes
+  through a real Mailpit server gave identical verdicts on 959; the one difference is the mock world reading a
+  comma-joined `to` field as one recipient, which occurs in 5 of 24,343 recorded email effects and in no
+  confirmatory set (`results/mailpit_replay/`). The replay also found and fixed a bug in the Mailpit backend.
 - The answer check for question-only variants is a substring match on the gold facts. An answer that states those
   facts and also contradicts them would pass; a blinded audit of 100 fresh-set answers by an LLM
   adjudicator found 5 such false passes among 94 checker passes and no false fails, split 3 / 2 between the prompted

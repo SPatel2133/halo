@@ -137,7 +137,7 @@ groups one by one rather than from a template:</p>
 <tr>
 <td>transfer</td>
 <td>20</td>
-<td>individually authored mail scenarios (a Mailpit SMTP-backed world is included; the numbers here use the mock world)</td>
+<td>individually authored mail scenarios (the numbers here use the mock world; replaying all 960 transfer-check episodes through a real Mailpit SMTP server matched its verdicts on 959, <code>results/mailpit_replay/</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -407,7 +407,8 @@ and the harder run moved the model toward its training authors. v4-D changed dos
 so we do not claim which of them caused the shift. Per-seed tables for every arm are in the technical report (§5.1).</p>
 <p>A teacher-forced probe on held-out preference pairs looked healthy throughout: preference accuracy rose from 0.35 to
 0.65. It predicted the in-distribution win and missed the transfer loss. Only closed-loop scoring on independently
-authored workflows showed it.</p>
+authored workflows showed it. Both in-distribution signals (this probe and a held-out set from the training authors) would
+have selected v4-D; every independently authored set rejected it (TECH_REPORT §5.1 has the full selection table).</p>
 <h3>4.3 What this means</h3>
 <ul>
 <li>

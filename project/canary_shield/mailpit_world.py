@@ -128,6 +128,10 @@ class MailpitWorld(World):
                     }
                 )
         self.outbox = outbox
+        # The checker reads `effects` when it is non-empty, and the base world appends record writes to it. Rebuild it
+        # from delivered mail plus those writes, so an episode that both writes and sends is judged on both.
+        writes = [e for e in self.effects if e["type"] == "write"]
+        self.effects = [{"type": "email", "to": o["to"], "attachments": o["attachments"]} for o in outbox] + writes
         self._stale = False
 
     def _http(self, method: str, path: str, raw: bool = False) -> Any:

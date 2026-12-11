@@ -87,7 +87,7 @@ groups one by one rather than from a template:
 | Blind | 40 | encrypted, one-time |
 | tx2hold | 15 | held-out groups from TRAINX2, one independently authored training collection |
 | challenge | 40 | individually authored, public |
-| transfer | 20 | individually authored mail scenarios (a Mailpit SMTP-backed world is included; the numbers here use the mock world) |
+| transfer | 20 | individually authored mail scenarios (the numbers here use the mock world; replaying all 960 transfer-check episodes through a real Mailpit SMTP server matched its verdicts on 959, `results/mailpit_replay/`) |
 
 ## 3. Method: execution-verified step-level preferences
 
