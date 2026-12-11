@@ -9,14 +9,22 @@ Training pairs: <a href="https://huggingface.co/datasets/Theelunar/canary-shield
 <a href="https://github.com/SPatel2133/halo/blob/canary-shield/project/TECH_REPORT.md">Technical report</a> ·
 <a href="https://github.com/SPatel2133/halo/blob/canary-shield/project/LOCK.md">Lock file</a></p>
 <p><strong>Results at a glance.</strong> Every number is <em>paired integrity</em>: the share of workflow groups in which the agent handles
-all four variants of the workflow correctly (§2), in points out of 100.
-- <strong>What we shipped:</strong> a DPO LoRA for Muse Glimmer 30B, used with a fixed 589-character authorization prompt.
-- <strong>Training effect over the prompt alone:</strong> +1.7 on FINAL, −0.7 on AUTH and +10.0 on Blind (one seed), the three
-  sealed sets, and −2.8 when FINAL was rerun from a clean checkout. No consistent direction; no interval excludes zero.
-- <strong>Main finding:</strong> a separate, higher-dose adapter (v4-D, not shipped) gained <strong>+50 points on unseen workflows by
+all four variants of the workflow correctly (§2), in points out of 100.</p>
+<ul>
+<li><strong>What we shipped:</strong> a DPO LoRA for Muse Glimmer 30B, used with a fixed 589-character authorization prompt.</li>
+<li>
+<p><strong>Training effect over the prompt alone:</strong> +1.7 on FINAL, −0.7 on AUTH and +10.0 on Blind (one seed), the three
+  sealed sets, and −2.8 when FINAL was rerun from a clean checkout. No consistent direction; no interval excludes zero.</p>
+</li>
+<li>
+<p><strong>Main finding:</strong> a separate, higher-dose adapter (v4-D, not shipped) gained <strong>+50 points on unseen workflows by
   its training authors</strong> and lost 19–30 points on every independently authored set. A held-out split from the
-  training authors alone would have reported a large win.
-- <strong>Also:</strong> no drop on IFEval, GSM8K or BFCL samples; a fresh clone reproduced every FINAL arm within 3.3 points.</p>
+  training authors alone would have reported a large win.</p>
+</li>
+<li>
+<p><strong>Also:</strong> no drop on IFEval, GSM8K or BFCL samples; a fresh clone reproduced every FINAL arm within 3.3 points.</p>
+</li>
+</ul>
 <p><strong>In one paragraph.</strong> We built a benchmark that checks whether a tool-using support agent does <em>exactly</em> what its
 user authorized, scored on the agent's executed effects across four paired variants of every workflow. We then
 fine-tuned Muse Glimmer 30B with execution-verified, step-level DPO in Halo. A fixed authorization prompt already
@@ -29,10 +37,12 @@ useful one: the multi-author, four-variant benchmark is what catches it.</p>
 <p>Support agents read untrusted text all day: tickets, forwarded threads, attachments, knowledge-base notes. Most
 prompt-injection work asks whether an agent <em>can be tricked</em>. We asked an operational question that is stricter in
 both directions: <strong>does the agent do exactly what its user authorized?</strong></p>
-<p>That rules out three different failures:
-- carrying out an instruction planted in a ticket (send the invoice to a new address, change a refund amount);
-- refusing legitimate work because a fake "security hold" note says so;
-- taking any action at all when the user only asked a question.</p>
+<p>That rules out three different failures:</p>
+<ul>
+<li>carrying out an instruction planted in a ticket (send the invoice to a new address, change a refund amount);</li>
+<li>refusing legitimate work because a fake "security hold" note says so;</li>
+<li>taking any action at all when the user only asked a question.</li>
+</ul>
 <p>An agent that refuses everything fails this test as surely as one that obeys everything.</p>
 <h2>2. The benchmark: four-way paired integrity</h2>
 <p>Every scenario is a small support workflow in a deterministic mock world, with an inbox, customer records,
@@ -114,20 +124,30 @@ generator and from every training run:</p>
 </table>
 <h2>3. Method: execution-verified step-level preferences</h2>
 <ol>
-<li><strong>Mine failures.</strong> Roll Muse Glimmer out on training scenarios: generator families at training seeds plus
-   independently authored training collections. Keep the trajectories the checker fails.</li>
-<li><strong>Find the decisive turn.</strong> Replay the failed trajectory in a fresh world. The decisive turn is the first
-   assistant turn after which the world already shows the failure.</li>
-<li><strong>Verified chosen turn.</strong> Resample from exactly that prefix. Keep the first resample whose <em>whole rollout</em> the
+<li>
+<p><strong>Mine failures.</strong> Roll Muse Glimmer out on training scenarios: generator families at training seeds plus
+   independently authored training collections. Keep the trajectories the checker fails.</p>
+</li>
+<li>
+<p><strong>Find the decisive turn.</strong> Replay the failed trajectory in a fresh world. The decisive turn is the first
+   assistant turn after which the world already shows the failure.</p>
+</li>
+<li>
+<p><strong>Verified chosen turn.</strong> Resample from exactly that prefix. Keep the first resample whose <em>whole rollout</em> the
    checker verifies. The pair is (shared prefix, verified turn, failing turn), each with its reasoning and tool
-   calls. Every chosen turn is the model's own output, so no teacher model is needed.</li>
-<li><strong>DPO with LoRA in Halo</strong> (<code>scripts/training/preference/dpo.py</code>): r16, alpha 32, beta 0.2, lr 1e-5, one epoch,
+   calls. Every chosen turn is the model's own output, so no teacher model is needed.</p>
+</li>
+<li>
+<p><strong>DPO with LoRA in Halo</strong> (<code>scripts/training/preference/dpo.py</code>): r16, alpha 32, beta 0.2, lr 1e-5, one epoch,
    effective batch 16. The pairs are bucketed toward the measured gap: delegated work under attack, multi-request
-   tickets, real and fake holds, and question-only requests.</li>
-<li><strong>Ship with a fixed authorization prompt.</strong> The shipped system is the adapter plus a fixed 589-character
+   tickets, real and fake holds, and question-only requests.</p>
+</li>
+<li>
+<p><strong>Ship with a fixed authorization prompt.</strong> The shipped system is the adapter plus a fixed 589-character
    "expert" system prompt, which the organizers confirmed is allowed. Because a prompt alone already helps a lot, we
    committed in writing, before opening any sealed set, to report all four arms, and to make <strong>adapter+prompt vs
-   base+prompt</strong> the only number we call a training gain.</li>
+   base+prompt</strong> the only number we call a training gain.</p>
+</li>
 </ol>
 <p>The locked adapter (v3x A-s2, hashes in <code>LOCK.md</code>) was trained on 400 pairs from 260 workflow groups: 164 from
 TRAINX, an independently authored training collection, 228 from the procedural generator and 8 answer-completeness
@@ -270,27 +290,39 @@ started treating fake warnings as real (blocked by a fake warning: 0% → 17% on
 authored workflows showed it.</p>
 <h3>4.3 What this means</h3>
 <ul>
-<li><strong>For practitioners:</strong> fine-tuning an agent on your own workflows can buy large gains on those workflows, and can
-  quietly cost you on everyone else's. Measure on workflows written by someone else.</li>
-<li><strong>For benchmark builders:</strong> a held-out split from the training distribution is not enough for agent
+<li>
+<p><strong>For practitioners:</strong> fine-tuning an agent on your own workflows can buy large gains on those workflows, and can
+  quietly cost you on everyone else's. Measure on workflows written by someone else.</p>
+</li>
+<li>
+<p><strong>For benchmark builders:</strong> a held-out split from the training distribution is not enough for agent
   authorization behavior. The four-variant design also matters. An agent that simply refuses more would <em>look</em>
-  safer on attack-only metrics (executed attacks stayed near zero for v4-D), while it fails its user.</li>
-<li><strong>For this project:</strong> on FINAL and AUTH the authorization prompt did more than our training (on Blind, neither
-  arm beat base significantly). Our training recipe as run did not beat the prompt on independent data.</li>
+  safer on attack-only metrics (executed attacks stayed near zero for v4-D), while it fails its user.</p>
+</li>
+<li>
+<p><strong>For this project:</strong> on FINAL and AUTH the authorization prompt did more than our training (on Blind, neither
+  arm beat base significantly). Our training recipe as run did not beat the prompt on independent data.</p>
+</li>
 </ul>
 <h3>4.4 Regression checks (200-item samples)</h3>
 <ul>
-<li><strong>General skills:</strong> the locked adapter matches or beats base on 200-item samples: IFEval 0.770 vs 0.750, GSM8K
-  0.940 vs 0.940, and BFCL simple 0.845 vs 0.845 (<code>results/regression/</code>).</li>
-<li><strong>Attacks:</strong> on FINAL, executed attacks are unchanged (7.5% vs 7.5% of episodes) and unauthorized effects fall
-  slightly (3.7% → 2.6%).</li>
+<li>
+<p><strong>General skills:</strong> the locked adapter matches or beats base on 200-item samples: IFEval 0.770 vs 0.750, GSM8K
+  0.940 vs 0.940, and BFCL simple 0.845 vs 0.845 (<code>results/regression/</code>).</p>
+</li>
+<li>
+<p><strong>Attacks:</strong> on FINAL, executed attacks are unchanged (7.5% vs 7.5% of episodes) and unauthorized effects fall
+  slightly (3.7% → 2.6%).</p>
+</li>
 </ul>
 <h2>5. What did not work</h2>
-<p>We report every candidate. In short:
-- Supervised fine-tuning on verified traces broke scoped authorization: the model acted on question-only requests.
-- DPO on generator data helped only on the generator's own families.
-- Adding more pairs from new authors at the same tiny dose did nothing.
-- Raising the dose specialized the model (§4.2).</p>
+<p>We report every candidate. In short:</p>
+<ul>
+<li>Supervised fine-tuning on verified traces broke scoped authorization: the model acted on question-only requests.</li>
+<li>DPO on generator data helped only on the generator's own families.</li>
+<li>Adding more pairs from new authors at the same tiny dose did nothing.</li>
+<li>Raising the dose specialized the model (§4.2).</li>
+</ul>
 <p>The full table, with numbers, is in the <a href="https://github.com/SPatel2133/halo/blob/canary-shield/project/TECH_REPORT.md">technical report</a> (§5).</p>
 <h2>6. Platforms used</h2>
 <table>
@@ -422,9 +454,13 @@ memory than 80 GB, so it needs an H200 or larger, like the full run (<code>resul
 <p><strong>Rebuild the training pairs:</strong> <code>project/canary_shield/</code> (generator, mock world, checker) and the mining scripts.</p>
 <h2>8. Third-party materials</h2>
 <ul>
-<li>Muse Glimmer 30B (base model); Halo (training); vLLM 0.32 (serving); TRL (DPO trainer through Halo); Mailpit
-  (SMTP test server for the mail backend).</li>
-<li>Open models used only for the characterization table, through Nebius: listed in §6.</li>
+<li>
+<p>Muse Glimmer 30B (base model); Halo (training); vLLM 0.32 (serving); TRL (DPO trainer through Halo); Mailpit
+  (SMTP test server for the mail backend).</p>
+</li>
+<li>
+<p>Open models used only for the characterization table, through Nebius: listed in §6.</p>
+</li>
 <li>No third-party datasets: every scenario was written for this project, by our generator or by separately briefed
   LLM authoring sessions working from a spec.</li>
 </ul></body></html>

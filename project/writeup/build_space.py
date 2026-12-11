@@ -2,6 +2,9 @@
 import pathlib, markdown
 here = pathlib.Path(__file__).parent
 md = (here / "WRITEUP.md").read_text().replace("](space/", "](")  # images live next to index.html
+import re
+# Python-Markdown starts a list only after a blank line; GitHub does not need one. Add it before a list's first item.
+md = re.sub(r"(?m)^(?!\s*(?:- |\d+\. )|\s*$|\|)(.+)\n(?=(?:- |\d+\. ))", r"\1\n\n", md)
 body = markdown.markdown(md, extensions=["tables", "fenced_code"])
 css = """body{max-width:860px;margin:2.5rem auto;padding:0 1.2rem;font:16px/1.6 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1b1f24}
 h1{font-size:1.8rem;line-height:1.25}h2{margin-top:2.2rem;border-bottom:1px solid #e3e6ea;padding-bottom:.3rem}
