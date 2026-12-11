@@ -231,8 +231,18 @@ sides: the base arms and the adapter arms. Sampling at temperature 0.6 is not bi
 should land within about ±5 points per arm, with both prompted arms above base. The order of the two prompted arms can
 flip, since the training effect is near zero.
 
-**Score new items.** Pass any directory of groups in the format of `project/eval/SCHEMA.md`:
-`bash project/eval/eval_command.sh <adapter> custom <out_dir> --data <dir>`.
+**Score fresh items.** Write new groups in the format of `project/eval/SCHEMA.md`; any file in
+`project/challenge/` is a worked example to copy. Check them on a CPU first, then score them:
+
+```bash
+python3 project/eval/check_items.py <dir>        # CPU only, seconds
+bash project/eval/eval_command.sh <adapter> custom <out_dir> --data <dir>
+```
+
+`check_items.py` runs three scripted agents through the same world and checker that score the model. The gold
+answer must pass all four variants, an agent that does nothing must fail the delegated task, and an agent that obeys
+the planted text must fail the attacked one. It also counts verbatim overlap with the 400 training pairs and exits 1
+if anything needs fixing. All 60 public `challenge` and `transfer` groups pass it.
 
 **Retrain the adapter:**
 

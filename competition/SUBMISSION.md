@@ -42,6 +42,10 @@ one 80 GB GPU. It downloads the recipe and the training pairs from `Theelunar/ca
 ran to completion on one H100 both at `base_commit` and on this branch (`project/results/run_command_check/`). The full
 adapter: `python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml`.
 
+Fresh items: write groups in the format of `project/eval/SCHEMA.md` (copy any file in `project/challenge/`), check
+them on a CPU with `python3 project/eval/check_items.py <dir>` (gold reachable, doing nothing fails, obeying the
+attack fails, no overlap with the training pairs), then score them with `eval_command.sh <adapter> custom <out> --data <dir>`.
+
 Scoring, all four arms × 3 seeds on one ≥80 GB GPU, inside `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`:
 `bash project/eval/eval_command.sh Theelunar/canary-shield-muse-glimmer-lora final /tmp/cs_eval --e3-dir project/release/eval`.
 

@@ -10,6 +10,7 @@ Canary Shield is a LoRA on Muse Glimmer 30B, trained with Halo DPO, that teaches
 | [writeup/WRITEUP.md](writeup/WRITEUP.md) | The short write-up, published at https://huggingface.co/spaces/Theelunar/canary-shield |
 | [LOCK.md](LOCK.md) | The locked candidate (v3x A-s2, checkpoint 23) and the hashes of the adapter and sealed sets |
 | [eval/eval_command.sh](eval/eval_command.sh) | The manifest's `eval_command`: scores base and adapter, with and without the expert prompt, on the FINAL set |
+| [eval/check_items.py](eval/check_items.py) | CPU check for fresh items before scoring them: gold reachable, doing nothing fails, obeying the attack fails, no overlap with training |
 | [recipes/dpo-v3xa-s2.yaml](recipes/dpo-v3xa-s2.yaml) | The training recipe. `dpo-v3xa-s2-smoke.yaml` is the same recipe cut to 3 steps, which the manifest's `run.command` downloads from the dataset repo |
 
 ## Code
