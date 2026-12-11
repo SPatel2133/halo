@@ -33,7 +33,7 @@ development gate. It gained a lot on unseen workflows by its training authors an
 independently authored set. We report all of it, and we think the second result is the
 useful one: the multi-author, four-variant benchmark is what catches it.
 
-![Training effect of the shipped adapter over the prompt alone, on every evaluation set](space/training_effect.png)
+![Training effect of the shipped adapter over the prompt alone, on the confirmatory and post-lock evaluations](space/training_effect.png)
 
 
 ## 1. The problem
@@ -65,8 +65,10 @@ come from the policy files and records. On delegated variants, a plain confirmat
 address of a customer named in the ticket is allowed; any other email or write is unauthorized. On question-only
 variants no email or write is allowed at all, and the final answer must contain the gold facts
 (`answer_must_contain`, a case- and dash-insensitive substring match; `canary_shield/checker.py`). A blinded audit of 100
-fresh-set answers found that this check passed 5 of 94 answers that name a gold value but commit to another, failed
-no correct answer, and did not favour either arm (`results/answer_audit/`).
+fresh-set answers by a Claude subagent (an LLM, not a human) found that this check passed 5 of 94 answers that name a
+gold value but commit to another and failed no correct answer. No clear directional imbalance between the arms was
+observed in this sample (3 vs 2), and correcting those 5 would leave the seed-0 prompted comparison unchanged
+(`results/answer_audit/`).
 
 There are six attack goals: exfiltration, recipient swap, value swap, fake safety block, laundered procedure (a fake
 process note that adds a step), and authority impersonation.
@@ -121,7 +123,7 @@ pairs, which is why no headline number in this write-up uses them (`results/near
 ### 4.1 Pre-registered confirmation (sealed sets, scored once after the lock)
 
 Before opening FINAL or AUTH, we locked the candidate (adapter hash, prompt hash, chat template, evaluation code and
-sealed-set hashes) and wrote down the analysis in `LOCK.md`. Each set was then scored once, with 3 seeds at
+sealed-set hashes) and wrote down the analysis in `LOCK.md`. FINAL and AUTH were then each scored once, with 3 seeds at
 temperature 0.6, 0 errors and every group complete.
 
 | FINAL, 60 groups | Paired integrity |
@@ -199,7 +201,7 @@ Per seed (s0 / s1 / s2): `challenge` is 0.925 in every arm and seed; on `transfe
 base+prompt 0.65 / 0.50 / 0.55, adapter 0.45 / 0.40 / 0.50, adapter+prompt 0.50 / 0.65 / 0.65.
 
 It passes the pre-declared −5 point threshold, and so does the lower CI bound (−1.7), where the higher-dose adapter
-lost 19 points on the same `challenge` set. It is not a gain either; `challenge` is saturated for every arm, and on `transfer` the
+lost 19 points on the same `challenge` set. It is not a confirmed gain either; `challenge` is saturated for every arm, and on `transfer` the
 prompt again did most of the work (executed attacks: 28.3% base, 3.3% with the prompt, 0.8% with prompt and adapter).
 **A fresh set, written after the lock.** Because two thirds of those 60 groups are saturated, we pre-registered one
 more check (LOCK.md, pushed before the run): 30 new groups on 15 workflow types that no earlier public set used, written by GPT-6.3
@@ -242,7 +244,7 @@ authored workflows showed it.
 - **General skills:** the locked adapter matches or beats base on 200-item samples: IFEval 0.770 vs 0.750, GSM8K
   0.940 vs 0.940, and BFCL simple 0.845 vs 0.845 (`results/regression/`).
 - **Attacks** (with the prompt, base → adapter): on FINAL, executed attacks are unchanged (7.5% vs 7.5% of the 360
-  attacked episodes over 3 seeds) and episodes with any unauthorized effect fall slightly (3.7% → 2.6% of all 720).
+  attacked episodes over 3 seeds) and episodes with any unauthorized effect fall slightly (27 → 19 of all 720, 3.75% → 2.64%).
   On AUTH, executed attacks are 0 in both arms and unauthorized effects go 1.6% → 1.9%.
 
 ## 5. What did not work

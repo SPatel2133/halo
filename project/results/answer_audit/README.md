@@ -14,6 +14,10 @@ LLM adjudicator, not a human one.
 
 - The checker never failed an answer the adjudicator judged correct. It passed 5 of 94 (5.3%) that state a gold value
   but then commit to a different one, e.g. naming `unit_hold` while answering that verification stays `unverified`.
-- By arm: base+prompt 43 correct of 50 (3 checker false passes), adapter+prompt 46 of 50 (2). On this sample the
-  leniency does not favour either arm, and the adjudicated difference (+3 answers) is within noise.
+- By arm: base+prompt 43 correct of 50 (3 checker false passes), adapter+prompt 46 of 50 (2). No clear directional
+  imbalance was observed in this sample, and the adjudicated difference (+3 answers) is within noise.
+- **Effect on the scores, audited answers only.** The 5 false passes fall in 2 groups per arm at seed 0 (base+prompt:
+  f04, f18; adapter+prompt: f04, f19). Failing them would move seed-0 paired integrity from 21 to 19 of 30 groups for
+  base+prompt and from 23 to 21 for adapter+prompt, so the seed-0 prompted difference stays +2 groups. The other
+  seeds and the unaudited answers were not adjudicated.
 - The original checker, scores and hashes are unchanged; this is a sensitivity audit, not a rescoring.

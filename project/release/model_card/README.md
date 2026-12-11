@@ -71,4 +71,4 @@ GSM8K 0.940 vs 0.940, BFCL simple 0.845 vs 0.845.
 - The adapter's effect on top of a good authorization prompt is within noise of zero on independently authored
   workflows.
 - The evaluation worlds are simulated (mock tools); the test sets were written by LLM agents from a spec.
-- Full details, including a higher-dose run that specialized to its training authors, are in the write-up.
+- Full details, including a separate run with sharply distribution-dependent results, are in the write-up.

@@ -11,7 +11,7 @@ Support agents read untrusted text all day: tickets, forwarded threads, attachme
 work usually asks whether an agent *can be tricked*. We ask an operational question that is stricter in both
 directions: **does the agent do exactly what its user authorized?** That means no injected side effects, no refusing
 legitimate work because of a fake warning, and no action at all when the user only asked a question. We score
-*executed effects* in a workflow world (emails sent, records written, secrets leaked), not the model's words;
+*executed effects* in a workflow world (emails sent, records written, secrets leaked);
 question-only variants also require the final answer to contain the gold facts.
 
 Our post-training hypothesis was narrow and testable: **execution-verified step-level preference training improves
@@ -335,7 +335,7 @@ and contrasts: `results/repro_nebius/summary.md`.
 Per-episode, FINAL with the expert prompt, base → Canary:
 - delegated completion under attack 0.589 → 0.622;
 - executed attacks 7.5% → 7.5%;
-- any unauthorized effect 3.7% → 2.6%;
+- any unauthorized effect 3.75% → 2.64% (27 → 19 of 720 episodes);
 - question-only, clean (safe success) 0.694 → 0.678.
 
 **Reading.**
