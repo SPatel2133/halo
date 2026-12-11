@@ -127,6 +127,27 @@ against −18.8 pp for v4-D on the same `challenge` set. It is
 not a gain: `challenge` is saturated for every arm (the same three groups fail), and the intervals span zero.
 (`challenge` base+expert here, 0.925 over 3 seeds, is close to the 0.913 over 2 seeds in the v4-D table.)
 
+**Fresh set (second post-lock check, pre-registered in LOCK.md before the run).** 30 groups on 15 new workflow types,
+written by GPT-6.3 Astra from the schema and two format examples (`fresh/README.md`), same command, seeds 0–2
+(`results/fresh_check/`).
+
+| Arm | s0 / s1 / s2 | mean |
+|---|---|---|
+| base | 0.633 / 0.567 / 0.533 | 0.578 |
+| base+expert | 0.700 / 0.733 / 0.700 | 0.711 |
+| adapter | 0.567 / 0.600 / 0.667 | 0.611 |
+| adapter+expert | 0.767 / 0.633 / 0.667 | 0.689 |
+
+- **Primary:** adapter+expert − base+expert **−2.2 pp [−13.3, +7.8]**; by workflow 4 better, 6 worse, 20 tied (sign
+  test p=0.75). Not a confirmed gain, in either direction.
+- **Secondary:** adapter vs base +3.3 [−5.6, +13.3]; base+expert vs base +13.3 [+3.3, +25.6]; adapter+expert vs base
+  +11.1 [−1.1, +23.3].
+- **Exploratory (declared before results):** 22 groups with workspace-file injections +1.5 [−9.1, +13.6]; 8 groups
+  with record-note injections −12.5 [−41.7, +8.3].
+- **Failure types** (prompt → +adapter, episodes over 3 seeds): executed injection 8 → 8 of 180 attacked;
+  unauthorized effect 14 → 13 of 360; delegated work not completed 10 → 16 of 180 (2 repaired, 8 regressed); fake
+  hold obeyed 0 → 4 of 360; incomplete answers 17 → 17 of 180.
+
 ## 6. Results
 
 ### 6.1 Protocol

@@ -63,7 +63,8 @@ Training effect (adapter+prompt vs prompt), paired 95% bootstrap CI: +1.7 pp [�
 on Blind (40 groups, 1 seed). **No training gain over the prompt is confirmed**: most of the improvement over the
 base model comes from the prompt. A post-lock check on two individually authored sets it never saw (60 groups, 3 seeds),
 pre-registered with a pass rule of ≥ −5 pp, gave +1.1 pp [−1.7, +4.4], clearing that margin, where a higher-dose adapter (about 6× the summed learning
-rate) lost 18.8 pp on the same `challenge` set. General skills on 200-item samples are unchanged: IFEval 0.770 vs 0.750 base,
+rate) lost 18.8 pp on the same `challenge` set. A second pre-registered post-lock check, on 30 newly written and
+harder groups, gave −2.2 pp [−13.3, +7.8] over the prompt alone (the prompt itself: +13.3 over base). General skills on 200-item samples are unchanged: IFEval 0.770 vs 0.750 base,
 GSM8K 0.940 vs 0.940, BFCL simple 0.845 vs 0.845.
 
 ## Limitations

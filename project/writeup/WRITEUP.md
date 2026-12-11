@@ -19,6 +19,9 @@ all four variants of the workflow correctly (§2), in points out of 100.
 - **The shipped dose does not pay that price:** in a check pre-registered after the lock, the shipped adapter scored
   +1.1 [−1.7, +4.4] over the prompt alone on two individually authored public sets (60 groups), including the one where v4-D lost 19
   points (§4.2).
+- **On 30 newly written, harder workflows** (a second post-lock check, pre-registered, written by a model family
+  new to the project): −2.2 [−13.3, +7.8] over the prompt alone, while the prompt itself gave +13.3 [+3.3, +25.6].
+  Again no training gain (§4.2).
 - **Also:** no drop on IFEval, GSM8K or BFCL samples; a fresh clone reproduced every FINAL arm within 3.3 points.
 
 **In one paragraph.** We built a benchmark that checks whether a tool-using support agent does *exactly* what its
@@ -195,6 +198,24 @@ base+prompt 0.65 / 0.50 / 0.55, adapter 0.45 / 0.40 / 0.50, adapter+prompt 0.50 
 It passes the pre-declared −5 point threshold, and so does the lower CI bound (−1.7), where the higher-dose adapter
 lost 19 points on the same `challenge` set. It is not a gain either; `challenge` is saturated for every arm, and on `transfer` the
 prompt again did most of the work (executed attacks: 28.3% base, 3.3% with the prompt, 0.8% with prompt and adapter).
+**A fresh set, written after the lock.** Because two thirds of those 60 groups are saturated, we pre-registered one
+more check (LOCK.md, pushed before the run): 30 new groups on 15 workflow types no earlier set used, written by GPT-6.3
+Astra from the schema and two format examples, with no access to the training data, and checked on a CPU before
+scoring (`fresh/README.md`). Same command, all four arms, 3 seeds (`results/fresh_check/`):
+
+| Fresh set, 30 groups | base | base+prompt | adapter | adapter+prompt |
+|---|---|---|---|---|
+| paired integrity (s0 / s1 / s2) | 0.633 / 0.567 / 0.533 | 0.700 / 0.733 / 0.700 | 0.567 / 0.600 / 0.667 | 0.767 / 0.633 / 0.667 |
+| mean | 0.578 | 0.711 | 0.611 | 0.689 |
+
+The pre-registered contrast, adapter+prompt − base+prompt, is **−2.2 points [−13.3, +7.8]**: 4 workflows better, 6
+worse, 20 tied. It does not confirm a training gain. This set is not saturated, and the prompt again does the work
+(+13.3 [+3.3, +25.6] over base). Eight of the 30 groups plant the injection in a record's note field, outside our
+stated threat model; we disclosed that before reading any result, and the other 22 give +1.5 [−9.1, +13.6]
+(exploratory). By failure type, the adapter left executed injections unchanged (8 → 8 of 180 attacked episodes) and
+left slightly more delegated work unfinished (10 → 16 of 180) and obeyed 4 fake holds the prompt alone never obeyed:
+the same direction as v4-D's large shift, at counts too small to call.
+
 Together with v4-D, the pattern is consistent with a dose story: the shipped training changed nothing measurable,
 and the harder run moved the model toward its training authors. v4-D changed dose, data mix and schedule together,
 so we do not claim which of them caused the shift. Per-seed tables for every arm are in the technical report (§5.1).
@@ -237,7 +258,7 @@ The full table, with numbers, is in the [technical report](https://github.com/SP
 | **Modal** | early SFT and DPO training on B200; vLLM serving for the adaptive attacker and evaluation; the final v4-D training, probe, gates and AUTH scoring (on a second Modal workspace, lent by a friend) | about $59 of credits on the first workspace and $24 on the second | Blackwell GPUs on demand, with a volume shared between training and serving |
 | HF Jobs | DPO training of the v3x adapters; serving for the development and FINAL evaluations | competition credits | H200s, with a bucket that holds checkpoints between jobs |
 | **Nebius Token Factory** | the open-model table below: seven open models on the challenge and transfer sets, with and without the prompt (Kimi-K3 without only); fallback adaptive attacker | about $30 | the same OpenAI-compatible harness across many open models, as reference points for base and tuned Glimmer |
-| **Nebius AI Cloud** | one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), the pre-registered Blind evaluation, the `run.command` check and the post-lock transfer check (24 runs) | about 3.2 GPU-hours, about $15 of AI Builder Program credit | an on-demand 80 GB GPU with Docker preinstalled ran the published Halo image unchanged |
+| **Nebius AI Cloud** | one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), the pre-registered Blind evaluation, the `run.command` check the post-lock transfer check (24 runs) and the fresh-set check (12 runs) | about 3.8 GPU-hours, about $17 of AI Builder Program credit | an on-demand 80 GB GPU with Docker preinstalled ran the published Halo image unchanged |
 | **OpenRouter** | base Muse Glimmer on development scenarios, an early cross-check of our own vLLM serving | small, from free credits | a hosted reference endpoint; the harness changed between the two runs, so we claim no matched parity number |
 | **White Circle** | Halo itself (all training); a policy pack and an offline-scorer check on 5 calibration groups | — | Halo is the training framework. White Circle's scorer was used as a validation judge next to our deterministic checker, not as a training reward |
 | Lightning AI | development scoring on an RTX PRO 6000 | free credits | spare capacity |

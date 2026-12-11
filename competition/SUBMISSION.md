@@ -36,6 +36,8 @@ Four-way paired integrity on the sealed FINAL set (60 groups, 3 seeds, temperatu
 - **Post-lock transfer check, with the prompt** (pre-registered, pass rule ≥ −5 points): on the individually authored
   `challenge` and `transfer` sets (60 groups, 3 seeds), 0.806 → 0.817, +1.1 [−1.7, +4.4]. Pass: it cleared the pre-declared −5 point pooled margin at the
   shipped dose, where the higher-dose v4-D lost 18.8 points on `challenge` (`project/results/transfer_check/`).
+- **Post-lock fresh set, with the prompt** (pre-registered; 30 new groups written by GPT-6.3 Astra): 0.711 → 0.689,
+  −2.2 [−13.3, +7.8]. No training gain; the prompt alone gave +13.3 over base (`project/results/fresh_check/`).
 
 The candidate and the analysis were locked before any sealed set was opened (`project/LOCK.md`).
 
