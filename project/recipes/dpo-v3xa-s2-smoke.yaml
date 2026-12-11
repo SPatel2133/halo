@@ -1,5 +1,5 @@
 # Canary Shield, the locked adapter (LOCK.md): DPO on 400 execution-verified step-level pairs, seed 2.
-# Smoke run (run.command): the same recipe for 3 optimizer steps. Retrain the full adapter with dpo-v3xa-s2.yaml.
+# Smoke run: the locked recipe for 3 optimizer steps, with max_length cut from 12288 to 4096 so it fits one 80 GB GPU. run.command downloads the same file, with /tmp paths, from the dataset repo; this copy reads the pairs from the repository. Retrain the full adapter with dpo-v3xa-s2.yaml.
 # The served adapter is the last checkpoint (checkpoint-23 = all 23 optimizer steps).
 
 model_name_or_path: meta-models/Muse-Glimmer-30B
@@ -19,7 +19,7 @@ gradient_checkpointing_kwargs:
 learning_rate: 1.0e-05
 lr_scheduler_type: cosine
 warmup_steps: 5
-max_length: 12288
+max_length: 4096
 generation_max_prompt_length: 2048
 output_dir: /tmp/canary-shield-smoke/out
 logging_steps: 1

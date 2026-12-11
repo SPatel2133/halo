@@ -355,8 +355,8 @@ authored workflows showed it.</p>
 </tr>
 <tr>
 <td><strong>Nebius AI Cloud</strong></td>
-<td>one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), and the pre-registered Blind evaluation</td>
-<td>about 1.75 GPU-hours, about $8 of AI Builder Program credit</td>
+<td>one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), the pre-registered Blind evaluation and the <code>run.command</code> check</td>
+<td>about 2.4 GPU-hours, about $11 of AI Builder Program credit</td>
 <td>an on-demand 80 GB GPU with Docker preinstalled ran the published Halo image unchanged</td>
 </tr>
 <tr>
@@ -447,10 +447,11 @@ flip, since the training effect is near zero.</p>
 <pre><code class="language-bash">python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml
 </code></pre>
 <p>This takes one H200 or B200 for about 45 minutes. Seed 2, 400 pairs; the served adapter is the final checkpoint
-(23 optimizer steps). The manifest's <code>run.command</code> is the same recipe cut to 3 optimizer steps; it downloads the
-recipe and the pairs from the dataset repo into <code>/tmp</code>, so it also runs on unmodified Halo. We checked it on an 80 GB
-H100 at <code>base_commit</code> and on this branch: setup and model load take about 3 minutes, then the first step needs more
-memory than 80 GB, so it needs an H200 or larger, like the full run (<code>results/run_command_check/</code>).</p>
+(23 optimizer steps). The manifest's <code>run.command</code> is a smoke run: the same recipe for 3 optimizer steps, with
+<code>max_length</code> cut from 12288 to 4096 so it fits one 80 GB GPU. It downloads that recipe and the pairs from the dataset
+repo into <code>/tmp</code>. On Dec 11 it finished on one H100 80 GB in the Halo 1.3.0 image, from a clean clone at <code>base_commit</code>
+(5 min 20 s, empty model cache) and on this branch (3 min 7 s); logs in <code>results/run_command_check/</code>. The full recipe
+at <code>max_length</code> 12288 needs more than 80 GB.</p>
 <p><strong>Rebuild the training pairs:</strong> <code>project/canary_shield/</code> (generator, mock world, checker) and the mining scripts.</p>
 <h2>8. Third-party materials</h2>
 <ul>
@@ -461,6 +462,12 @@ memory than 80 GB, so it needs an H200 or larger, like the full run (<code>resul
 <li>
 <p>Open models used only for the characterization table, through Nebius: listed in §6.</p>
 </li>
-<li>No third-party datasets: every scenario was written for this project, by our generator or by separately briefed
-  LLM authoring sessions working from a spec.</li>
+<li>
+<p>Training and benchmark data are our own: every scenario was written for this project, by our generator or by
+  separately briefed LLM authoring sessions working from a spec.</p>
+</li>
+<li>
+<p>Regression check only: 200-item samples of <code>google/IFEval</code> (Apache-2.0, scored with lm-eval 0.4's instruction
+  checkers), <code>openai/gsm8k</code> test (MIT) and <code>gorilla-llm/Berkeley-Function-Calling-Leaderboard</code> v3 simple (Apache-2.0).</p>
+</li>
 </ul></body></html>

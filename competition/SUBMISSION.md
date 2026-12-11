@@ -37,9 +37,9 @@ The candidate and the analysis were locked before any sealed set was opened (`pr
 
 ## How to reproduce
 
-The manifest's `run.command` is a 3-step smoke run of the exact training recipe on 1 H200 (an 80 GB H100 runs out of
-memory at the first step; `project/results/run_command_check/`). It downloads the recipe and
-the training pairs from `Theelunar/canary-shield-pairs` into `/tmp`, so it runs on unmodified Halo too. The full
+The manifest's `run.command` is a 3-step smoke run of the training recipe, with `max_length` cut to 4096 so it fits
+one 80 GB GPU. It downloads the recipe and the training pairs from `Theelunar/canary-shield-pairs` into `/tmp`, and
+ran to completion on one H100 both at `base_commit` and on this branch (`project/results/run_command_check/`). The full
 adapter: `python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml`.
 
 Scoring, all four arms × 3 seeds on one ≥80 GB GPU, inside `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`:
@@ -48,8 +48,8 @@ Scoring, all four arms × 3 seeds on one ≥80 GB GPU, inside `public.ecr.aws/wh
 ## What it builds on
 
 Halo (training), Muse Glimmer 30B (base model), vLLM (serving), TRL (the DPO trainer, through Halo), Mailpit (SMTP
-test server for the mail backend), and Meta-SecAlign's idea of training on self-generated labels. No third-party
-datasets: every scenario was written for this project.
+test server for the mail backend), and Meta-SecAlign's idea of training on self-generated labels. Training and benchmark data are our own; the
+regression check uses public samples of IFEval (with lm-eval's checkers), GSM8K and BFCL.
 
 ## Limits
 

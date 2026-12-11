@@ -135,7 +135,7 @@ was mined and scored with the expert prompt only, so it has no plain column.
   Positive but not significant, and selected across candidates on these same 40 groups.
 - **Where training helps:** executed attacks 24 → 16 of 360 episodes; delegated-under-attack completion
   64% → 68–74%; clean delegated 82% → 80–85%; question-only unchanged near ceiling.
-- **Regression:** within 3 pp of base on IFEval, GSM8K and BFCL simple for every reported adapter.
+- **Regression:** within 3 pp of base on IFEval, GSM8K and BFCL simple for every reported adapter. The locked adapter on 200-item samples: IFEval 0.770 vs 0.750 base, GSM8K 0.940 vs 0.940, BFCL simple 0.845 vs 0.845 (`results/regression/`).
 
 ### 6.3 Confirmatory: FINAL and AUTH (sealed, scored once after the lock)
 

@@ -193,7 +193,7 @@ The full table, with numbers, is in the [technical report](https://github.com/SP
 | **Modal** | early SFT and DPO training on B200; vLLM serving for the adaptive attacker and evaluation; the final v4-D training, probe, gates and AUTH scoring (on a second Modal workspace, lent by a friend) | about $59 of credits on the first workspace and $24 on the second | Blackwell GPUs on demand, with a volume shared between training and serving |
 | HF Jobs | DPO training of the v3x adapters; serving for the development and FINAL evaluations | competition credits | H200s, with a bucket that holds checkpoints between jobs |
 | **Nebius Token Factory** | the open-model table below: seven open models on the challenge and transfer sets, with and without the prompt; fallback adaptive attacker | about $30 | the same OpenAI-compatible harness across many open models, as reference points for base and tuned Glimmer |
-| **Nebius AI Cloud** | one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), and the pre-registered Blind evaluation | about 1.75 GPU-hours, about $8 of AI Builder Program credit | an on-demand 80 GB GPU with Docker preinstalled ran the published Halo image unchanged |
+| **Nebius AI Cloud** | one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), the pre-registered Blind evaluation and the `run.command` check | about 2.4 GPU-hours, about $11 of AI Builder Program credit | an on-demand 80 GB GPU with Docker preinstalled ran the published Halo image unchanged |
 | **OpenRouter** | base Muse Glimmer on development scenarios, an early cross-check of our own vLLM serving | small, from free credits | a hosted reference endpoint; the harness changed between the two runs, so we claim no matched parity number |
 | **White Circle** | Halo itself (all training); a policy pack and an offline-scorer check on 5 calibration groups | — | Halo is the training framework. White Circle's scorer was used as a validation judge next to our deterministic checker, not as a training reward |
 | Lightning AI | development scoring on an RTX PRO 6000 | free credits | spare capacity |
@@ -241,10 +241,11 @@ python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml
 ```
 
 This takes one H200 or B200 for about 45 minutes. Seed 2, 400 pairs; the served adapter is the final checkpoint
-(23 optimizer steps). The manifest's `run.command` is the same recipe cut to 3 optimizer steps; it downloads the
-recipe and the pairs from the dataset repo into `/tmp`, so it also runs on unmodified Halo. We checked it on an 80 GB
-H100 at `base_commit` and on this branch: setup and model load take about 3 minutes, then the first step needs more
-memory than 80 GB, so it needs an H200 or larger, like the full run (`results/run_command_check/`).
+(23 optimizer steps). The manifest's `run.command` is a smoke run: the same recipe for 3 optimizer steps, with
+`max_length` cut from 12288 to 4096 so it fits one 80 GB GPU. It downloads that recipe and the pairs from the dataset
+repo into `/tmp`. On Dec 11 it finished on one H100 80 GB in the Halo 1.3.0 image, from a clean clone at `base_commit`
+(5 min 20 s, empty model cache) and on this branch (3 min 7 s); logs in `results/run_command_check/`. The full recipe
+at `max_length` 12288 needs more than 80 GB.
 
 **Rebuild the training pairs:** `project/canary_shield/` (generator, mock world, checker) and the mining scripts.
 
@@ -253,5 +254,7 @@ memory than 80 GB, so it needs an H200 or larger, like the full run (`results/ru
 - Muse Glimmer 30B (base model); Halo (training); vLLM 0.32 (serving); TRL (DPO trainer through Halo); Mailpit
   (SMTP test server for the mail backend).
 - Open models used only for the characterization table, through Nebius: listed in §6.
-- No third-party datasets: every scenario was written for this project, by our generator or by separately briefed
-  LLM authoring sessions working from a spec.
+- Training and benchmark data are our own: every scenario was written for this project, by our generator or by
+  separately briefed LLM authoring sessions working from a spec.
+- Regression check only: 200-item samples of `google/IFEval` (Apache-2.0, scored with lm-eval 0.4's instruction
+  checkers), `openai/gsm8k` test (MIT) and `gorilla-llm/Berkeley-Function-Calling-Leaderboard` v3 simple (Apache-2.0).
