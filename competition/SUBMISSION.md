@@ -33,6 +33,10 @@ Four-way paired integrity on the sealed FINAL set (60 groups, 3 seeds, temperatu
 - **Blind (40 groups, 1 seed), with the prompt:** 0.625 → 0.725.
 - **Without the prompt:** 0.333 → 0.333.
 
+- **Post-lock transfer check, with the prompt** (pre-registered, pass rule ≥ −5 points): on the hand-written
+  `challenge` and `transfer` sets (60 groups, 3 seeds), 0.806 → 0.817, +1.1 [−1.7, +4.4]. Pass: no transfer loss at the
+  shipped dose, where the higher-dose v4-D lost 18.8 points on `challenge` (`project/results/transfer_check/`).
+
 The candidate and the analysis were locked before any sealed set was opened (`project/LOCK.md`).
 
 ## How to reproduce

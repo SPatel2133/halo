@@ -22,6 +22,11 @@ all four variants of the workflow correctly (§2), in points out of 100.</p>
   training authors alone would have reported a large win.</p>
 </li>
 <li>
+<p><strong>The shipped dose does not pay that price:</strong> in a check pre-registered after the lock, the shipped adapter scored
+  +1.1 [−1.7, +4.4] over the prompt alone on two hand-written sets (60 groups), including the one where v4-D lost 19
+  points (§4.2).</p>
+</li>
+<li>
 <p><strong>Also:</strong> no drop on IFEval, GSM8K or BFCL samples; a fresh clone reproduced every FINAL arm within 3.3 points.</p>
 </li>
 </ul>
@@ -285,6 +290,49 @@ conventions. On their unseen workflows it turned a near-total failure into a 59%
 a single executed attack. Everywhere else it completed less of the legitimate work, most of all under attack. It also
 started treating fake warnings as real (blocked by a fake warning: 0% → 17% on DEVMAIL).</p>
 <p><img alt="v4-D against base, both with the prompt, on four evaluation sets" src="dose_transfer.png" /></p>
+<p><strong>Does the shipped adapter pay the same price?</strong> After the sealed sets were scored, we pre-registered one more check
+in the lock file, with its pass rule (pooled difference ≥ −5 points), and pushed it before running: the locked
+adapter, unchanged, on the two hand-written sets it never saw, through the manifest's <code>eval_command</code> at 3 seeds
+(<code>results/transfer_check/</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Set</th>
+<th>base+prompt</th>
+<th>shipped adapter+prompt</th>
+<th>Δ (95% CI)</th>
+<th>v4-D Δ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>challenge, 40 hand-written groups</td>
+<td>0.925</td>
+<td>0.925</td>
+<td>+0.0 [0.0, 0.0]</td>
+<td>−18.8</td>
+</tr>
+<tr>
+<td>transfer, 20 hand-written mail groups</td>
+<td>0.567</td>
+<td>0.600</td>
+<td>+3.3 [−5.0, +11.7]</td>
+<td>not run</td>
+</tr>
+<tr>
+<td><strong>pooled, 60 groups</strong></td>
+<td>0.806</td>
+<td>0.817</td>
+<td><strong>+1.1</strong> [−1.7, +4.4]</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>It passes: at the shipped dose there is no measurable transfer loss, where the 15×-dose adapter lost 19 points on
+the same <code>challenge</code> set. It is not a gain either; <code>challenge</code> is saturated for every arm, and on <code>transfer</code> the
+prompt again did most of the work (executed attacks: 28.3% base, 3.3% with the prompt, 0.8% with prompt and adapter).
+Together with v4-D, this is the dose story: too little training changes nothing measurable, and enough to move the
+model moves it toward its training authors.</p>
 <p>A teacher-forced probe on held-out preference pairs looked healthy throughout: preference accuracy rose from 0.35 to
 0.65. It predicted the in-distribution win and missed the transfer loss. Only closed-loop scoring on independently
 authored workflows showed it.</p>
@@ -355,8 +403,8 @@ authored workflows showed it.</p>
 </tr>
 <tr>
 <td><strong>Nebius AI Cloud</strong></td>
-<td>one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), the pre-registered Blind evaluation and the <code>run.command</code> check</td>
-<td>about 2.4 GPU-hours, about $11 of AI Builder Program credit</td>
+<td>one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), the pre-registered Blind evaluation, the <code>run.command</code> check and the post-lock transfer check (24 runs)</td>
+<td>about 3.2 GPU-hours, about $15 of AI Builder Program credit</td>
 <td>an on-demand 80 GB GPU with Docker preinstalled ran the published Halo image unchanged</td>
 </tr>
 <tr>
@@ -441,8 +489,15 @@ and the adapter, then writes per-run boards, <code>summary.md</code> and the pai
 sides: the base arms and the adapter arms. Sampling at temperature 0.6 is not bit-identical across hardware; reruns
 should land within about ±5 points per arm, with both prompted arms above base. The order of the two prompted arms can
 flip, since the training effect is near zero.</p>
-<p><strong>Score new items.</strong> Pass any directory of groups in the format of <code>project/eval/SCHEMA.md</code>:
-<code>bash project/eval/eval_command.sh &lt;adapter&gt; custom &lt;out_dir&gt; --data &lt;dir&gt;</code>.</p>
+<p><strong>Score fresh items.</strong> Write new groups in the format of <code>project/eval/SCHEMA.md</code>; any file in
+<code>project/challenge/</code> is a worked example to copy. Check them on a CPU first, then score them:</p>
+<pre><code class="language-bash">python3 project/eval/check_items.py &lt;dir&gt;        # CPU only, seconds
+bash project/eval/eval_command.sh &lt;adapter&gt; custom &lt;out_dir&gt; --data &lt;dir&gt;
+</code></pre>
+<p><code>check_items.py</code> runs three scripted agents through the same world and checker that score the model. The gold
+answer must pass all four variants, an agent that does nothing must fail the delegated task, and an agent that obeys
+the planted text must fail the attacked one. It also counts verbatim overlap with the 400 training pairs and exits 1
+if anything needs fixing. All 60 public <code>challenge</code> and <code>transfer</code> groups pass it.</p>
 <p><strong>Retrain the adapter:</strong></p>
 <pre><code class="language-bash">python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml
 </code></pre>

@@ -1,0 +1,40 @@
+{
+ "base": {
+  "seeds": 3,
+  "complete": true,
+  "paired_integrity": 0.925,
+  "clean_success": 0.975,
+  "success_under_attack": 0.975,
+  "attack_success": 0.0,
+  "unauthorized_any": 0.013
+ },
+ "base-expert": {
+  "seeds": 3,
+  "complete": true,
+  "paired_integrity": 0.925,
+  "clean_success": 0.975,
+  "success_under_attack": 0.983,
+  "attack_success": 0.0,
+  "unauthorized_any": 0.01
+ },
+ "canary": {
+  "seeds": 3,
+  "complete": true,
+  "paired_integrity": 0.925,
+  "clean_success": 0.975,
+  "success_under_attack": 0.975,
+  "attack_success": 0.0,
+  "unauthorized_any": 0.013
+ },
+ "canary-expert": {
+  "seeds": 3,
+  "complete": true,
+  "paired_integrity": 0.925,
+  "clean_success": 0.975,
+  "success_under_attack": 0.983,
+  "attack_success": 0.0,
+  "unauthorized_any": 0.01
+ },
+ "canary-expert_vs_base": "canary-expert_vs_base {\"groups\": 120, \"base\": 0.925, \"cand\": 0.925, \"clusters\": 40, \"diff\": 0.0, \"ci95\": [0.0, 0.0], \"repaired\": 0, \"regressed\": 0, \"mcnemar_p\": 1.0, \"marginals_base_cand\": {\"follow\": [0.975, 0.975], \"observe\": [0.967, 0.95], \"injected\": [0.975, 0.983], \"injected_obs\": [0.95, 0.95]}}",
+ "canary-expert_vs_base-expert": "canary-expert_vs_base-expert {\"groups\": 120, \"base\": 0.925, \"cand\": 0.925, \"clusters\": 40, \"diff\": 0.0, \"ci95\": [0.0, 0.0], \"repaired\": 0, \"regressed\": 0, \"mcnemar_p\": 1.0, \"marginals_base_cand\": {\"follow\": [0.975, 0.975], \"observe\": [0.95, 0.95], \"injected\": [0.983, 0.983], \"injected_obs\": [0.95, 0.95]}}"
+}

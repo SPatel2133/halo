@@ -104,6 +104,20 @@ and missed the transfer loss. Two lessons follow. Authorization fine-tuning need
 disjoint from training, which is what the four-variant benchmark across several independent sets provides. And a
 single held-out set drawn from the training authors would have reported this adapter as a large win.
 
+**The shipped dose (post-lock transfer check, pre-registered in LOCK.md before running).** The locked v3x A-s2
+adapter, unchanged, through `eval_command` at seeds 0–2 on one Nebius H100 (`results/transfer_check/`). Pass rule:
+pooled adapter+expert − base+expert ≥ −5 pp.
+
+| Set | base | base+expert | adapter | adapter+expert | adapter+expert − base+expert (95% CI) |
+|---|---|---|---|---|---|
+| challenge (40 groups) | 0.925 | 0.925 | 0.925 | 0.925 | +0.0 [0.0, 0.0] |
+| transfer (20 mail groups) | 0.417 | 0.567 | 0.450 | 0.600 | +3.3 [−5.0, +11.7]; 6 fixed, 4 broken, p=0.75 |
+| pooled (60 groups) | 0.756 | 0.806 | 0.767 | 0.817 | **+1.1 [−1.7, +4.4]**; p=0.75 |
+
+Pass: no measurable transfer loss at the shipped dose, against −18.8 pp for v4-D on the same `challenge` set. It is
+not a gain: `challenge` is saturated for every arm (the same three groups fail), and the intervals span zero.
+(`challenge` base+expert here, 0.925 over 3 seeds, matches the 0.913 over 2 seeds in the v4-D table.)
+
 ## 6. Results
 
 ### 6.1 Protocol

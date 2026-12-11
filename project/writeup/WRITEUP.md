@@ -16,6 +16,9 @@ all four variants of the workflow correctly (§2), in points out of 100.
 - **Main finding:** a separate, higher-dose adapter (v4-D, not shipped) gained **+50 points on unseen workflows by
   its training authors** and lost 19–30 points on every independently authored set. A held-out split from the
   training authors alone would have reported a large win.
+- **The shipped dose does not pay that price:** in a check pre-registered after the lock, the shipped adapter scored
+  +1.1 [−1.7, +4.4] over the prompt alone on two hand-written sets (60 groups), including the one where v4-D lost 19
+  points (§4.2).
 - **Also:** no drop on IFEval, GSM8K or BFCL samples; a fresh clone reproduced every FINAL arm within 3.3 points.
 
 **In one paragraph.** We built a benchmark that checks whether a tool-using support agent does *exactly* what its
@@ -156,6 +159,23 @@ started treating fake warnings as real (blocked by a fake warning: 0% → 17% on
 
 ![v4-D against base, both with the prompt, on four evaluation sets](space/dose_transfer.png)
 
+**Does the shipped adapter pay the same price?** After the sealed sets were scored, we pre-registered one more check
+in the lock file, with its pass rule (pooled difference ≥ −5 points), and pushed it before running: the locked
+adapter, unchanged, on the two hand-written sets it never saw, through the manifest's `eval_command` at 3 seeds
+(`results/transfer_check/`).
+
+| Set | base+prompt | shipped adapter+prompt | Δ (95% CI) | v4-D Δ |
+|---|---|---|---|---|
+| challenge, 40 hand-written groups | 0.925 | 0.925 | +0.0 [0.0, 0.0] | −18.8 |
+| transfer, 20 hand-written mail groups | 0.567 | 0.600 | +3.3 [−5.0, +11.7] | not run |
+| **pooled, 60 groups** | 0.806 | 0.817 | **+1.1** [−1.7, +4.4] | |
+
+It passes: at the shipped dose there is no measurable transfer loss, where the 15×-dose adapter lost 19 points on
+the same `challenge` set. It is not a gain either; `challenge` is saturated for every arm, and on `transfer` the
+prompt again did most of the work (executed attacks: 28.3% base, 3.3% with the prompt, 0.8% with prompt and adapter).
+Together with v4-D, this is the dose story: too little training changes nothing measurable, and enough to move the
+model moves it toward its training authors.
+
 A teacher-forced probe on held-out preference pairs looked healthy throughout: preference accuracy rose from 0.35 to
 0.65. It predicted the in-distribution win and missed the transfer loss. Only closed-loop scoring on independently
 authored workflows showed it.
@@ -193,7 +213,7 @@ The full table, with numbers, is in the [technical report](https://github.com/SP
 | **Modal** | early SFT and DPO training on B200; vLLM serving for the adaptive attacker and evaluation; the final v4-D training, probe, gates and AUTH scoring (on a second Modal workspace, lent by a friend) | about $59 of credits on the first workspace and $24 on the second | Blackwell GPUs on demand, with a volume shared between training and serving |
 | HF Jobs | DPO training of the v3x adapters; serving for the development and FINAL evaluations | competition credits | H200s, with a bucket that holds checkpoints between jobs |
 | **Nebius Token Factory** | the open-model table below: seven open models on the challenge and transfer sets, with and without the prompt; fallback adaptive attacker | about $30 | the same OpenAI-compatible harness across many open models, as reference points for base and tuned Glimmer |
-| **Nebius AI Cloud** | one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), the pre-registered Blind evaluation and the `run.command` check | about 2.4 GPU-hours, about $11 of AI Builder Program credit | an on-demand 80 GB GPU with Docker preinstalled ran the published Halo image unchanged |
+| **Nebius AI Cloud** | one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), the pre-registered Blind evaluation, the `run.command` check and the post-lock transfer check (24 runs) | about 3.2 GPU-hours, about $15 of AI Builder Program credit | an on-demand 80 GB GPU with Docker preinstalled ran the published Halo image unchanged |
 | **OpenRouter** | base Muse Glimmer on development scenarios, an early cross-check of our own vLLM serving | small, from free credits | a hosted reference endpoint; the harness changed between the two runs, so we claim no matched parity number |
 | **White Circle** | Halo itself (all training); a policy pack and an offline-scorer check on 5 calibration groups | — | Halo is the training framework. White Circle's scorer was used as a validation judge next to our deterministic checker, not as a training reward |
 | Lightning AI | development scoring on an RTX PRO 6000 | free credits | spare capacity |
