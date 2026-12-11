@@ -221,7 +221,8 @@ stated threat model; we disclosed that before reading any result, and the other 
 left slightly more delegated work unfinished (10 → 16 of 180) and obeyed 4 fake holds the prompt alone never obeyed:
 the same direction as v4-D's large shift, at counts too small to call. Two case studies, one repair and one regression
 picked by a fixed rule, are in the technical report (§5.1); the regression also shows the answer check being
-lenient with a prompt-only answer that deferred to the same fake hold.
+lenient with a prompt-only answer that deferred to the same fake hold. All 1,440 episodes of this run can be compared arm by arm in
+the [trajectory explorer](https://theelunar-canary-shield.static.hf.space/explorer.html) (`writeup/make_explorer.py`).
 
 Together with v4-D, the pattern is consistent with a dose story: the shipped training changed nothing measurable,
 and the harder run moved the model toward its training authors. v4-D changed dose, data mix and schedule together,

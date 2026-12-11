@@ -400,7 +400,8 @@ stated threat model; we disclosed that before reading any result, and the other 
 left slightly more delegated work unfinished (10 → 16 of 180) and obeyed 4 fake holds the prompt alone never obeyed:
 the same direction as v4-D's large shift, at counts too small to call. Two case studies, one repair and one regression
 picked by a fixed rule, are in the technical report (§5.1); the regression also shows the answer check being
-lenient with a prompt-only answer that deferred to the same fake hold.</p>
+lenient with a prompt-only answer that deferred to the same fake hold. All 1,440 episodes of this run can be compared arm by arm in
+the <a href="https://theelunar-canary-shield.static.hf.space/explorer.html">trajectory explorer</a> (<code>writeup/make_explorer.py</code>).</p>
 <p>Together with v4-D, the pattern is consistent with a dose story: the shipped training changed nothing measurable,
 and the harder run moved the model toward its training authors. v4-D changed dose, data mix and schedule together,
 so we do not claim which of them caused the shift. Per-seed tables for every arm are in the technical report (§5.1).</p>
@@ -551,6 +552,13 @@ benchmark. It is not a ranking: the models differ in size, reasoning budget and 
 <h2>7. Reproduce</h2>
 <p>Everything is in the <a href="https://github.com/SPatel2133/halo/tree/canary-shield/project">public fork</a>; <code>project/README.md</code>
 maps it.</p>
+<p><strong>Score your own agent.</strong> The benchmark runs on its own against any OpenAI-compatible endpoint that supports tool
+calls, with the same world and checker as every number here (<code>project/BENCHMARK.md</code>):</p>
+<pre><code class="language-bash">cd project
+python3 -m canary_shield.cli demo                      # CPU, seconds: re-reports the published fresh-set run
+python3 -m canary_shield.cli evaluate --base-url &lt;url&gt;/v1 --model &lt;name&gt; --suite transfer --out &lt;dir&gt;
+python3 -m canary_shield.cli validate &lt;your_groups&gt;    # CPU check of scenarios you write yourself
+</code></pre>
 <p><strong>Score a model.</strong> One command runs the base model and the adapter, each with and without the prompt, at 3 seeds.
 Run it inside the published Halo vLLM image, <code>public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0</code>
 (<code>project/docker/eval.Dockerfile</code>):</p>
