@@ -192,6 +192,7 @@ adapter+prompt against base+prompt, in episode-id order):
 | `run.command` smoke check | a 3-step training run after "no training after this lock" | never evaluated or shipped; LOCK.md addendum |
 | Transfer check | added after the sealed sets were scored | pre-registered and pushed before running |
 | Fresh set | added after the transfer check; 8 of 30 groups inject in record note fields | pre-registered before running; scope note committed before results |
+| `eval/eval.py` hash | two post-lock edits (Blind loader, path resolution); checker unchanged | listed in the LOCK.md addendum |
 | tx2hold | cited in the lock rationale | not counted as a clean test (§8) |
 
 ### 6.2 Development (DEVMAIL, 40 groups × 3 seeds; selection data, not confirmatory)

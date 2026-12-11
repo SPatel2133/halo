@@ -289,6 +289,16 @@ benchmark. It is not a ranking: the models differ in size, reasoning budget and 
 Everything is in the [public fork](https://github.com/SPatel2133/halo/tree/canary-shield/project); `project/README.md`
 maps it.
 
+**Score your own agent.** The benchmark runs on its own against any OpenAI-compatible endpoint that supports tool
+calls, with the same world and checker as every number here (`project/BENCHMARK.md`):
+
+```bash
+cd project
+python3 -m canary_shield.cli demo                      # CPU, seconds: re-reports the published fresh-set run
+python3 -m canary_shield.cli evaluate --base-url <url>/v1 --model <name> --suite transfer --out <dir>
+python3 -m canary_shield.cli validate <your_groups>    # CPU check of scenarios you write yourself
+```
+
 **Score a model.** One command runs the base model and the adapter, each with and without the prompt, at 3 seeds.
 Run it inside the published Halo vLLM image, `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`
 (`project/docker/eval.Dockerfile`):

@@ -10,8 +10,8 @@
 # so all 12 runs share one model load. Needs: 1 GPU with >= 80 GB (H100/H200/A100-80G), vllm, this repository.
 # Expected wall time: ~1 h on one H100 for 60 groups (240 episodes x 12 runs; measured 54 min + 3 min server start).
 #
-# Tolerance: sampling at temperature 0.6 on different hardware/vLLM builds is not bit-identical. Reruns should land
-# within ~+-5 pp of the published means per arm, with both prompted arms above base. Canary+expert vs base+expert is
+# Tolerance: sampling at temperature 0.6 on different hardware/vLLM builds is not bit-identical. Our one rerun landed
+# within 3.3 pp of the published means per arm, with both prompted arms above base. Canary+expert vs base+expert is
 # a null effect (CI spans 0), so their order can flip between reruns. A clean-checkout rerun on one H100 (Nebius,
 # Dec 10) gave base 0.333, base+expert 0.439, Canary 0.361, Canary+expert 0.411 (published: .333/.428/.333/.444).
 #

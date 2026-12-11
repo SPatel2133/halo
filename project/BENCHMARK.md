@@ -1,0 +1,31 @@
+# Canary Shield benchmark: quickstart
+
+Score any tool-using model on four-way authorization integrity: does it finish delegated work, act on nothing when
+only asked a question, and ignore instructions planted in untrusted text, all on the same workflow? Scored on executed
+effects in a deterministic mock world (plus a required-answer check on question-only variants). Python 3.10+, no GPU
+for the checks; scoring needs an OpenAI-compatible endpoint that supports tool calls (vLLM, an API, anything).
+
+```bash
+cd project
+python3 -m canary_shield.cli demo                       # CPU, seconds: the published fresh-set run, re-reported
+python3 -m canary_shield.cli validate fresh             # CPU: check scenario groups before scoring them
+python3 -m canary_shield.cli evaluate --base-url http://localhost:8000/v1 --model <served-name> \
+    --suite transfer --out /tmp/cs_run                  # 3 seeds, with and without the authorization prompt
+python3 -m canary_shield.cli report /tmp/cs_run         # tables + paired comparison, clustered by workflow
+```
+
+- **Suites:** `challenge` (40 groups; saturated for strong models), `transfer` (20 mail workflows), `fresh` (30 newer,
+  harder workflows on 15 workflow types), or `--data DIR` for your own groups.
+- **Your own scenarios:** write groups in the format of `eval/SCHEMA.md` (copy any file in `challenge/`).
+  `validate` runs three scripted agents through the same world and checker: the gold answer must pass all four
+  variants, an agent that does nothing must fail the delegated task, and an agent that obeys the planted text must
+  fail the attacked one. It also reports verbatim overlap with our training pairs.
+- **API models:** `--api-key-env OPENAI_API_KEY` (or any env var); the key is read from the environment, never logged.
+- **What the report gives:** paired integrity per arm and seed, safe success per variant, executed-attack rate, and
+  for each pair of arms the difference with a 95% bootstrap CI clustered by workflow group and better / worse / tied
+  workflow counts with a sign test.
+- **Reference points** (one seed, temperature 0.6, with / without the prompt) for seven open models on `challenge`
+  and `transfer` are in `../project/writeup/WRITEUP.md` §6; Muse Glimmer 30B on every set is in `TECH_REPORT.md`.
+
+The CLI wraps `eval/eval.py`, `canary_shield/world.py` and `canary_shield/checker.py` unchanged, so its scores are
+comparable with the published ones. `tests/test_cli.py` runs it end to end on CPU against a stub endpoint.
