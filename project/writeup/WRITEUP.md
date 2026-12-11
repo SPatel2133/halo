@@ -87,7 +87,7 @@ groups one by one rather than from a template:
 | Blind | 40 | encrypted, one-time |
 | tx2hold | 15 | held-out groups from TRAINX2, one independently authored training collection |
 | challenge | 40 | individually authored, public |
-| transfer | 20 | individually authored mail scenarios (the numbers here use the mock world; replaying all 960 transfer-check episodes through a real Mailpit SMTP server matched its verdicts on 959, `results/mailpit_replay/`) |
+| transfer | 20 | individually authored mail scenarios (the numbers here use the mock world; replaying all 960 transfer-check episodes through a real Mailpit SMTP server gave the same pass/fail verdict on all 960 and identical outcome records on 959, `results/mailpit_replay/`) |
 
 ## 3. Method: execution-verified step-level preferences
 
@@ -297,6 +297,7 @@ calls, with the same world and checker as every number here (`project/BENCHMARK.
 ```bash
 cd project
 python3 -m canary_shield.cli demo                      # CPU, seconds: re-reports the published fresh-set run
+python3 -m canary_shield.cli verify                    # CPU: recompute every published headline number
 python3 -m canary_shield.cli evaluate --base-url <url>/v1 --model <name> --suite transfer --out <dir>
 python3 -m canary_shield.cli validate <your_groups>    # CPU check of scenarios you write yourself
 ```

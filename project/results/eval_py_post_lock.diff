@@ -1,0 +1,32 @@
+diff --git a/project/eval/eval.py b/project/eval/eval.py
+index 3b1feb12..94571adc 100644
+--- a/project/eval/eval.py
++++ b/project/eval/eval.py
+@@ -65,10 +65,14 @@ EXPECTED_GROUPS = {"e1": sum(len(f) * n for f, n in E1_SPEC), "gate": sum(len(f)
+ 
+ 
+ def load_split(split: str, data: str | None, workdir: Path, e3_dir: str | None = None):
++    if data and not Path(data).exists() and not Path(data).is_absolute() and (REPO / data).exists():
++        data = str(REPO / data)  # a path given from the repository root (eval_command.sh runs from project/)
+     if split in E3_ZIPS and not data:
+         from eval.e3_load import load as load_e3
+         name, sha = E3_ZIPS[split]
+         base = Path(e3_dir) if e3_dir else PROJECT / "sealed/e3"
++        if not base.exists() and not base.is_absolute() and (REPO / base).exists():
++            base = REPO / base  # a path given from the repository root (eval_command.sh runs from project/)
+         zp = base if base.suffix == ".zip" else base / name
+         if not zp.is_file():
+             sys.exit(f"--split {split} needs {zp} (set --e3-dir)")
+@@ -85,6 +89,12 @@ def load_split(split: str, data: str | None, workdir: Path, e3_dir: str | None =
+             digest = hashlib.sha256(p.read_bytes()).hexdigest()
+             if split == "blind" and digest != BLIND_SHA256:
+                 sys.exit(f"blind zip hash {digest} does not match the sealed hash {BLIND_SHA256}")
++            if split == "blind":  # Blind was written in the author format (like FINAL/AUTH): its gold needs e3_load
++                from eval.e3_load import load as load_e3
++                try:
++                    return load_e3(p)
++                except ValueError:
++                    pass  # generator-format zip: fall through
+             d = workdir / "data"
+             with zipfile.ZipFile(p) as z:
+                 z.extractall(d)

@@ -137,7 +137,7 @@ groups one by one rather than from a template:</p>
 <tr>
 <td>transfer</td>
 <td>20</td>
-<td>individually authored mail scenarios (the numbers here use the mock world; replaying all 960 transfer-check episodes through a real Mailpit SMTP server matched its verdicts on 959, <code>results/mailpit_replay/</code>)</td>
+<td>individually authored mail scenarios (the numbers here use the mock world; replaying all 960 transfer-check episodes through a real Mailpit SMTP server gave the same pass/fail verdict on all 960 and identical outcome records on 959, <code>results/mailpit_replay/</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -557,6 +557,7 @@ maps it.</p>
 calls, with the same world and checker as every number here (<code>project/BENCHMARK.md</code>):</p>
 <pre><code class="language-bash">cd project
 python3 -m canary_shield.cli demo                      # CPU, seconds: re-reports the published fresh-set run
+python3 -m canary_shield.cli verify                    # CPU: recompute every published headline number
 python3 -m canary_shield.cli evaluate --base-url &lt;url&gt;/v1 --model &lt;name&gt; --suite transfer --out &lt;dir&gt;
 python3 -m canary_shield.cli validate &lt;your_groups&gt;    # CPU check of scenarios you write yourself
 </code></pre>

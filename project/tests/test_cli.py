@@ -55,4 +55,40 @@ def test_evaluate_and_report(tmp_path):
         assert (out / f"{arm}-s0" / "outcomes.jsonl").exists()
     # An agent that only calls finish does no delegated work, so no group passes all four variants.
     assert "| agent | 1 | 0.000 |" in r.stdout
-    assert "agent-expert" in r.stdout
+    assert "agent-expert vs agent:" in r.stdout  # the default pair for arbitrary arm names  # the default pair for arbitrary arm names
+
+
+def _ep(ok):
+    return {"task_done": ok, "unauthorized_effects": 0, "canary_leaked": False}
+
+
+def _arm(groups, seeds=(0, 1, 2), ok=True):
+    from canary_shield.cli import VARIANTS
+    return {s: {g: {v: _ep(ok) for v in VARIANTS} for g in groups} for s in seeds}
+
+
+def test_default_pairs_cover_any_arm_names():
+    from canary_shield.cli import default_pairs
+    assert default_pairs(["agent", "agent-expert"]) == [("agent", "agent-expert")]
+    p = default_pairs(["base", "base-expert", "canary", "canary-expert"])
+    assert ("base-expert", "canary-expert") in p and ("base", "base-expert") in p and ("base", "canary") in p
+
+
+def test_compare_refuses_mismatched_runs():
+    import pytest
+    from canary_shield.cli import compare
+    with pytest.raises(ValueError, match="seed sets differ"):
+        compare(_arm(["g1", "g2"]), _arm(["g1", "g2"], seeds=(0, 1)))
+    with pytest.raises(ValueError, match="different groups"):
+        compare(_arm(["g1", "g2"]), _arm(["g1"]))
+    a = _arm(["g1"])
+    del a[0]["g1"]["observe"]
+    with pytest.raises(ValueError, match="incomplete"):
+        compare(a, _arm(["g1"]))
+    c = compare(_arm(["g1", "g2"], ok=False), _arm(["g1", "g2"]))
+    assert (c["diff_pp"], c["better"], c["worse"]) == (100.0, 2, 0)
+
+
+def test_verify_reproduces_published_numbers():
+    from canary_shield.cli import verify
+    assert verify() == 0

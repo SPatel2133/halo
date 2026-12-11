@@ -58,7 +58,8 @@ were never evaluated, selected or shipped. The locked adapter and prompt above a
 Wording: "hand-written" above means written one group at a time by separately briefed LLM authoring sessions, not
 by humans and not from a template (TECH_REPORT §8).
 
-`eval/eval.py` changed twice after the lock, so its hash above no longer matches (now `837c71b5…`): the Blind loader
+`eval/eval.py` changed twice after the lock, so its hash above no longer matches (now `837c71b5af253f5a7a49a473f799c6314f08a8497e7d3e63effea8c64b1c43e4`; the full diff is
+`results/eval_py_post_lock.diff`, 10 added lines, nothing removed): the Blind loader
 fix (6f9a0bd9, reads the author-format zip with the FINAL/AUTH loader) and path resolution for arguments given from
 the repository root (183289e6). Neither touches the world, the checker (hash unchanged) or the scoring; FINAL and AUTH
 were scored before both.
