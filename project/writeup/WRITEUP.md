@@ -297,7 +297,7 @@ calls, with the same world and checker as every number here (`project/BENCHMARK.
 ```bash
 cd project
 python3 -m canary_shield.cli demo                      # CPU, seconds: re-reports the published fresh-set run
-python3 -m canary_shield.cli verify                    # CPU: recompute every published headline number
+python3 -m canary_shield.cli verify                    # CPU: recompute published arm means + prompted contrasts
 python3 -m canary_shield.cli evaluate --base-url <url>/v1 --model <name> --suite transfer --out <dir>
 python3 -m canary_shield.cli validate <your_groups>    # CPU check of scenarios you write yourself
 ```

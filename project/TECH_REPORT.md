@@ -123,7 +123,8 @@ in the table above, §6.2 and `results/tx2hold/`.
 | closed-loop, DEVMAIL (sealed-style authored set, 3 seeds) | 0.775 | — | 0.475 | — | 0.833 | no, −30.0 pp |
 
 For v4-D checkpoint 24 against base+prompt, the only candidate measured on every row, both signals drawn from the
-training distribution favour v4-D and every independently authored set rejects it; the probe also keeps rising with
+training distribution favour v4-D and every independently authored set measured a lower point estimate (tx2hold's
+interval includes zero); the probe also keeps rising with
 steps (c36), but c36 had no closed-loop run, so we do not claim when transfer began to fail. The shipped adapter was chosen on DEVMAIL, so its 0.833 there is selection data, not a test (§6.2).
 
 **The shipped dose (post-lock transfer check, pre-registered in LOCK.md before running).** The locked v3x A-s2

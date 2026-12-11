@@ -92,3 +92,32 @@ def test_compare_refuses_mismatched_runs():
 def test_verify_reproduces_published_numbers():
     from canary_shield.cli import verify
     assert verify() == 0
+
+
+def _copy_results(tmp_path):
+    import shutil
+    from canary_shield.cli import PUBLISHED, ROOT
+    for _, rel, *_ in PUBLISHED:
+        shutil.copytree(ROOT / rel, tmp_path / rel, ignore=shutil.ignore_patterns("*.log", "trajectories.jsonl", "adapter"))
+    return tmp_path
+
+
+def test_verify_rejects_a_missing_seed(tmp_path):
+    from canary_shield.cli import verify
+    root = _copy_results(tmp_path)
+    import shutil
+    shutil.rmtree(root / "results/transfer_check/challenge/base-s2")
+    assert verify(root) == 1
+
+
+def test_verify_rejects_duplicate_and_dropped_episodes(tmp_path):
+    from canary_shield.cli import verify
+    root = _copy_results(tmp_path)
+    f = root / "results/fresh_check/canary-expert-s1/outcomes.jsonl"
+    lines = f.read_text().splitlines()
+    f.write_text("\n".join(lines + lines[:1]) + "\n")  # duplicated episode
+    assert verify(root) == 1
+    f.write_text("\n".join(lines[1:]) + "\n")  # dropped variant
+    assert verify(root) == 1
+    f.write_text("\n".join(lines) + "\n")
+    assert verify(root) == 0

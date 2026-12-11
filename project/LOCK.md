@@ -61,7 +61,8 @@ by humans and not from a template (TECH_REPORT §8).
 `eval/eval.py` changed twice after the lock, so its hash above no longer matches (now `837c71b5af253f5a7a49a473f799c6314f08a8497e7d3e63effea8c64b1c43e4`; the full diff is
 `results/eval_py_post_lock.diff`, 10 added lines, nothing removed): the Blind loader
 fix (6f9a0bd9, reads the author-format zip with the FINAL/AUTH loader) and path resolution for arguments given from
-the repository root (183289e6). Neither touches the world, the checker (hash unchanged) or the scoring; FINAL and AUTH
+the repository root (183289e6). Neither changes the scoring function or the world, and the checker's hash is unchanged; the Blind fix restores correct
+gold-label loading for the author-format zip; FINAL and AUTH
 were scored before both.
 
 ## Fresh-set check (written Dec 11, before any run on this set)

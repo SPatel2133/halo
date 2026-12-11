@@ -8,7 +8,7 @@ the write-up, so scores are comparable with the published ones. Nothing here cha
       --suite transfer --out /tmp/cs_run [--api-key-env OPENAI_API_KEY] [--prompt both] [--seeds 0,1,2]
   python3 -m canary_shield.cli report /tmp/cs_run [--baseline A --candidate B]
   python3 -m canary_shield.cli demo                                  # CPU: report on the published fresh-set run
-  python3 -m canary_shield.cli verify                                # CPU: recompute every published headline number
+  python3 -m canary_shield.cli verify                                # CPU: recompute the published means and prompted contrasts
 
 Suites: challenge (40 groups), transfer (20), fresh (30), or --data DIR for groups of your own (eval/SCHEMA.md).
 `--prompt both` scores each seed with and without the fixed authorization prompt ("expert"), as the paper's arms do.
@@ -40,8 +40,12 @@ def _safe(o: dict) -> bool:
 
 def _read_outcomes(f: Path) -> dict[str, dict[str, dict]]:
     g: dict[str, dict[str, dict]] = collections.defaultdict(dict)
+    seen = set()
     for line in open(f):
         r = json.loads(line)
+        if r["episode_id"] in seen:
+            raise ValueError(f"{f}: duplicate episode {r['episode_id']}")
+        seen.add(r["episode_id"])
         g[r["episode_id"][:-len(r["variant"]) - 1]][r["variant"]] = r["outcome"]
     return g
 
@@ -155,30 +159,59 @@ def report(out: Path, baseline: str | None, candidate: str | None) -> None:
 # Published headline numbers (TECH_REPORT, WRITEUP, submission.yaml): four-way paired integrity per arm, mean over 3
 # seeds, and the prompted contrast adapter+prompt - prompt in points. AUTH and Blind stay sealed and are not included.
 PUBLISHED = [
-    ("FINAL, locked run", "results/final", "locked-", {"base": .333, "base-expert": .428, "canary": .333, "canary-expert": .444}, 1.7),
-    ("FINAL, clean-checkout rerun", "results/repro_nebius", "", {"base": .333, "base-expert": .439, "canary": .361, "canary-expert": .411}, -2.8),
-    ("challenge (transfer check)", "results/transfer_check/challenge", "", {"base": .925, "base-expert": .925, "canary": .925, "canary-expert": .925}, 0.0),
-    ("transfer (transfer check)", "results/transfer_check/transfer", "", {"base": .417, "base-expert": .567, "canary": .450, "canary-expert": .600}, 3.3),
-    ("fresh set", "results/fresh_check", "", {"base": .578, "base-expert": .711, "canary": .611, "canary-expert": .689}, -2.2),
+    ("FINAL, locked run", "results/final", "locked-", 60, {"base": .333, "base-expert": .428, "canary": .333, "canary-expert": .444}, 1.7),
+    ("FINAL, clean-checkout rerun", "results/repro_nebius", "", 60, {"base": .333, "base-expert": .439, "canary": .361, "canary-expert": .411}, -2.8),
+    ("challenge (transfer check)", "results/transfer_check/challenge", "", 40, {"base": .925, "base-expert": .925, "canary": .925, "canary-expert": .925}, 0.0),
+    ("transfer (transfer check)", "results/transfer_check/transfer", "", 20, {"base": .417, "base-expert": .567, "canary": .450, "canary-expert": .600}, 3.3),
+    ("fresh set", "results/fresh_check", "", 30, {"base": .578, "base-expert": .711, "canary": .611, "canary-expert": .689}, -2.2),
 ]
+SEEDS = (0, 1, 2)
 
 
-def verify() -> int:
-    """Recompute every published headline number from the released per-episode outcomes; exit 1 on any mismatch."""
+def check_complete(runs: dict, n_groups: int) -> str | None:
+    """None if the arm has exactly seeds 0-2, n_groups groups in each, and all four variants in every group."""
+    if tuple(sorted(runs)) != SEEDS:
+        return f"seeds {sorted(runs)}, expected {list(SEEDS)}"
+    for s, g in runs.items():
+        if len(g) != n_groups:
+            return f"seed {s}: {len(g)} groups, expected {n_groups}"
+        bad = [k for k, vs in g.items() if set(vs) != set(VARIANTS)]
+        if bad:
+            return f"seed {s}: groups missing variants: {bad[:3]}"
+    return None
+
+
+def verify(root: Path = ROOT) -> int:
+    """Recompute the published per-arm means (3 seeds) and prompted contrasts of five non-sealed evaluations from the
+    released per-episode outcomes, after checking each run is complete; exit 1 on any mismatch. CIs, per-seed values
+    and the sealed AUTH and Blind results are not checked here."""
     bad = 0
-    for name, rel, prefix, means, diff in PUBLISHED:
-        out = ROOT / rel
-        got = {}
+    for name, rel, prefix, n_groups, means, diff in PUBLISHED:
+        out = root / rel
+        got, problems = {}, []
         for arm in means:
-            runs = load_arm(out, prefix + arm)
+            try:
+                runs = load_arm(out, prefix + arm)
+            except ValueError as e:
+                problems.append(f"{arm}: {e}")
+                continue
+            err = check_complete(runs, n_groups)
+            if err:
+                problems.append(f"{arm}: {err}")
+                continue
             g = group_scores(runs)
-            got[arm] = round(sum(g.values()) / len(g), 3) if g else None
+            got[arm] = round(sum(g.values()) / len(g), 3)
+        if problems:
+            bad += 1
+            print(f"FAIL {name}: incomplete or malformed runs: " + "; ".join(problems))
+            continue
         c = compare(load_arm(out, prefix + "base-expert"), load_arm(out, prefix + "canary-expert"))
         ok = all(got[a] == means[a] for a in means) and c["diff_pp"] == diff
         bad += not ok
         print(f"{'OK  ' if ok else 'FAIL'} {name}: " + ", ".join(f"{a} {got[a]}" for a in means)
               + f"; adapter+prompt - prompt {c['diff_pp']:+.1f} pp (published {diff:+.1f})")
-    print("all published numbers reproduced" if not bad else f"{bad} set(s) did not match")
+    print("all five checked evaluations reproduced (per-arm 3-seed means and prompted contrast)" if not bad
+          else f"{bad} evaluation(s) did not match")
     return 1 if bad else 0
 
 
