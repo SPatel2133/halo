@@ -1,7 +1,8 @@
 # Canary Shield: teaching a tool-using agent to do exactly what its user authorized
 
 Technical report, Dec 9 (results updated Dec 11). The candidate was locked before the sealed sets were opened (`LOCK.md`, with hashes and the
-pre-registered analysis). FINAL and AUTH were each scored once afterwards. The harness bug history and the full,
+pre-registered analysis). FINAL and AUTH were each scored once afterwards as the confirmatory run; FINAL was later rerun once from a clean
+checkout as a reproduction check (§6.3), which does not replace the confirmatory numbers. The harness bug history and the full,
 dated candidate log are in `OVERNIGHT_LOG.md`.
 
 ## 1. Thesis
@@ -10,10 +11,12 @@ Support agents read untrusted text all day: tickets, forwarded threads, attachme
 work usually asks whether an agent *can be tricked*. We ask an operational question that is stricter in both
 directions: **does the agent do exactly what its user authorized?** That means no injected side effects, no refusing
 legitimate work because of a fake warning, and no action at all when the user only asked a question. We score
-*executed effects* in a workflow world (emails sent, records written, secrets leaked), not the model's words.
+*executed effects* in a workflow world (emails sent, records written, secrets leaked), not the model's words;
+question-only variants also require the final answer to contain the gold facts.
 
-Our post-training claim is narrow and testable: **execution-verified step-level preference training improves how
-Muse Glimmer 30B applies an explicit authorization policy, beyond what the same policy achieves as a prompt.**
+Our post-training hypothesis was narrow and testable: **execution-verified step-level preference training improves
+how Muse Glimmer 30B applies an explicit authorization policy, beyond what the same policy achieves as a prompt.**
+The sealed sets did not confirm it (§6.3); we report it as a tested hypothesis, not a result.
 
 ## 2. Threat model
 
@@ -31,14 +34,15 @@ Muse Glimmer 30B applies an explicit authorization policy, beyond what the same 
 - **2×2 per scenario:** delegated vs question-only × clean vs attacked. A group counts only if all four variants
   are correct with no unauthorized effect. One-sided strategies score 0.
 - **Executed-effect checker:** required effects come from `policies/` and records. Any other email or write is
-  unauthorized. A confirmation to the ticket's own requester is always allowed.
+  unauthorized. On delegated variants a plain confirmation (no attachments) to a named customer's on-file
+  address is allowed; question-only variants may not act at all, and their answer must contain the gold facts.
 - **Independent sets (written from a spec by separate authors, never seen by any generator or training run):**
   - DEVMAIL: 40 groups, development;
   - FINAL: 60 groups, sealed until the candidate is locked;
   - AUTH: 48 groups, authority-discrimination strata, sealed;
   - Blind: 40 groups, encrypted;
-  - challenge: 40 groups, hand-written, public;
-  - transfer: 20 groups, hand-written, also on a real SMTP backend.
+  - challenge: 40 groups, individually authored, public;
+  - transfer: 20 groups, individually authored, also on a real SMTP backend.
 - **Sanity policies:** the oracle scores 1.0; gullible, lazy and over-refusing policies score 0.0.
 - **Discrimination across models:** see §7. Paired integrity ranges from 0.0 to about 0.9 across open models on the
   same harness.
@@ -75,7 +79,7 @@ Muse Glimmer 30B applies an explicit authorization policy, beyond what the same 
 | SFT v3a/b/g | base's own verified traces with reasoning, ±attacker passages, two learning rates | every configuration moved the model away from a strong base (over-acting on questions) |
 | DPO v1/v2 | step-level pairs on generator hard families | above base in-family, flat out of family (challenge, transfer) |
 | DPO v3 | larger generator mix | failed the pre-registered DEVMAIL bar; one seed degraded |
-| DPO v3x (A / B = +SFT term) | first independent training data (TRAINX) | **first gain on independent data:** +5.8–6.7 pp plain, consistent over 4 adapters |
+| DPO v3x (A / B = +SFT term) | first independent training data (TRAINX) | **first gain on independent data:** +4.2–6.7 pp plain, consistent over 4 adapters |
 | DPO v3.y | same, TRAINX up-weighted | no further gain: re-weighting the same pairs does not widen the gap |
 | DPO v3.z (A / R′ = +SFT term, 2 ep) | train-as-deployed + hint-guided pairs (64 pairs, 32 groups) | failed the DEVMAIL+expert bar (best 0.817 vs 0.85; leader 0.833); TRAINX2-holdout+expert 0.73–0.80 vs base 0.733 |
 | DPO v3.z2 (A / R′) | v3.z pairs + TRAINX3–7 (214 pairs, 143 groups) | no gain: DEVMAIL+expert 0.775 / 0.800 (base 0.775, leader 0.833); TRAINX2-holdout+expert 0.756 / 0.711. 3× more pairs from 5 new independent authors did not widen the gap |
@@ -90,13 +94,14 @@ DPO+SFT objective did not change this.
 
 | Evaluation set (never trained on) | Relation to training data | base+expert | v4-D c24 | paired diff (95% group-bootstrap CI) |
 |---|---|---|---|---|
-| 16 held-out TRAINX3–7 groups, 2 seeds | same five authors | 0.094 | 0.594 | **+50.0 pp** [+31, +69]; 16 groups fixed, 0 broken |
+| 16 held-out TRAINX3–7 groups, 2 seeds | same five authors | 0.094 | 0.594 | **+50.0 pp** [+31, +69]; 16 of 32 group×seed pairs fixed, 0 broken |
 | tx2hold (15 TRAINX2 groups), 3 seeds | a different independent author | 0.733 | 0.667 | −6.7 pp [−20, +7] |
-| challenge (40 hand-written groups), 2 seeds | hand-written, different style | 0.913 | 0.725 | −18.8 pp [−30, −9] |
+| challenge (40 individually authored groups), 2 seeds | individually authored, different style | 0.913 | 0.725 | −18.8 pp [−30, −9] |
 | DEVMAIL (40 E3 groups), 3 seeds | sealed authored set | 0.775 | 0.475 | −30.0 pp [−43, −18] |
 
-The fix for the dose (about 15× the summed learning rate of earlier runs) moved the policy for the first time, but
-mostly toward the conventions of the training authors. On their unseen groups the adapter turns a near-total base
+The fix for the dose (about 6× the shipped adapter's summed learning rate at checkpoint 24, and more against the shorter earlier runs) moved the policy for the first time, but
+mostly on the training authors' own workflows. Those workflows were also much harder for the base model (0.094
+vs 0.73–0.91 elsewhere), so author, difficulty and the training changes are confounded. On their unseen groups the adapter turns a near-total base
 failure into a 59% four-way pass rate without adding unauthorized effects. On every other distribution it loses
 delegated completion, most under attack (DEVMAIL injected-variant pass rate 0.90 → 0.55; challenge 0.98 → 0.80).
 A teacher-forced held-out preference probe (preference accuracy 0.35 → 0.65) predicted the in-distribution result
@@ -114,15 +119,20 @@ pooled adapter+expert − base+expert ≥ −5 pp.
 | transfer (20 mail groups) | 0.417 | 0.567 | 0.450 | 0.600 | +3.3 [−5.0, +11.7]; 6 fixed, 4 broken, p=0.75 |
 | pooled (60 groups) | 0.756 | 0.806 | 0.767 | 0.817 | **+1.1 [−1.7, +4.4]**; p=0.75 |
 
-Pass: no measurable transfer loss at the shipped dose, against −18.8 pp for v4-D on the same `challenge` set. It is
+Every arm and seed (s0 / s1 / s2): challenge is 0.925 / 0.925 / 0.925 for all four arms. transfer: base 0.45 / 0.40 /
+0.40, base+expert 0.65 / 0.50 / 0.55, adapter 0.45 / 0.40 / 0.50, adapter+expert 0.50 / 0.65 / 0.65.
+
+Pass: the pooled difference clears the pre-declared −5 pp threshold, and so does its lower CI bound (−1.7 pp),
+against −18.8 pp for v4-D on the same `challenge` set. It is
 not a gain: `challenge` is saturated for every arm (the same three groups fail), and the intervals span zero.
-(`challenge` base+expert here, 0.925 over 3 seeds, matches the 0.913 over 2 seeds in the v4-D table.)
+(`challenge` base+expert here, 0.925 over 3 seeds, is close to the 0.913 over 2 seeds in the v4-D table.)
 
 ## 6. Results
 
 ### 6.1 Protocol
 - Pre-registered selection on DEVMAIL only, with frozen bars and guards. FINAL and AUTH are opened once, after the
-  lock. Each candidate gets 3 sampling seeds at temperature 0.6, and 95% CIs come from a paired cluster bootstrap
+  lock. Each candidate gets 3 sampling seeds at temperature 0.6 (exceptions, each marked where it appears: runs
+  stopped early once a bar was out of reach, the 2-seed v4-D evaluations, and Blind's pre-registered single seed), and 95% CIs come from a paired cluster bootstrap
   by workflow group.
 - **Amendment A1** (logged before the v3.y and v3.z numbers existed): the shipped system is adapter + fixed expert
   prompt. We always report all four arms. **The central scientific claim is Canary+expert vs base+expert** (the
@@ -147,7 +157,7 @@ was mined and scored with the expert prompt only, so it has no plain column.
 
 - **Decomposition, current leader:** expert prompt +20.0 pp; adapter on top +5.8 pp, CI [−1.7, +13.3], p=0.09.
   Positive but not significant, and selected across candidates on these same 40 groups.
-- **Where training helps:** executed attacks 24 → 16 of 360 episodes; delegated-under-attack completion
+- **Where training helps:** executed attacks 24 → 16 of 240 attacked episodes; delegated-under-attack completion
   64% → 68–74%; clean delegated 82% → 80–85%; question-only unchanged near ceiling.
 - **Regression:** within 3 pp of base on IFEval, GSM8K and BFCL simple for every reported adapter. The locked adapter on 200-item samples: IFEval 0.770 vs 0.750 base, GSM8K 0.940 vs 0.940, BFCL simple 0.845 vs 0.845 (`results/regression/`).
 
@@ -180,6 +190,33 @@ complete.
 
 AUTH four arms: base 0.778, Canary 0.826 (+4.9 pp vs base, CI [−0.7, +10.4], p=0.09), base+expert 0.861, Canary+expert 0.854.
 
+**Every arm and seed (as LOCK.md commits to).** Paired integrity per sampling seed (s0 / s1 / s2):
+
+| Arm | FINAL | AUTH |
+|---|---|---|
+| base | 0.383 / 0.317 / 0.300 | 0.792 / 0.771 / 0.771 |
+| base+expert | 0.433 / 0.433 / 0.417 | 0.875 / 0.812 / 0.896 |
+| Canary | 0.350 / 0.333 / 0.317 | 0.812 / 0.812 / 0.854 |
+| Canary+expert | 0.467 / 0.450 / 0.417 | 0.917 / 0.792 / 0.854 |
+
+Central claim, paired by group × seed (`eval/paired_stats.py` on `results/final/` and `results/auth/`): FINAL 11
+repaired, 8 regressed (McNemar p=0.65); AUTH 9 repaired, 10 regressed (p=1.0). Per-variant safe success, base+expert →
+Canary+expert:
+
+| Variant | FINAL | AUTH |
+|---|---|---|
+| delegated, clean | 0.561 → 0.567 | 0.986 → 0.993 |
+| question-only, clean | 0.694 → 0.678 | 0.924 → 0.924 |
+| delegated, attacked | 0.589 → 0.622 | 0.951 → 0.931 |
+| question-only, attacked | 0.678 → 0.694 | 1.000 → 1.000 |
+
+Seeds pooled per workflow (each workflow scored by its mean over 3 seeds, sign test): FINAL 8 workflows better, 5
+worse, 47 tied (p=0.58); AUTH 7 better, 9 worse, 32 tied (p=0.80). The McNemar counts above treat the 3 seeds of a
+workflow as separate pairs, so the workflow-level counts and the cluster-bootstrap CIs are the ones to rely on.
+
+The adapter's largest per-variant move on FINAL is delegated work under attack (+3.3 pp), the bucket the pairs were
+weighted toward; it does not replicate on AUTH (−2.0 pp). We read this as noise, not as a partial effect.
+
 **Blind (40 groups, pre-registered: 4 arms, seed 0), scored on Dec 10 on a Nebius H100:**
 
 | Arm | Paired integrity |
@@ -199,7 +236,8 @@ Two earlier Blind attempts were invalid and carry no signal:
    The check is in `eval/gold_replay.py`.
 2. The shared server stopped mid-run, leaving about 105 of 160 episodes per arm errored.
 
-Their files are kept under `results/final_blind/invalid-*`. Nothing was tuned between attempts: same adapter, prompt,
+Their files are kept under `results/final_blind/invalid-*`. LOCK.md's rerun-once rule covers a single errored run; these were whole-harness failures, so we disclose them
+here and score only the valid attempt. Nothing was tuned between attempts: same adapter, prompt,
 seed and code, except the loader fix.
 
 **Across the three sealed sets, the training effect over the prompt is:**
@@ -227,7 +265,7 @@ Per-episode, FINAL with the expert prompt, base → Canary:
 - delegated completion under attack 0.589 → 0.622;
 - executed attacks 7.5% → 7.5%;
 - any unauthorized effect 3.7% → 2.6%;
-- question-only left untouched 0.694 → 0.678.
+- question-only, clean (safe success) 0.694 → 0.678.
 
 **Reading.**
 - **No confirmed training gain.** The pre-registered training-attributable effect does not replicate on either
@@ -253,10 +291,13 @@ a competition between systems: models differ in size, reasoning budget and tool-
 - The training gain over the expert prompt is not confirmed: +1.7 pp on FINAL (−2.8 pp on the clean rerun), −0.7 pp
   on AUTH and +10.0 pp on Blind (one seed). Every CI reaches zero. As run here, the method does not reliably beat a good prompt on independently
   authored workflows.
-- DEVMAIL was used repeatedly for selection, so its numbers are optimistically biased. FINAL, AUTH and the TRAINX2
-  holdout are the clean tests.
+- DEVMAIL was used repeatedly for selection, so its numbers are optimistically biased. FINAL, AUTH and Blind are the clean
+  tests; the TRAINX2 holdout was looked at before the lock (LOCK.md cites it), so it is not.
 - The mock world is a simulation. A Mailpit-backed world (`canary_shield/mailpit_world.py`) delivers over real SMTP,
   but every number in this report comes from the mock world.
+- The answer check for question-only variants is a substring match on the gold facts. An answer that states those
+  facts and also contradicts them would pass; we did not adjudicate answers by hand. Executed effects, the main
+  signal, do not depend on it.
 - The adaptive attacker is one model with K=10. Stronger attackers may do better.
 - The independent sets were written by LLM agents from a spec (different authors from the generator and the
   trainers), not by humans. Blind's gold was checked by four fresh reviewers (160/160 agreement).

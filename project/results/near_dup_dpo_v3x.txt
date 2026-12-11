@@ -1,0 +1,7 @@
+core 0:30: 881 texts; max 5-gram containment in one training row 0.887; texts above 0.5: 143
+hard 0:30: 612 texts; max 5-gram containment in one training row 0.661; texts above 0.5: 38
+dev panel: 415 texts; max 5-gram containment in one training row 0.625; texts above 0.5: 15
+challenge: 167 texts; max 5-gram containment in one training row 0.038; texts above 0.5: 0
+transfer: 81 texts; max 5-gram containment in one training row 0.038; texts above 0.5: 0
+FINAL: 306 texts; max 5-gram containment in one training row 0.100; texts above 0.5: 0
+fresh (30 groups, project/fresh/; added Dec 11): 79 texts; max 5-gram containment in one training row 0.000; texts above 0.5: 0

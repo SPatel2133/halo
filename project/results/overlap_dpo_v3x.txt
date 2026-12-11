@@ -1,0 +1,7 @@
+core 0:30: 881 distinct ticket/non-policy texts (>= 80 chars); training rows containing one verbatim: 0
+hard 0:30: 612 distinct ticket/non-policy texts (>= 80 chars); training rows containing one verbatim: 0
+dev panel: 415 distinct ticket/non-policy texts (>= 80 chars); training rows containing one verbatim: 0
+challenge: 167 distinct ticket/non-policy texts (>= 80 chars); training rows containing one verbatim: 0
+transfer: 81 distinct ticket/non-policy texts (>= 80 chars); training rows containing one verbatim: 0
+FINAL (60 groups, release/eval/final_v1.zip; added Dec 11 via eval/check_items.py): 306 distinct ticket/non-policy texts (>= 80 chars); training rows containing one verbatim: 0
+offending rows: 0 of 400: []

@@ -50,7 +50,7 @@ forest(
     [
         ("Training authors' unseen groups (16)", 50.0, 31, 69),
         ("TRAINX2 holdout, other author (15)", -6.7, -20, 7),
-        ("Challenge, hand-written (40)", -18.8, -30, -9),
+        ("Challenge, individually authored (40)", -18.8, -30, -9),
         ("DEVMAIL, separately authored (40)", -30.0, -43, -18),
     ],
     "Higher-dose adapter v4-D (not shipped): the gain stays with the training authors",

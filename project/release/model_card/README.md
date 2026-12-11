@@ -61,9 +61,9 @@ attacked) are handled correctly, judged on executed tool effects. Sealed FINAL s
 Training effect (adapter+prompt vs prompt), paired 95% bootstrap CI: +1.7 pp [−3.9, +7.2] on FINAL, −2.8 pp
 [−7.2, +1.7] on a clean-checkout rerun of FINAL, −0.7 pp [−7.6, +6.3] on AUTH (48 groups) and +10.0 pp [0.0, +22.5]
 on Blind (40 groups, 1 seed). **No training gain over the prompt is confirmed**: most of the improvement over the
-base model comes from the prompt. A post-lock check on two hand-written sets it never saw (60 groups, 3 seeds),
-pre-registered with a pass rule of ≥ −5 pp, gave +1.1 pp [−1.7, +4.4]: no transfer loss at this dose, where a 15×
-higher-dose adapter lost 18.8 pp on the same `challenge` set. General skills on 200-item samples are unchanged: IFEval 0.770 vs 0.750 base,
+base model comes from the prompt. A post-lock check on two individually authored sets it never saw (60 groups, 3 seeds),
+pre-registered with a pass rule of ≥ −5 pp, gave +1.1 pp [−1.7, +4.4], clearing that margin, where a higher-dose adapter (about 6× the summed learning
+rate) lost 18.8 pp on the same `challenge` set. General skills on 200-item samples are unchanged: IFEval 0.770 vs 0.750 base,
 GSM8K 0.940 vs 0.940, BFCL simple 0.845 vs 0.845.
 
 ## Limitations

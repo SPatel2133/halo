@@ -49,3 +49,30 @@ whether the shipped, lower-dose adapter avoids that loss.
   transfer loss at the shipped dose; it is not a claim of improvement.
 - **Reporting:** every arm and seed, whatever the result, in `results/transfer_check/`, the write-up and TECH_REPORT.
   Runs that error are rerun once with the same seed. Nothing is retrained or reselected after this.
+
+## Addendum (Dec 11, after the transfer check)
+The only training after the lock was the manifest's `run.command` smoke check: the same recipe for 3 optimizer steps
+at `max_length` 4096, run twice on one H100 to show the command works (`results/run_command_check/`). Those adapters
+were never evaluated, selected or shipped. The locked adapter and prompt above are unchanged.
+
+Wording: "hand-written" above means written one group at a time by separately briefed LLM authoring sessions, not
+by humans and not from a template (TECH_REPORT §8).
+
+## Fresh-set check (written Dec 11, before any run on this set)
+
+**Why:** an external review found the post-lock transfer check weak (two thirds of its groups are saturated for
+every arm). This adds one more held-out test on harder, newly written workflows. It does not replace FINAL, which
+stays the primary confirmatory result.
+
+- **Set:** `project/fresh/`, 30 groups, frozen at hash `fe85b9fbf35db767e5372103005041f86bd86ade018157b4a13aecece01a293a`
+  (see `fresh/README.md`: author, brief, checks). Never trained on, never used for selection; the adapter is the
+  locked v3x A-s2, unchanged.
+- **Command:** `bash project/eval/eval_command.sh Theelunar/canary-shield-muse-glimmer-lora custom <out> --data
+  project/fresh` in the Halo 1.3.0 vLLM image on one H100: four arms, seeds 0, 1, 2, temperature 0.6.
+- **Primary contrast:** adapter+expert − base+expert, paired four-way integrity, 95% cluster bootstrap by workflow
+  group (`eval/paired_stats.py`), plus workflow-level counts with seeds pooled (better / worse / tied, sign test).
+- **Reading:** a training gain is claimed only if the 95% CI excludes zero. Otherwise the result is reported as not
+  confirming one, in either direction. Secondary: the other three contrasts, executed attacks, per-variant rates.
+- **Reporting:** every arm and seed, whatever the result, in `results/fresh_check/`, the write-up and TECH_REPORT.
+  An errored run is rerun once with the same seed. Nothing is retrained, reselected or edited after this.
+

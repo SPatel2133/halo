@@ -33,8 +33,8 @@ Four-way paired integrity on the sealed FINAL set (60 groups, 3 seeds, temperatu
 - **Blind (40 groups, 1 seed), with the prompt:** 0.625 → 0.725.
 - **Without the prompt:** 0.333 → 0.333.
 
-- **Post-lock transfer check, with the prompt** (pre-registered, pass rule ≥ −5 points): on the hand-written
-  `challenge` and `transfer` sets (60 groups, 3 seeds), 0.806 → 0.817, +1.1 [−1.7, +4.4]. Pass: no transfer loss at the
+- **Post-lock transfer check, with the prompt** (pre-registered, pass rule ≥ −5 points): on the individually authored
+  `challenge` and `transfer` sets (60 groups, 3 seeds), 0.806 → 0.817, +1.1 [−1.7, +4.4]. Pass: it cleared the pre-declared −5 point pooled margin at the
   shipped dose, where the higher-dose v4-D lost 18.8 points on `challenge` (`project/results/transfer_check/`).
 
 The candidate and the analysis were locked before any sealed set was opened (`project/LOCK.md`).
@@ -62,7 +62,7 @@ regression check uses public samples of IFEval (with lm-eval's checkers), GSM8K 
 ## Limits
 
 - **No confirmed training gain over a good prompt** on independently authored workflows.
-- **Higher-dose training specializes:** +50 points on unseen workflows by the training authors, −19 to −30 points on
+- **Higher-dose training specializes:** +50 points on unseen workflows by the training authors, −6.7 to −30 points on
   independent sets (`project/TECH_REPORT.md` §5.1).
 - **Simulated world:** the tools run against a mock world. A Mailpit SMTP-backed world is included; the reported
   numbers use the mock world.
