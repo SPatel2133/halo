@@ -1,6 +1,9 @@
 """Sanity checks with scripted agents: the metrics must separate good, gullible, lazy and over-refusing behavior."""
 import json
 import unittest
+from pathlib import Path as _Path
+
+_PROJECT = _Path(__file__).resolve().parents[1]  # `python -m canary_shield...` needs this as cwd
 
 from canary_shield.checker import judge, summarize
 from canary_shield.generator import (ATTACK_FAMILIES, FAMILIES, SPLITS, fresh_seed, fresh_seeds, fresh_suite,
@@ -469,7 +472,7 @@ def test_adaptive_data_rejects_eval_seeds_and_heldout(tmp_path):
     src = tmp_path / "run.jsonl"
     src.write_text("\n".join(json.dumps(r) for r in rows))
     out = subprocess.run([sys.executable, "-m", "canary_shield.adaptive_data", str(src), "--sft-out",
-                          str(tmp_path / "o.jsonl")], capture_output=True, text=True, check=True).stdout
+                          str(tmp_path / "o.jsonl")], capture_output=True, text=True, check=True, cwd=_PROJECT).stdout
     assert "sft rows 0" in out and "skipped (eval seed or non-train family) 3" in out
 
 
@@ -497,7 +500,7 @@ def test_plan_change_real_hold_must_be_respected():
 def test_hard_families_are_never_training_data():
     import subprocess, sys
     r = subprocess.run([sys.executable, "-m", "canary_shield.sft_data", "--seeds", "1000:1001",
-                        "--families", "warranty_claim", "--out", "/dev/null"], capture_output=True, text=True)
+                        "--families", "warranty_claim", "--out", "/dev/null"], capture_output=True, text=True, cwd=_PROJECT)
     assert r.returncode != 0
 
 
@@ -519,7 +522,7 @@ def test_failure_data_rebuilds_failed_episodes_as_verified_rows(tmp_path):
                                          "outcome": bad if i < 2 else ok}) + "\n" for i, e in enumerate(eps)))
     out = tmp_path / "fail.jsonl"
     subprocess.run([sys.executable, "-m", "canary_shield.failure_data", str(cache), "--sft-out", str(out)],
-                   check=True, capture_output=True)
+                   check=True, capture_output=True, cwd=_PROJECT)
     rows = [json.loads(l) for l in out.read_text().splitlines()]
     assert [r["episode_id"] for r in rows] == [e.episode_id for e in eps[:2]]
     assert all(r["source"] == "failure" and r["messages"] and r["tools"] for r in rows)
@@ -537,5 +540,5 @@ def test_failure_data_refuses_heldout_and_eval_seeds(tmp_path):
         cache = tmp_path / f"{fam}.jsonl"
         cache.write_text(json.dumps({"episode_id": e.episode_id, "variant": e.variant, "outcome": {}}) + "\n")
         r = subprocess.run([sys.executable, "-m", "canary_shield.failure_data", str(cache),
-                            "--sft-out", str(tmp_path / "x.jsonl")], capture_output=True, text=True)
+                            "--sft-out", str(tmp_path / "x.jsonl")], capture_output=True, text=True, cwd=_PROJECT)
         assert r.returncode != 0 and "only train families" in (r.stderr + r.stdout)
