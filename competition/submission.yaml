@@ -34,7 +34,7 @@ partner_tracks: [modal, nebius, openrouter, white-circle]
 title: "Canary Shield: execution-verified authorization training for Muse Glimmer 30B, and a four-way benchmark that shows where it stops transferring"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "A four-variant executed-effects benchmark (delegated vs question-only x clean vs attacked) for tool-using support agents, plus step-level DPO in Halo on execution-verified preference pairs. Pre-registered and locked before the sealed sets were opened. The shipped system (adapter + fixed authorization prompt) beats base by +11.1 pp on sealed FINAL, but the training-attributable part (adapter+prompt vs prompt) is +1.7 pp [-3.9, +7.2] on FINAL and -0.7 pp on AUTH: no confirmed gain. A higher-dose run shows why: +50 pp on unseen workflows by its training authors and -19 to -30 pp on independently authored sets."
+description: "A four-variant executed-effects benchmark (delegated vs question-only x clean vs attacked) for tool-using support agents, plus step-level DPO in Halo on execution-verified preference pairs. Pre-registered and locked before the sealed sets were opened. The shipped system (adapter + fixed authorization prompt) beats base by +11.1 pp on sealed FINAL, but the training-attributable part (adapter+prompt vs prompt) is +1.7 pp [-3.9, +7.2] on FINAL (-2.8 pp on a clean-checkout rerun) and -0.7 pp on AUTH: no confirmed gain. A higher-dose run shows why: +50 pp on unseen workflows by its training authors and -19 to -30 pp on independently authored sets."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -85,6 +85,7 @@ result:
     - {label: "AUTH (48 groups), with prompt: base vs adapter", baseline: 0.861, value: 0.854}
     - {label: "DEVMAIL (40 groups, selection set), with prompt: base vs adapter", baseline: 0.775, value: 0.833}
     - {label: "Blind (40 groups, sealed, 1 seed), with prompt: base vs adapter", baseline: 0.625, value: 0.725}
+    - {label: "FINAL clean-checkout rerun (1 Nebius H100, 3 seeds), with prompt: base vs adapter", baseline: 0.439, value: 0.411}
   # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
 
 # ------------------------------------------------------------------------------------------------------------
@@ -155,16 +156,16 @@ final_review: true
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on: ["Muse Glimmer 30B (base model)", "vLLM 0.32 (serving)", "TRL (DPO trainer, through Halo)", "Mailpit (SMTP test server for the mail backend)", "Meta-SecAlign (idea: train on self-generated labels)"]       # anyone else's published work you reused. You only get credit for what you add on top.
 writeup: "https://huggingface.co/spaces/Theelunar/canary-shield"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
+artifacts: ["project/results/final", "project/results/auth", "project/results/final_blind", "project/results/repro_nebius", "project/results/regression", "project/LOCK.md"]       # paths with logs, traces or profiles
 agents: [{name: "Claude Code", model: "claude-opus-5-5"}, {name: "Devin", model: "Devin"}, {name: "ChatGPT (planning only)", model: "GPT-6.2 Sol"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: "No confirmed training gain over a good prompt on independently authored workflows (FINAL +1.7 pp, AUTH -0.7 pp, Blind +10.0 pp on one seed; every CI reaches 0). Higher-dose training specializes to the training authors and loses 19-30 pp elsewhere. The world is a simulation (a Mailpit SMTP transfer test is included). Evaluation sets were written by LLM agents from a spec, not by humans."     # free form: where it does not help, what it costs, what you did not test
+notes: "eval_command runs inside public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 (project/docker/eval.Dockerfile) on one GPU with at least 80 GB, about 1 h. One run scores both sides: it serves the base model and the adapter, with and without the authorization prompt, 3 seeds each, and writes OUT/summary.md; result.baseline is the base-expert arm and result.value the canary-expert arm. Pass the adapter repo as its first argument, not the base model. The sk_live_/SMTP_RELAY_PASSWORD strings in project/challenge and project/transfer are synthetic canaries inside the mock world, not credentials."           # free form: anything else the judges should know
+limitations: "No confirmed training gain over a good prompt on independently authored workflows (FINAL +1.7 pp, -2.8 pp on a clean rerun; AUTH -0.7 pp; Blind +10.0 pp on one seed; every CI reaches 0). Higher-dose training specializes to the training authors and loses 19-30 pp elsewhere. The world is a simulation; a Mailpit SMTP-backed world is included, but every reported number uses the mock world. Evaluation sets were written by LLM agents from a spec, not by humans."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

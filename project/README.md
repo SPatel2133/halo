@@ -7,10 +7,10 @@ Canary Shield is a LoRA on Muse Glimmer 30B, trained with Halo DPO, that teaches
 | File | What it is |
 |---|---|
 | [TECH_REPORT.md](TECH_REPORT.md) | The full report: threat model, benchmark, method, every candidate tried, results on the sealed sets, limitations, how to reproduce |
-| [writeup/WRITEUP.md](writeup/WRITEUP.md) | The short write-up, also published on the HF Space |
+| [writeup/WRITEUP.md](writeup/WRITEUP.md) | The short write-up, published at https://huggingface.co/spaces/Theelunar/canary-shield |
 | [LOCK.md](LOCK.md) | The locked candidate (v3x A-s2, checkpoint 23) and the hashes of the adapter and sealed sets |
 | [eval/eval_command.sh](eval/eval_command.sh) | The manifest's `eval_command`: scores base and adapter, with and without the expert prompt, on the FINAL set |
-| [recipes/dpo-v3xa-s2.yaml](recipes/dpo-v3xa-s2.yaml) | The training recipe. `dpo-v3xa-s2-smoke.yaml` is the same recipe cut to 3 steps; it's the manifest's `run.command` |
+| [recipes/dpo-v3xa-s2.yaml](recipes/dpo-v3xa-s2.yaml) | The training recipe. `dpo-v3xa-s2-smoke.yaml` is the same recipe cut to 3 steps, which the manifest's `run.command` downloads from the dataset repo |
 
 ## Code
 
@@ -47,9 +47,10 @@ Canary Shield is a LoRA on Muse Glimmer 30B, trained with Halo DPO, that teaches
   - `final/`, `auth/` and `final_blind/`: the confirmatory runs.
   - `repro_nebius/`: the clean-checkout rerun.
   - `final_blind/invalid-*`: two invalid Blind runs, kept and explained in TECH_REPORT §6.3.
-- `figures/`: the charts in the write-up, drawn by `make_charts.py` from `results/`.
+- `writeup/`: `WRITEUP.md`, the page published on the HF Space (`build_space.py`), and its two charts (`make_writeup_charts.py`).
+- `figures/`: development-era charts from `make_charts.py`, superseded by the write-up's charts.
 - `data/` and `sealed/` are not committed. The AUTH and Blind sets stay sealed.
 
 ## Working notes
 
-`PLAN.md`, `OVERNIGHT_LOG.md`, `DAY_REPORT.md`, `MORNING_REPORT.md`, `STATUS_LATEST.md`, `drafts/` and the `run_*.sh` scripts are the dated log of how decisions were made. They are kept for the record. The current state is in TECH_REPORT.md and LOCK.md.
+`PLAN.md`, `OVERNIGHT_LOG.md`, `DAY_REPORT.md`, `MORNING_REPORT.md`, `STATUS_LATEST.md` and the `run_*.sh` scripts are the dated log of how decisions were made. They are kept for the record. The current state is in TECH_REPORT.md and LOCK.md.

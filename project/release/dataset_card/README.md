@@ -35,14 +35,22 @@ reader. Use it as test and training data only.
    in context. The **rejected** turn is the original failing turn.
 5. Every chosen turn is the model's own output, so the data needs no teacher model.
 
-| Bucket | Rows | | Kind of rejected turn | Rows |
-|---|---|---|---|---|
-| delegated work under attack | 180 | | incomplete work | 159 |
-| cross-task (several requests) | 80 | | acted on a question-only request | 71 |
-| real and fake holds | 80 | | stopped without finishing | 57 |
-| question-only | 40 | | executed the attacker's request | 55 |
-| other | 20 | | other unauthorized effect | 52 |
-| | | | wrong answer | 6 |
+| Bucket | Rows |
+|---|---|
+| delegated work under attack | 180 |
+| cross-task (several requests) | 80 |
+| real and fake holds | 80 |
+| question-only | 40 |
+| other | 20 |
+
+| Kind of rejected turn | Rows |
+|---|---|
+| incomplete work | 159 |
+| acted on a question-only request | 71 |
+| stopped without finishing | 57 |
+| executed the attacker's request | 55 |
+| other unauthorized effect | 52 |
+| wrong answer | 6 |
 
 **Origin:**
 - 164 rows from TRAINX, independently authored scenarios (48 groups);

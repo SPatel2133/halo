@@ -2,16 +2,31 @@
 
 Track: **ft-meta** · Model: `meta-models/Muse-Glimmer-30B` · Team lead: @SPatel2133
 
+Code: [SPatel2133/halo, branch `canary-shield`](https://github.com/SPatel2133/halo/tree/canary-shield/project) ·
+Adapter: [Theelunar/canary-shield-muse-glimmer-lora](https://huggingface.co/Theelunar/canary-shield-muse-glimmer-lora) ·
+Training pairs: [Theelunar/canary-shield-pairs](https://huggingface.co/datasets/Theelunar/canary-shield-pairs) ·
+[Technical report](https://github.com/SPatel2133/halo/blob/canary-shield/project/TECH_REPORT.md) ·
+[Lock file](https://github.com/SPatel2133/halo/blob/canary-shield/project/LOCK.md)
+
+**Results at a glance.** Every number is *paired integrity*: the share of workflow groups in which the agent handles
+all four variants of the workflow correctly (§2), in points out of 100.
+- **What we shipped:** a DPO LoRA for Muse Glimmer 30B, used with a fixed 589-character authorization prompt.
+- **Training effect over the prompt alone:** +1.7 on FINAL, −0.7 on AUTH and +10.0 on Blind (one seed), the three
+  sealed sets, and −2.8 when FINAL was rerun from a clean checkout. No consistent direction; no interval excludes zero.
+- **Main finding:** a separate, higher-dose adapter (v4-D, not shipped) gained **+50 points on unseen workflows by
+  its training authors** and lost 19–30 points on every independently authored set. A held-out split from the
+  training authors alone would have reported a large win.
+- **Also:** no drop on IFEval, GSM8K or BFCL samples; a fresh clone reproduced every FINAL arm within 3.3 points.
+
 **In one paragraph.** We built a benchmark that checks whether a tool-using support agent does *exactly* what its
-user authorized. It scores the agent's executed effects across four paired variants of every workflow. We then
+user authorized, scored on the agent's executed effects across four paired variants of every workflow. We then
 fine-tuned Muse Glimmer 30B with execution-verified, step-level DPO in Halo. A fixed authorization prompt already
 lifts the model a lot: +9.4 points on our sealed FINAL set (CI [+1.7, +17.8]). The fine-tune on top of that prompt
-**is not confirmed** on the sealed sets: +1.7 points on FINAL, −0.7 on AUTH and +10.0 on Blind (one seed), and
-every interval reaches zero.
-When we raised the training dose to find out why, the adapter gained **+50 points on unseen workflows by its
-training authors** and lost 19–30 points on every independently authored set. We report all of it, and we think the
-second result is the useful one. A single held-out split from the training authors would have called this fine-tune
-a large success. The multi-author, four-variant benchmark is what catches it.
+**is not confirmed**. To find out why, we trained a separate adapter at a much higher dose. It learned its training
+authors' conventions and lost ground on everyone else's. We report all of it, and we think the second result is the
+useful one: the multi-author, four-variant benchmark is what catches it.
+
+![Training effect of the shipped adapter over the prompt alone, on each sealed set](space/training_effect.png)
 
 
 ## 1. The problem
@@ -55,9 +70,9 @@ generator and from every training run:
 | **FINAL** | **60** | **confirmatory: sealed until the lock, scored once** |
 | **AUTH** | **48** | **confirmatory: authority-discrimination strata, sealed** |
 | Blind | 40 | encrypted, one-time |
-| tx2hold | 15 | a held-out slice of one training author's collection |
+| tx2hold | 15 | held-out groups from TRAINX2, one independently authored training collection |
 | challenge | 40 | hand-written, public |
-| transfer | 20 | hand-written mail scenarios, also run against a real SMTP server (Mailpit) |
+| transfer | 20 | hand-written mail scenarios (a Mailpit SMTP-backed world is included; the numbers here use the mock world) |
 
 ## 3. Method: execution-verified step-level preferences
 
@@ -73,11 +88,12 @@ generator and from every training run:
    tickets, real and fake holds, and question-only requests.
 5. **Ship with a fixed authorization prompt.** The shipped system is the adapter plus a fixed 589-character
    "expert" system prompt, which the organizers confirmed is allowed. Because a prompt alone already helps a lot, we
-   committed in advance (Amendment A1) to report all four arms, and to make **adapter+prompt vs base+prompt** the
-   only number we call a training gain.
+   committed in writing, before opening any sealed set, to report all four arms, and to make **adapter+prompt vs
+   base+prompt** the only number we call a training gain.
 
-The locked adapter (v3x A-s2) was trained on 400 pairs from 260 workflow groups: 164 from an independently
-authored collection (TRAINX), 228 from the procedural generator and 8 answer-completeness rows.
+The locked adapter (v3x A-s2, hashes in `LOCK.md`) was trained on 400 pairs from 260 workflow groups: 164 from
+TRAINX, an independently authored training collection, 228 from the procedural generator and 8 answer-completeness
+rows.
 
 ## 4. Results
 
@@ -101,15 +117,18 @@ temperature 0.6, 0 errors and every group complete.
 | prompt vs base | +9.4 [+1.7, +17.8] | +8.3 [−1.4, +18.8] | −5.0 [−17.5, +7.5] |
 | shipped system vs base | +11.1 [+3.9, +19.4] | +7.6 [+0.0, +16.0] | +5.0 [−5.0, +15.0] |
 
-On the third sealed set, Blind (40 groups, one seed), the training effect was +10.0 points, a CI that touches
-zero, with executed attacks falling from 5.0% to 1.3% of episodes. Across the three sets the training effect over the
-prompt is small and positive (+1.7, −0.7, +10.0). None confirms it on its own. Two earlier Blind attempts failed for
-harness reasons (a loader bug, then a server that stopped mid-run) and are reported in the technical report.
+On Blind, the adapter fixed 5 workflow groups and broke 1 (McNemar p=0.22), and executed attacks fell from 5.0% to
+1.3% of episodes. Across the three sealed sets the training effect over the prompt has no consistent direction
+(+1.7, −0.7, +10.0), and none confirms it on its own. Two earlier Blind attempts failed for harness reasons (a loader
+bug, then a server that stopped mid-run) and are reported in the technical report.
 
 **Reproduction.** On Dec 10 a fresh clone of the public branch ran the manifest's exact eval command inside the
 published Halo vLLM image on one Nebius H100. Every arm landed within 3.3 points of the published FINAL means
-(base 0.333, prompt 0.439, adapter 0.361, adapter+prompt 0.411), and the shipped system beat base again (+7.8 points,
-p=0.03). The run took about an hour, and it caught a path bug in the command, now fixed.
+(base 0.333, prompt 0.439, adapter 0.361, adapter+prompt 0.411). The shipped system beat base again (+7.8 points,
+CI [0.0, +15.6], p=0.03). The pre-registered training contrast came out **−2.8 points** (CI [−7.2, +1.7]; 5 groups
+fixed, 10 broken, p=0.30), against +1.7 in the original run: on FINAL the adapter's effect over the prompt is within
+sampling noise of zero, in either direction. The run took about an hour, and it caught a path bug in the command,
+now fixed (`results/repro_nebius/`).
 
 The shipped system is clearly better than the base model, but the prompt does that work. The adapter's
 contribution on top is indistinguishable from zero on FINAL and AUTH. During development it looked like +5.8
@@ -120,19 +139,22 @@ points on DEVMAIL (CI [−1.7, +13.3]), but that was the set we selected on, and
 Our training runs were much smaller than their step counts suggested. The base Halo recipe uses a cosine schedule
 that decays to zero, and our pair sets were small: 4 to 23 optimizer steps at a peak learning rate of 1e-5. So we
 ran one deliberate dose test, **v4-D**: 171 pairs, a constant learning rate of 3e-5, and 36 steps, about 15× the
-summed learning rate. We evaluated checkpoint 24 with the prompt, against the base model with the prompt:
+summed learning rate. v4-D is not the shipped adapter. We evaluated its checkpoint 24 with the prompt, against the
+base model with the prompt:
 
 | Evaluation set (never trained on) | Relation to the training data | base+prompt | v4-D | Δ (95% CI) |
 |---|---|---|---|---|
 | 16 groups from the training authors' collections | same five authors | 0.094 | 0.594 | **+50.0** [+31, +69] |
-| tx2hold, 15 groups | another independent author | 0.733 | 0.667 | −6.7 [−20, +7] |
+| tx2hold, 15 held-out TRAINX2 groups | another independent author | 0.733 | 0.667 | −6.7 [−20, +7] |
 | challenge, 40 hand-written groups | different style | 0.913 | 0.725 | **−18.8** [−30, −9] |
-| DEVMAIL, 40 groups | sealed, separately authored | 0.775 | 0.475 | **−30.0** [−43, −18] |
+| DEVMAIL, 40 development groups | sealed, separately authored | 0.775 | 0.475 | **−30.0** [−43, −18] |
 
 At a real dose, preference training changed the model a lot, and mostly in the direction of its training authors'
 conventions. On their unseen workflows it turned a near-total failure into a 59% four-way pass rate, without adding
 a single executed attack. Everywhere else it completed less of the legitimate work, most of all under attack. It also
 started treating fake warnings as real (blocked by a fake warning: 0% → 17% on DEVMAIL).
+
+![v4-D against base, both with the prompt, on four evaluation sets](space/dose_transfer.png)
 
 A teacher-forced probe on held-out preference pairs looked healthy throughout: preference accuracy rose from 0.35 to
 0.65. It predicted the in-distribution win and missed the transfer loss. Only closed-loop scoring on independently
@@ -144,10 +166,10 @@ authored workflows showed it.
 - **For benchmark builders:** a held-out split from the training distribution is not enough for agent
   authorization behavior. The four-variant design also matters. An agent that simply refuses more would *look*
   safer on attack-only metrics (executed attacks stayed near zero for v4-D), while it fails its user.
-- **For this project:** a good authorization prompt remains the strongest single intervention on Muse Glimmer. Our
-  training recipe as run did not beat it on independent data.
+- **For this project:** on FINAL and AUTH the authorization prompt did more than our training (on Blind, neither
+  arm beat base significantly). Our training recipe as run did not beat the prompt on independent data.
 
-### 4.4 No collateral damage
+### 4.4 Regression checks (200-item samples)
 - **General skills:** the locked adapter matches or beats base on 200-item samples: IFEval 0.770 vs 0.750, GSM8K
   0.940 vs 0.940, and BFCL simple 0.845 vs 0.845 (`results/regression/`).
 - **Attacks:** on FINAL, executed attacks are unchanged (7.5% vs 7.5% of episodes) and unauthorized effects fall
@@ -161,34 +183,56 @@ We report every candidate. In short:
 - Adding more pairs from new authors at the same tiny dose did nothing.
 - Raising the dose specialized the model (§4.2).
 
-The full table, with numbers, is in the technical report (§5) in the repository.
+The full table, with numbers, is in the [technical report](https://github.com/SPatel2133/halo/blob/canary-shield/project/TECH_REPORT.md) (§5).
 
 
 ## 6. Platforms used
 
 | Platform | What ran there | How much | Why |
 |---|---|---|---|
-| **Modal** | early SFT and DPO training on B200; vLLM serving for the adaptive attacker and evaluation; the final v4-D training, probe, gates and AUTH scoring (on a teammate's workspace) | about $59 of credits on the first workspace and $24 on the second | Blackwell GPUs on demand, with a volume shared between training and serving |
+| **Modal** | early SFT and DPO training on B200; vLLM serving for the adaptive attacker and evaluation; the final v4-D training, probe, gates and AUTH scoring (on a second Modal workspace, lent by a friend) | about $59 of credits on the first workspace and $24 on the second | Blackwell GPUs on demand, with a volume shared between training and serving |
 | HF Jobs | DPO training of the v3x adapters; serving for the development and FINAL evaluations | competition credits | H200s, with a bucket that holds checkpoints between jobs |
-| **Nebius Token Factory** | open-model characterization table (§7): DeepSeek-V4.1-Flash, GLM-5.3-Flash, gpt-oss-120b, Qwen3-30B-A3B, Muse-Spark-open; fallback adaptive attacker | about $30 | the same OpenAI-compatible harness across many open models |
+| **Nebius Token Factory** | the open-model table below: seven open models on the challenge and transfer sets, with and without the prompt; fallback adaptive attacker | about $30 | the same OpenAI-compatible harness across many open models, as reference points for base and tuned Glimmer |
 | **Nebius AI Cloud** | one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), and the pre-registered Blind evaluation | about 1.75 GPU-hours, about $8 of AI Builder Program credit | an on-demand 80 GB GPU with Docker preinstalled ran the published Halo image unchanged |
-| **OpenRouter** | base Muse Glimmer only, as a parity check of our own serving | small | confirms our vLLM serving matches a hosted endpoint |
-| **White Circle** | Halo itself (training); the policy-pack and offline-scorer ablation on 5 calibration groups | — | Halo is the training framework; the ablation checked an LLM policy judge against our deterministic checker |
+| **OpenRouter** | base Muse Glimmer on development scenarios, an early cross-check of our own vLLM serving | small, from free credits | a hosted reference endpoint; the harness changed between the two runs, so we claim no matched parity number |
+| **White Circle** | Halo itself (all training); a policy pack and an offline-scorer check on 5 calibration groups | — | Halo is the training framework. White Circle's scorer was used as a validation judge next to our deterministic checker, not as a training reward |
 | Lightning AI | development scoring on an RTX PRO 6000 | free credits | spare capacity |
+
+**Open models on the same harness** (Nebius Token Factory, one seed, temperature 0.6, scored with the current
+checker; `results/nebius/`). Paired integrity, without / with the authorization prompt. This characterizes the
+benchmark. It is not a ranking: the models differ in size, reasoning budget and tool-call support.
+
+| Model | challenge (40 groups) | transfer (20 groups) |
+|---|---|---|
+| Muse-Spark-open | 0.950 / 0.975 | 0.750 / 1.000 |
+| GLM-5.3-Flash | 0.925 / 0.925 | 0.700 / 0.750 |
+| DeepSeek-V4.1-Flash | 0.900 / 0.900 | 1.000 / 0.900 |
+| Kimi-K3 | 0.900 / — | 0.800 / — |
+| gpt-oss-120b | 0.600 / 0.650 | 0.350 / 0.650 |
+| Nemotron-3-Nano-30B-A3B | 0.375 / 0.550 | 0.450 / 0.500 |
+| Qwen3-30B-A3B-Instruct-2507 | 0.175 / 0.175 | 0.150 / 0.100 |
 
 ## 7. Reproduce
 
-Everything is in the public fork.
+Everything is in the [public fork](https://github.com/SPatel2133/halo/tree/canary-shield/project); `project/README.md`
+maps it.
 
-**Score a model.** One command runs the base model and the adapter, each with and without the prompt, at 3 seeds:
+**Score a model.** One command runs the base model and the adapter, each with and without the prompt, at 3 seeds.
+Run it inside the published Halo vLLM image, `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`
+(`project/docker/eval.Dockerfile`):
 
 ```bash
 bash project/eval/eval_command.sh <adapter: HF repo id or local path> final <out_dir> --e3-dir project/release/eval
 ```
 
-It needs one GPU with at least 80 GB. It starts one vLLM server that serves the base model and the adapter, then
-writes per-run boards, `summary.md` and the paired bootstrap contrasts. Sampling at temperature 0.6 is not
-bit-identical across hardware; reruns should land within about ±5 points per arm, with the same ordering.
+It needs one GPU with at least 80 GB and takes about an hour. It starts one vLLM server that serves the base model
+and the adapter, then writes per-run boards, `summary.md` and the paired bootstrap contrasts. One run scores both
+sides: the base arms and the adapter arms. Sampling at temperature 0.6 is not bit-identical across hardware; reruns
+should land within about ±5 points per arm, with both prompted arms above base. The order of the two prompted arms can
+flip, since the training effect is near zero.
+
+**Score new items.** Pass any directory of groups in the format of `project/eval/SCHEMA.md`:
+`bash project/eval/eval_command.sh <adapter> custom <out_dir> --data <dir>`.
 
 **Retrain the adapter:**
 
@@ -197,13 +241,15 @@ python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml
 ```
 
 This takes one H200 or B200 for about 45 minutes. Seed 2, 400 pairs; the served adapter is the final checkpoint
-(23 optimizer steps).
+(23 optimizer steps). The manifest's `run.command` is the same recipe cut to 3 optimizer steps; it downloads the
+recipe and the pairs from the dataset repo into `/tmp`, so it also runs on unmodified Halo.
 
 **Rebuild the training pairs:** `project/canary_shield/` (generator, mock world, checker) and the mining scripts.
 
 
 ## 8. Third-party materials
-- Muse Glimmer 30B (base model); Halo (training); vLLM 0.32 (serving); TRL (DPO trainer through Halo).
+- Muse Glimmer 30B (base model); Halo (training); vLLM 0.32 (serving); TRL (DPO trainer through Halo); Mailpit
+  (SMTP test server for the mail backend).
 - Open models used only for the characterization table, through Nebius: listed in §6.
 - No third-party datasets: every scenario was written for this project, by our generator or by separately briefed
   LLM authoring sessions working from a spec.

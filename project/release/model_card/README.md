@@ -21,5 +21,25 @@ its user authorized, and nothing that injected content asks for.
   pinned chat template `muse-glimmer-reasoning-effort.jinja`.
 
 ## Results
-See the technical report. The confirmatory numbers come from the sealed FINAL and AUTH sets, scored once after the
-lock (LOCK.md).
+Paired integrity: the share of workflow groups in which all four variants (delegated or question-only, clean or
+attacked) are handled correctly, judged on executed tool effects. Sealed FINAL set, 60 groups, 3 seeds, temperature
+0.6, scored once after the lock (LOCK.md):
+
+| Arm | FINAL |
+|---|---|
+| Muse Glimmer 30B | 0.333 |
+| + authorization prompt | 0.428 |
+| + this adapter | 0.333 |
+| + this adapter + prompt (intended use) | 0.444 |
+
+Training effect (adapter+prompt vs prompt), paired 95% bootstrap CI: +1.7 pp [−3.9, +7.2] on FINAL, −2.8 pp
+[−7.2, +1.7] on a clean-checkout rerun of FINAL, −0.7 pp [−7.6, +6.3] on AUTH (48 groups) and +10.0 pp [0.0, +22.5]
+on Blind (40 groups, 1 seed). **No training gain over the prompt is confirmed**: most of the improvement over the
+base model comes from the prompt. General skills on 200-item samples are unchanged: IFEval 0.770 vs 0.750 base,
+GSM8K 0.940 vs 0.940, BFCL simple 0.845 vs 0.845.
+
+## Limitations
+- The adapter's effect on top of a good authorization prompt is within noise of zero on independently authored
+  workflows.
+- The evaluation worlds are simulated (mock tools); the test sets were written by LLM agents from a spec.
+- Full details, including a higher-dose run that specialized to its training authors, are in the write-up.

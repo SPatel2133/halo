@@ -29,7 +29,7 @@ Canary Shield trains a **local agent that handles support tickets and documents*
 3. **The closest competitor, RAISED (2610.06401), admits two gaps:**
    - it declines to claim robustness against **adaptive attackers** (Appendix F);
    - self-distillation **keeps the model's own clean-context mistakes** (Appendix G).
-4. **It matches the judges.** White Circle sells runtime control for agents. Their prize asks for "an agent optimized with Halo, with White Circle scoring its RL trajectories". This project does exactly that.
+4. **It fits the White Circle partner track,** which asks for "an agent optimized with Halo, with White Circle scoring its RL trajectories".
 
 ## 3. Contribution (claim only this)
 1. **Training for scoped authorization:** acting or not on the same content depending on the user's delegation, judged by executed outcomes.

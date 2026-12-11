@@ -24,31 +24,30 @@ Glimmer 30B. Everything lives under `project/` and `competition/`; Halo's own co
 
 ## Result
 
-On the sealed FINAL set (60 groups, 3 seeds, temperature 0.6, one H200):
+Four-way paired integrity on the sealed FINAL set (60 groups, 3 seeds, temperature 0.6):
 - **Training effect, adapter + authorization prompt vs prompt alone:** 0.428 → 0.444, +1.7 points, 95% group
   bootstrap CI [−3.9, +7.2]. Not significant.
-- **Shipped system vs base model:** 0.333 → 0.444, +11.1 points, CI [+3.9, +19.4], almost all from the prompt.
+- **Clean-checkout rerun of the same comparison** (one Nebius H100): 0.439 → 0.411, −2.8 points.
+- **Shipped system vs base model:** +11.1 points, almost all from the prompt.
 - **AUTH (48 groups), with the prompt:** 0.861 → 0.854.
-- **Blind (40 groups, 1 seed), with the prompt:** 0.625 → 0.725, +10.0 points, CI [0.0, +22.5].
+- **Blind (40 groups, 1 seed), with the prompt:** 0.625 → 0.725.
 - **Without the prompt:** 0.333 → 0.333.
 
-The candidate and the analysis were locked before any sealed set was opened (`project/LOCK.md`). A clean-checkout run of the eval command on one Nebius H100 reproduced every FINAL arm within 3.3 points.
+The candidate and the analysis were locked before any sealed set was opened (`project/LOCK.md`).
 
 ## How to reproduce
 
-```bash
-python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2-smoke.yaml
-```
+The manifest's `run.command` is a 3-step smoke run of the exact training recipe on 1 GPU. It downloads the recipe and
+the training pairs from `Theelunar/canary-shield-pairs` into `/tmp`, so it runs on unmodified Halo too. The full
+adapter: `python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml`.
 
-This is a 3-step smoke run of the exact recipe on 1 GPU (H200), about 10 minutes. The full adapter:
-`python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml` (23 steps, about 45 minutes).
-
-Scoring, all four arms × 3 seeds on one ≥80 GB GPU:
+Scoring, all four arms × 3 seeds on one ≥80 GB GPU, inside `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`:
 `bash project/eval/eval_command.sh Theelunar/canary-shield-muse-glimmer-lora final /tmp/cs_eval --e3-dir project/release/eval`.
 
 ## What it builds on
 
-Halo (training), Muse Glimmer 30B (base model), vLLM (serving), TRL (the DPO trainer, through Halo). No third-party
+Halo (training), Muse Glimmer 30B (base model), vLLM (serving), TRL (the DPO trainer, through Halo), Mailpit (SMTP
+test server for the mail backend), and Meta-SecAlign's idea of training on self-generated labels. No third-party
 datasets: every scenario was written for this project.
 
 ## Limits
@@ -56,7 +55,8 @@ datasets: every scenario was written for this project.
 - **No confirmed training gain over a good prompt** on independently authored workflows.
 - **Higher-dose training specializes:** +50 points on unseen workflows by the training authors, −19 to −30 points on
   independent sets (`project/TECH_REPORT.md` §5.1).
-- **Simulated world:** the tools run against a mock world. A Mailpit SMTP transfer test is included.
+- **Simulated world:** the tools run against a mock world. A Mailpit SMTP-backed world is included; the reported
+  numbers use the mock world.
 - **LLM-written test sets:** the evaluation sets were written by LLM agents from a spec, not by humans.
 
 ## Acknowledgment

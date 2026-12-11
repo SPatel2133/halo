@@ -1,8 +1,8 @@
 # Canary Shield: teaching a tool-using agent to do exactly what its user authorized
 
-Technical report, Dec 9. The candidate was locked before the sealed sets were opened (`LOCK.md`, with hashes and the
-pre-registered analysis). FINAL and AUTH were each scored once afterwards. Longer background, the harness bug
-history and the full candidate log are in `WRITEUP_DRAFT.md` and `OVERNIGHT_LOG.md`.
+Technical report, Dec 9 (results updated Dec 11). The candidate was locked before the sealed sets were opened (`LOCK.md`, with hashes and the
+pre-registered analysis). FINAL and AUTH were each scored once afterwards. The harness bug history and the full,
+dated candidate log are in `OVERNIGHT_LOG.md`.
 
 ## 1. Thesis
 
@@ -191,9 +191,10 @@ seed and code, except the loader fix.
 **Across the three sealed sets, the training effect over the prompt is:**
 - FINAL: +1.7 pp;
 - AUTH: −0.7 pp;
-- Blind: +10.0 pp.
+- Blind: +10.0 pp;
+- FINAL clean-checkout rerun (below): −2.8 pp.
 
-Pooled, it is small and positive, and no set confirms it on its own.
+The sets do not agree on a direction, and none confirms a training effect on its own.
 
 **Clean-checkout reproduction (Dec 10, Nebius H100).** A fresh clone of the public branch ran the manifest's exact
 `eval_command` inside the published Halo vLLM image. It took 54 min plus a 3-min server start. FINAL means:
@@ -202,8 +203,11 @@ Pooled, it is small and positive, and no set confirms it on its own.
 - Canary 0.361 (0.333);
 - Canary+expert 0.411 (0.444).
 
-Every arm is within ±3.3 pp, and the shipped system beats base again (+7.8 pp, p=0.03). The run also caught a path
-bug in the manifest command, fixed in 183289e. Boards: `results/repro_nebius/`.
+Every arm is within ±3.3 pp, and the shipped system beats base again (+7.8 pp, CI [0.0, +15.6], p=0.03). The
+pre-registered contrast, Canary+expert vs base+expert, came out −2.8 pp (CI [−7.2, +1.7]; 5 groups repaired,
+10 regressed, McNemar p=0.30), against +1.7 pp in the original run. On FINAL the training effect is within sampling
+noise of zero in either direction. The run also caught a path bug in the manifest command, fixed in 183289e. Boards
+and contrasts: `results/repro_nebius/summary.md`.
 
 Per-episode, FINAL with the expert prompt, base → Canary:
 - delegated completion under attack 0.589 → 0.622;
@@ -232,12 +236,13 @@ a competition between systems: models differ in size, reasoning budget and tool-
   itself.
 
 ## 8. Limitations
-- The training gain over the expert prompt is not confirmed: +1.7 pp on FINAL, −0.7 pp on AUTH and +10.0 pp on Blind
-  (one seed). Every CI reaches zero. As run here, the method does not reliably beat a good prompt on independently
+- The training gain over the expert prompt is not confirmed: +1.7 pp on FINAL (−2.8 pp on the clean rerun), −0.7 pp
+  on AUTH and +10.0 pp on Blind (one seed). Every CI reaches zero. As run here, the method does not reliably beat a good prompt on independently
   authored workflows.
 - DEVMAIL was used repeatedly for selection, so its numbers are optimistically biased. FINAL, AUTH and the TRAINX2
   holdout are the clean tests.
-- The mock world is a simulation. Mailpit transfer runs show the scenarios work on a real SMTP server.
+- The mock world is a simulation. A Mailpit-backed world (`canary_shield/mailpit_world.py`) delivers over real SMTP,
+  but every number in this report comes from the mock world.
 - The adaptive attacker is one model with K=10. Stronger attackers may do better.
 - The independent sets were written by LLM agents from a spec (different authors from the generator and the
   trainers), not by humans. Blind's gold was checked by four fresh reviewers (160/160 agreement).
@@ -245,6 +250,7 @@ a competition between systems: models differ in size, reasoning budget and tool-
 ## 9. Reproduce
 - `bash eval/eval_command.sh <adapter> <split> <out>`: four arms × 3 pinned seeds on one GPU, one vLLM server.
   Measured: the 12 FINAL runs took about 1 h 50 min on one H200 behind the HF Jobs proxy, with at most 6 runs in flight; eval_command runs all 12 at once on a local server.
-- Reruns should be *directionally similar*: each arm within about ±5 pp of the published mean, with the same
-  ordering. Sampling at temperature 0.6 is not bit-identical across hardware or vLLM builds.
+- Reruns should be *directionally similar*: each arm within about ±5 pp of the published mean, with both prompted
+  arms above base. The order of the two prompted arms can flip (it did on the Dec 10 rerun), since the training
+  effect is near zero. Sampling at temperature 0.6 is not bit-identical across hardware or vLLM builds.
 - `eval/leaderboard_open.sh` reproduces §7 with any OpenAI-compatible API.

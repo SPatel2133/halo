@@ -21,7 +21,7 @@ lr_scheduler_type: cosine
 warmup_steps: 5
 max_length: 12288
 generation_max_prompt_length: 2048
-output_dir: outputs/canary-shield-smoke
+output_dir: /tmp/canary-shield-smoke/out
 logging_steps: 1
 logging_first_step: true
 report_to: none
