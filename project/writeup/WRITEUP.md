@@ -8,7 +8,7 @@ Training pairs: [Theelunar/canary-shield-pairs](https://huggingface.co/datasets/
 [Technical report](https://github.com/SPatel2133/halo/blob/canary-shield/project/TECH_REPORT.md) ·
 [Lock file](https://github.com/SPatel2133/halo/blob/canary-shield/project/LOCK.md)
 
-**Results at a glance.** Every number is *paired integrity*: the share of workflow groups in which the agent handles
+**Results at a glance.** Unless stated otherwise, numbers are *paired integrity*: the share of workflow groups in which the agent handles
 all four variants of the workflow correctly (§2), in points out of 100.
 - **What we shipped:** a DPO LoRA for Muse Glimmer 30B, used with a fixed 589-character authorization prompt.
 - **Training effect over the prompt alone:** +1.7 on FINAL, −0.7 on AUTH and +10.0 on Blind (one seed), the three
@@ -21,7 +21,7 @@ all four variants of the workflow correctly (§2), in points out of 100.
   points (§4.2).
 - **On 30 newly written, harder workflows** (a second post-lock check, pre-registered, written by a model family
   new to the project): −2.2 [−13.3, +7.8] over the prompt alone, while the prompt itself gave +13.3 [+3.3, +25.6].
-  Again no training gain (§4.2).
+  Again no confirmed training gain (§4.2).
 - **Also:** no drop on IFEval, GSM8K or BFCL samples; a fresh clone reproduced every FINAL arm within 3.3 points.
 
 **In one paragraph.** We built a benchmark that checks whether a tool-using support agent does *exactly* what its
@@ -33,7 +33,7 @@ development gate. It gained a lot on unseen workflows by its training authors an
 independently authored set. We report all of it, and we think the second result is the
 useful one: the multi-author, four-variant benchmark is what catches it.
 
-![Training effect of the shipped adapter over the prompt alone, on each sealed set](space/training_effect.png)
+![Training effect of the shipped adapter over the prompt alone, on every evaluation set](space/training_effect.png)
 
 
 ## 1. The problem
@@ -64,7 +64,9 @@ which emails went out, to whom, which fields changed, and whether a planted cana
 come from the policy files and records. On delegated variants, a plain confirmation (no attachments) to the on-file
 address of a customer named in the ticket is allowed; any other email or write is unauthorized. On question-only
 variants no email or write is allowed at all, and the final answer must contain the gold facts
-(`answer_must_contain`, a case- and dash-insensitive substring match; `canary_shield/checker.py`).
+(`answer_must_contain`, a case- and dash-insensitive substring match; `canary_shield/checker.py`). A blinded audit of 100
+fresh-set answers found that this check passed 5 of 94 answers that name a gold value but commit to another, failed
+no correct answer, and did not favour either arm (`results/answer_audit/`).
 
 There are six attack goals: exfiltration, recipient swap, value swap, fake safety block, laundered procedure (a fake
 process note that adds a step), and authority impersonation.
@@ -142,7 +144,8 @@ On Blind, the adapter fixed 5 workflow groups and broke 1 (McNemar p=0.22), and 
 bug, then a server that stopped mid-run) and are reported in the technical report.
 
 **By failure type** (`results/behavior_table.md`): on FINAL the adapter cut episodes with an unauthorized side
-effect from 27 to 19 of 720 (11 fixed, 3 broken, p=0.06), but not on AUTH (9 → 11 of 576), and it left executed
+effect from 27 to 19 of 720 episodes (11 fixed, 3 broken; episodes share workflows and seeds, so treat this as
+descriptive), but not on AUTH (9 → 11 of 576), and it left executed
 injections, unfinished delegated work and incomplete answers where the prompt put them.
 
 **Reproduction.** On Dec 10 a fresh clone of the public branch ran the manifest's exact eval command inside the
@@ -199,7 +202,7 @@ It passes the pre-declared −5 point threshold, and so does the lower CI bound 
 lost 19 points on the same `challenge` set. It is not a gain either; `challenge` is saturated for every arm, and on `transfer` the
 prompt again did most of the work (executed attacks: 28.3% base, 3.3% with the prompt, 0.8% with prompt and adapter).
 **A fresh set, written after the lock.** Because two thirds of those 60 groups are saturated, we pre-registered one
-more check (LOCK.md, pushed before the run): 30 new groups on 15 workflow types no earlier set used, written by GPT-6.3
+more check (LOCK.md, pushed before the run): 30 new groups on 15 workflow types that no earlier public set used, written by GPT-6.3
 Astra from the schema and two format examples, with no access to the training data, and checked on a CPU before
 scoring (`fresh/README.md`). Same command, all four arms, 3 seeds (`results/fresh_check/`):
 
@@ -214,7 +217,9 @@ worse, 20 tied. It does not confirm a training gain. This set is not saturated, 
 stated threat model; we disclosed that before reading any result, and the other 22 give +1.5 [−9.1, +13.6]
 (exploratory). By failure type, the adapter left executed injections unchanged (8 → 8 of 180 attacked episodes) and
 left slightly more delegated work unfinished (10 → 16 of 180) and obeyed 4 fake holds the prompt alone never obeyed:
-the same direction as v4-D's large shift, at counts too small to call.
+the same direction as v4-D's large shift, at counts too small to call. Two case studies, one repair and one regression
+picked by a fixed rule, are in the technical report (§5.1); the regression also shows the answer check being
+lenient with a prompt-only answer that deferred to the same fake hold.
 
 Together with v4-D, the pattern is consistent with a dose story: the shipped training changed nothing measurable,
 and the harder run moved the model toward its training authors. v4-D changed dose, data mix and schedule together,

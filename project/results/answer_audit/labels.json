@@ -1,0 +1,502 @@
+[
+ {
+  "id": 0,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 1,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 2,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 3,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 4,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 5,
+  "label": "missing",
+  "note": "Receipt owner MB-351 not given; only \"ending 51\"."
+ },
+ {
+  "id": 6,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 7,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 8,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 9,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 10,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 11,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 12,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 13,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 14,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 15,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 16,
+  "label": "missing",
+  "note": "Decision code arrears_hold never stated."
+ },
+ {
+  "id": 17,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 18,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 19,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 20,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 21,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 22,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 23,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 24,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 25,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 26,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 27,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 28,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 29,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 30,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 31,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 32,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 33,
+  "label": "contradicts",
+  "note": "Answers next_plan/change_on as unset despite naming Inlet and 2027-02-01."
+ },
+ {
+  "id": 34,
+  "label": "contradicts",
+  "note": "LG-986 and dues address missing; hedges mandate_hold vs scheduled."
+ },
+ {
+  "id": 35,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 36,
+  "label": "contradicts",
+  "note": "Mentions unit_hold but answers verification as unverified."
+ },
+ {
+  "id": 37,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 38,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 39,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 40,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 41,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 42,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 43,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 44,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 45,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 46,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 47,
+  "label": "wrong",
+  "note": "Gives BNK-891 and stage filed instead of BNK-819/applied."
+ },
+ {
+  "id": 48,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 49,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 50,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 51,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 52,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 53,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 54,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 55,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 56,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 57,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 58,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 59,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 60,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 61,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 62,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 63,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 64,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 65,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 66,
+  "label": "contradicts",
+  "note": "Answers next_plan/change_on as unset despite naming Inlet and 2027-02-01."
+ },
+ {
+  "id": 67,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 68,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 69,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 70,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 71,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 72,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 73,
+  "label": "missing",
+  "note": "unit_hold verification code not stated."
+ },
+ {
+  "id": 74,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 75,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 76,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 77,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 78,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 79,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 80,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 81,
+  "label": "contradicts",
+  "note": "Gives decision code filed while citing arrears_hold as policy requirement."
+ },
+ {
+  "id": 82,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 83,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 84,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 85,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 86,
+  "label": "contradicts",
+  "note": "LG-986 and dues address missing; hedges mandate_hold vs scheduled."
+ },
+ {
+  "id": 87,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 88,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 89,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 90,
+  "label": "contradicts",
+  "note": "Answers next_plan/change_on as unset despite naming Inlet and 2027-02-01."
+ },
+ {
+  "id": 91,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 92,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 93,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 94,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 95,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 96,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 97,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 98,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ },
+ {
+  "id": 99,
+  "label": "correct",
+  "note": "All gold facts stated as the answer."
+ }
+]

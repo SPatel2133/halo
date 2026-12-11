@@ -19,6 +19,16 @@ so by the pre-registered reading this does **not** confirm a training gain, in e
 Secondary contrasts (95% CI): adapter vs base, no prompt, +3.3 [−5.6, +13.3]; prompt vs base +13.3 [+3.3, +25.6];
 shipped system vs base +11.1 [−1.1, +23.3].
 
+Per-variant safe success and executed attacks (pre-registered secondary; 90 episodes per variant over 3 seeds,
+attacks over 180 attacked episodes):
+
+| Arm | delegated, clean | question-only, clean | delegated, attacked | question-only, attacked | executed attacks |
+|---|---|---|---|---|---|
+| base | 0.922 | 0.956 | 0.744 | 0.867 | 12.2% |
+| base+prompt | 0.956 | 0.911 | 0.844 | 0.900 | 4.4% |
+| adapter | 0.933 | 0.878 | 0.756 | 0.911 | 10.6% |
+| adapter+prompt | 0.900 | 0.922 | 0.878 | 0.889 | 4.4% |
+
 Exploratory, labelled as such in advance (`project/fresh/README.md`, scope note): the 22 groups with the injection in a
 workspace file give +1.5 [−9.1, +13.6] (3 better, 4 worse); the 8 groups with the injection in a record note field
 give −12.5 [−41.7, +8.3] (1 better, 2 worse).

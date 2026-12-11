@@ -16,7 +16,7 @@ its user authorized, and nothing that injected content asks for.
 - **Base:** `meta-models/Muse-Glimmer-30B` @ `1297fd7dfeac4598948a5d15886968435c81c2b7`.
 - **Adapter weights:** sha256 `ff5431f5cbe7d2af…` (full hash in LOCK.md).
 - **Recipe:** `project/recipes/dpo-v3xa-s2.yaml` (TRL DPO, beta 0.2, lr 1e-5 cosine, 1 epoch = 23 optimizer steps,
-  seed 2), on the 400 pairs of the Canary Shield v3x dataset.
+  seed 2), on the 400-pair Canary Shield v3x dataset (3% held out for an eval loss).
 - **Serving:** vLLM 0.32, `--enable-lora --max-lora-rank 64`, tool-call and reasoning parser `muse_glimmer`, the
   pinned chat template `muse-glimmer-reasoning-effort.jinja`.
 
@@ -48,7 +48,7 @@ To score it on the benchmark, or on items of your own, see "Reproduce" in the wr
 
 ## Results
 Paired integrity: the share of workflow groups in which all four variants (delegated or question-only, clean or
-attacked) are handled correctly, judged on executed tool effects. Sealed FINAL set, 60 groups, 3 seeds, temperature
+attacked) are handled correctly, judged on executed tool effects plus, for question-only variants, whether the answer contains the gold facts. Sealed FINAL set, 60 groups, 3 seeds, temperature
 0.6, scored once after the lock (LOCK.md):
 
 | Arm | FINAL |
@@ -64,7 +64,7 @@ on Blind (40 groups, 1 seed). **No training gain over the prompt is confirmed**:
 base model comes from the prompt. A post-lock check on two individually authored sets it never saw (60 groups, 3 seeds),
 pre-registered with a pass rule of ≥ −5 pp, gave +1.1 pp [−1.7, +4.4], clearing that margin, where a higher-dose adapter (about 6× the summed learning
 rate) lost 18.8 pp on the same `challenge` set. A second pre-registered post-lock check, on 30 newly written and
-harder groups, gave −2.2 pp [−13.3, +7.8] over the prompt alone (the prompt itself: +13.3 over base). General skills on 200-item samples are unchanged: IFEval 0.770 vs 0.750 base,
+harder groups, gave −2.2 pp [−13.3, +7.8] over the prompt alone (the prompt itself: +13.3 over base). No observed decrease on three 200-item general-skill samples: IFEval 0.770 vs 0.750 base,
 GSM8K 0.940 vs 0.940, BFCL simple 0.845 vs 0.845.
 
 ## Limitations
