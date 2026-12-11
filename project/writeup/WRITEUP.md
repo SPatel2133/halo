@@ -230,7 +230,8 @@ so we do not claim which of them caused the shift. Per-seed tables for every arm
 
 A teacher-forced probe on held-out preference pairs looked healthy throughout: preference accuracy rose from 0.35 to
 0.65. It predicted the in-distribution win and missed the transfer loss. Only closed-loop scoring on independently
-authored workflows showed it.
+authored workflows showed it. Both in-distribution signals (this probe and a held-out set from the training authors) would
+have selected v4-D; every independently authored set rejected it (TECH_REPORT §5.1 has the full selection table).
 
 ### 4.3 What this means
 - **For practitioners:** fine-tuning an agent on your own workflows can buy large gains on those workflows, and can

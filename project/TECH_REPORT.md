@@ -109,6 +109,21 @@ and missed the transfer loss. Two lessons follow. Authorization fine-tuning need
 disjoint from training, which is what the four-variant benchmark across several independent sets provides. And a
 single held-out set drawn from the training authors would have reported this adapter as a large win.
 
+**Which candidate each signal would have selected** (retrospective; every number is already reported above or in
+§6.2, nothing was rerun; cells we never measured are left empty rather than estimated). All arms with the prompt.
+
+| Selection signal | base+prompt | v4-D c12 | v4-D c24 | v4-D c36 | shipped v3x A-s2 | Picks v4-D over base+prompt? |
+|---|---|---|---|---|---|---|
+| teacher-forced preference accuracy, 23 held-out pairs | 0.35 (base model) | 0.57 | 0.65 | 0.78 | not measured | yes, and the longest-trained checkpoint most |
+| closed-loop, 16 unseen groups by the training authors (2 seeds) | 0.094 | 0.594 | 0.594 | not measured | not measured | yes, +50 pp |
+| closed-loop, tx2hold (another independent author, 3 seeds) | 0.733 | — | 0.667 | — | — | no, −6.7 pp |
+| closed-loop, `challenge` (individually authored) | 0.913 (2 seeds) | — | 0.725 (2 seeds) | — | 0.925 (3 seeds, vs 0.925) | no, −18.8 pp |
+| closed-loop, DEVMAIL (sealed-style authored set, 3 seeds) | 0.775 | — | 0.475 | — | 0.833 | no, −30.0 pp |
+
+Both signals drawn from the training distribution rank the candidates in the opposite order from every independently
+authored set, and the teacher-forced probe keeps improving with steps after closed-loop transfer has already
+failed. The shipped adapter was chosen on DEVMAIL, so its 0.833 there is selection data, not a test (§6.2).
+
 **The shipped dose (post-lock transfer check, pre-registered in LOCK.md before running).** The locked v3x A-s2
 adapter, unchanged, through `eval_command` at seeds 0–2 on one Nebius H100 (`results/transfer_check/`). Pass rule:
 pooled adapter+expert − base+expert ≥ −5 pp.
