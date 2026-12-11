@@ -292,7 +292,7 @@ RUN export TORCH_CUDA_ARCH_LIST=$(cat /etc/cuda_arch) \
 # extras, so FlashAdamW, Gigatoken, the Modal client, the White Circle SDK and their dependencies install at
 # their locked versions.
 COPY pyproject.toml uv.lock* ./
-RUN uv export --frozen --no-emit-project --no-hashes --extra gigatoken --extra flash-optimizers --extra modal --extra whitecircle \
+RUN uv export --locked --no-emit-project --no-hashes --extra gigatoken --extra flash-optimizers --extra modal --extra whitecircle \
       --format requirements-txt -o /tmp/requirements.txt \
     && uv pip install --system --no-deps -r /tmp/requirements.txt \
     && rm -rf ${UV_CACHE_DIR} /tmp/requirements.txt
