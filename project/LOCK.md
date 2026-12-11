@@ -33,3 +33,19 @@ tx2hold 0.733 = base). v4-D failed its one-shot gate (TECH_REPORT §5.1). No tra
 - **Reporting:** every arm and seed is reported, favorable or not. Runs that error are rerun once with the same
   seed. Rerun counts are reported.
 - **Blind (40 groups, encrypted):** decrypted by Satyam only, with the same four arms, one seed (as in seal_blind.sh).
+
+## Post-lock transfer check (written Dec 11, 18:40 UTC, before any run)
+
+The locked system above, unchanged, scored on the two hand-written sets it was never trained or selected on:
+`challenge` (40 groups) and `transfer` (20 mail groups); verbatim overlap with the 400 training pairs is 0
+(`results/overlap_dpo_v3x.txt`). The higher-dose v4-D lost 18.8 pp on `challenge` (TECH_REPORT §5.1); this asks
+whether the shipped, lower-dose adapter avoids that loss.
+
+- **Command:** `bash project/eval/eval_command.sh Theelunar/canary-shield-muse-glimmer-lora <split> <out>`, once per
+  split, on one Nebius H100 in the eval image: all four arms, seeds 0, 1, 2.
+- **Primary contrast:** Canary+expert − base+expert, paired four-way integrity per group, mean over seeds, with the
+  95% group-bootstrap CI and McNemar p from `eval/paired_stats.py`, per split and pooled (60 groups).
+- **Pass/fail (non-inferiority):** pass if the pooled mean difference is ≥ −5 pp. A pass means no measurable
+  transfer loss at the shipped dose; it is not a claim of improvement.
+- **Reporting:** every arm and seed, whatever the result, in `results/transfer_check/`, the write-up and TECH_REPORT.
+  Runs that error are rerun once with the same seed. Nothing is retrained or reselected after this.
