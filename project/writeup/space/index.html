@@ -416,7 +416,9 @@ flip, since the training effect is near zero.</p>
 </code></pre>
 <p>This takes one H200 or B200 for about 45 minutes. Seed 2, 400 pairs; the served adapter is the final checkpoint
 (23 optimizer steps). The manifest's <code>run.command</code> is the same recipe cut to 3 optimizer steps; it downloads the
-recipe and the pairs from the dataset repo into <code>/tmp</code>, so it also runs on unmodified Halo.</p>
+recipe and the pairs from the dataset repo into <code>/tmp</code>, so it also runs on unmodified Halo. We checked it on an 80 GB
+H100 at <code>base_commit</code> and on this branch: setup and model load take about 3 minutes, then the first step needs more
+memory than 80 GB, so it needs an H200 or larger, like the full run (<code>results/run_command_check/</code>).</p>
 <p><strong>Rebuild the training pairs:</strong> <code>project/canary_shield/</code> (generator, mock world, checker) and the mining scripts.</p>
 <h2>8. Third-party materials</h2>
 <ul>

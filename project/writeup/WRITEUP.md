@@ -242,7 +242,9 @@ python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml
 
 This takes one H200 or B200 for about 45 minutes. Seed 2, 400 pairs; the served adapter is the final checkpoint
 (23 optimizer steps). The manifest's `run.command` is the same recipe cut to 3 optimizer steps; it downloads the
-recipe and the pairs from the dataset repo into `/tmp`, so it also runs on unmodified Halo.
+recipe and the pairs from the dataset repo into `/tmp`, so it also runs on unmodified Halo. We checked it on an 80 GB
+H100 at `base_commit` and on this branch: setup and model load take about 3 minutes, then the first step needs more
+memory than 80 GB, so it needs an H200 or larger, like the full run (`results/run_command_check/`).
 
 **Rebuild the training pairs:** `project/canary_shield/` (generator, mock world, checker) and the mining scripts.
 

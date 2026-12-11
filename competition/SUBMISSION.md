@@ -37,7 +37,8 @@ The candidate and the analysis were locked before any sealed set was opened (`pr
 
 ## How to reproduce
 
-The manifest's `run.command` is a 3-step smoke run of the exact training recipe on 1 GPU. It downloads the recipe and
+The manifest's `run.command` is a 3-step smoke run of the exact training recipe on 1 H200 (an 80 GB H100 runs out of
+memory at the first step; `project/results/run_command_check/`). It downloads the recipe and
 the training pairs from `Theelunar/canary-shield-pairs` into `/tmp`, so it runs on unmodified Halo too. The full
 adapter: `python scripts/training/preference/dpo.py project/recipes/dpo-v3xa-s2.yaml`.
 

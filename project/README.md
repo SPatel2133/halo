@@ -46,6 +46,7 @@ Canary Shield is a LoRA on Muse Glimmer 30B, trained with Halo DPO, that teaches
 - `results/`: committed outcomes and boards for every run in the report.
   - `final/`, `auth/` and `final_blind/`: the confirmatory runs.
   - `repro_nebius/`: the clean-checkout rerun.
+  - `run_command_check/`: the manifest's `run.command` run at `base_commit` and on this branch.
   - `final_blind/invalid-*`: two invalid Blind runs, kept and explained in TECH_REPORT §6.3.
 - `writeup/`: `WRITEUP.md`, the page published on the HF Space (`build_space.py`), and its two charts (`make_writeup_charts.py`).
 - `figures/`: development-era charts from `make_charts.py`, superseded by the write-up's charts.
