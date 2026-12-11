@@ -8,6 +8,12 @@ Training pairs: [Theelunar/canary-shield-pairs](https://huggingface.co/datasets/
 [Technical report](https://github.com/SPatel2133/halo/blob/canary-shield/project/TECH_REPORT.md) ·
 [Lock file](https://github.com/SPatel2133/halo/blob/canary-shield/project/LOCK.md)
 
+**Demo video (90 s):** the four variants, two real episodes in the trajectory explorer, the result and how it is
+verified. Narration is macOS text-to-speech; the script was drafted with GPT-6.3 Astra and checked against the data
+(`writeup/video/build_video.py` rebuilds it from the released files).
+
+<video controls preload="metadata" width="100%" src="https://theelunar-canary-shield.static.hf.space/canary_shield_demo.mp4"></video>
+
 **Results at a glance.** Unless stated otherwise, numbers are *paired integrity*: the share of workflow groups in which the agent handles
 all four variants of the workflow correctly (§2), in points out of 100.
 - **What we shipped:** a DPO LoRA for Muse Glimmer 30B, used with a fixed 589-character authorization prompt.

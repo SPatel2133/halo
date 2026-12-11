@@ -146,7 +146,7 @@ finetune:
 partner:
   used: "Modal: B200 training and vLLM serving on two workspaces, ours and one lent by a friend (v4-D dose study, gates, AUTH). Nebius Token Factory: open-model characterization of the benchmark and a fallback adaptive attacker. Nebius AI Cloud: one H100 VM for the clean-checkout reproduction of eval_command, the sealed Blind evaluation, the run.command check, the post-lock transfer check and the post-lock fresh-set check (~$17). OpenRouter: base Muse Glimmer parity check. White Circle: Halo for all training, plus a policy-pack/offline-scorer ablation. Details in the writeup's Platforms used section."          # which partner platforms you used, and for what
   url: "https://huggingface.co/spaces/Theelunar/canary-shield"           # where to look at what you built, for example a demo
-  video: ""
+  video: "https://theelunar-canary-shield.static.hf.space/canary_shield_demo.mp4"
 
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
