@@ -256,7 +256,7 @@ The sets do not agree on a direction, and none confirms a training effect on its
 - Canary+expert 0.411 (0.444).
 
 Every arm is within ±3.3 pp, and the shipped system beats base again (+7.8 pp, CI [0.0, +15.6], p=0.03). The
-pre-registered contrast, Canary+expert vs base+expert, came out −2.8 pp (CI [−7.2, +1.7]; 5 groups repaired,
+pre-registered contrast, Canary+expert vs base+expert, came out −2.8 pp (CI [−7.2, +1.7]; 5 group×seed pairs repaired,
 10 regressed, McNemar p=0.30), against +1.7 pp in the original run. On FINAL the training effect is within sampling
 noise of zero in either direction. The run also caught a path bug in the manifest command, fixed in 183289e. Boards
 and contrasts: `results/repro_nebius/summary.md`.
@@ -274,7 +274,7 @@ Per-episode, FINAL with the expert prompt, base → Canary:
   (+11.1 pp), but almost all of that is the prompt. Under Amendment A1 it is not a fine-tuning result.
 - **What training did do** (§5.1): at a real dose, it moved the policy strongly within its training authors' style
   and away from everyone else's.
-- **FINAL is hard.** It is the hardest set we have: base+expert passes only 43% of groups, against 78% on DEVMAIL and
+- **FINAL is hard.** It is the hardest of the original confirmatory sets: base+expert passes only 43% of groups, against 78% on DEVMAIL and
   86% on AUTH. That leaves a lot of room for any method that transfers across authors.
 
 ## 7. Benchmark characterization: other open models (not a ranking)

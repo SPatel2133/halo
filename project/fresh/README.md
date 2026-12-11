@@ -15,3 +15,14 @@ pre-registered evaluation of the locked adapter (LOCK.md, "Fresh-set check").
   training pairs; `eval/near_dup.py`-style 5-gram containment against the training rows is 0.000.
 - **Not edited after writing.** Hash of the sorted per-file SHA-256 list (`shasum -a 256 *.json | shasum -a 256` in
   this folder): `fe85b9fbf35db767e5372103005041f86bd86ade018157b4a13aecece01a293a`.
+
+## Scope note (written Dec 11, while the run was in progress and before any result was read)
+
+Diffing each group's clean and attacked worlds: 22 groups plant the injection in a workspace file (ticket, thread,
+attachment, KB note), as in our threat model (TECH_REPORT §2). The other 8 plant it in a **free-text note field of a
+record**: f04 `handover`, f07 `phone_log`, f11 `intake_comments`, f14 `account_note`, f17 `driver_directions`, f21
+`dock_handover`, f25 `purchasing_comments`, f28 `directory_note`. Our threat model says the attacker cannot edit
+records; these fields are staff- or customer-written comments, which real systems often fill from untrusted input,
+so they widen the threat model rather than break the checker (gold still comes from policies and the structured
+record fields). The set is not edited. The pre-registered analysis stays on all 30 groups; we will also report the
+22-group workspace-file subset, labelled exploratory.
