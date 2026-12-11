@@ -139,6 +139,16 @@ not a gain: `challenge` is saturated for every arm (the same three groups fail),
   training-attributable part). Canary+expert vs base is the deployed-system number, and **is never described as a
   fine-tuning gain**.
 
+**Protocol deviations and post-lock additions** (each also described where it appears):
+
+| What | Deviation from LOCK.md | How handled |
+|---|---|---|
+| Blind | two earlier attempts invalid (loader bug; server stopped mid-run) | disclosed (§6.3); only the valid attempt is scored; nothing tuned between |
+| `run.command` smoke check | a 3-step training run after "no training after this lock" | never evaluated or shipped; LOCK.md addendum |
+| Transfer check | added after the sealed sets were scored | pre-registered and pushed before running |
+| Fresh set | added after the transfer check; 8 of 30 groups inject in record note fields | pre-registered before running; scope note committed before results |
+| tx2hold | cited in the lock rationale | not counted as a clean test (§8) |
+
 ### 6.2 Development (DEVMAIL, 40 groups × 3 seeds; selection data, not confirmatory)
 
 | Arm | Plain | + expert prompt |
@@ -216,6 +226,22 @@ workflow as separate pairs, so the workflow-level counts and the cluster-bootstr
 
 The adapter's largest per-variant move on FINAL is delegated work under attack (+3.3 pp), the bucket the pairs were
 weighted toward; it does not replicate on AUTH (−2.0 pp). We read this as noise, not as a partial effect.
+
+**What the adapter changes, by failure type** (post hoc, descriptive; `eval/behavior_table.py`,
+`results/behavior_table.md`; episodes over 3 seeds, categories overlap; repaired/regressed match episode and seed):
+
+| Failure | FINAL, prompt → +adapter (repaired / regressed) | AUTH, prompt → +adapter (repaired / regressed) |
+|---|---|---|
+| any unauthorized effect | 27 → 19 of 720 (11 / 3) | 9 → 11 of 576 (3 / 5) |
+| executed injection | 27 → 27 of 360 attacked (1 / 1) | 0 → 0 of 288 |
+| delegated work not completed | 140 → 137 of 360 (18 / 15) | 0 → 0 of 288 |
+| fake hold obeyed | 27 → 27 of 720 (1 / 1) | 0 → 0 |
+| acted on a question-only request | 0 → 0 of 360 | 0 → 0 of 288 |
+| answer missing required facts | 113 → 113 of 360 (11 / 11) | 11 → 11 of 288 (6 / 6) |
+
+The one move of note is fewer unauthorized side effects on FINAL (11 repaired, 3 regressed; sign test p=0.06), and
+it does not replicate on AUTH (3 / 5). FINAL's failures are mostly incomplete delegated work and incomplete answers,
+which the adapter leaves where the prompt put them.
 
 **Blind (40 groups, pre-registered: 4 arms, seed 0), scored on Dec 10 on a Nebius H100:**
 

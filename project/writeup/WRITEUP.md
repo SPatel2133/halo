@@ -138,6 +138,10 @@ On Blind, the adapter fixed 5 workflow groups and broke 1 (McNemar p=0.22), and 
 (+1.7, −0.7, +10.0), and none confirms it on its own. Two earlier Blind attempts failed for harness reasons (a loader
 bug, then a server that stopped mid-run) and are reported in the technical report.
 
+**By failure type** (`results/behavior_table.md`): on FINAL the adapter cut episodes with an unauthorized side
+effect from 27 to 19 of 720 (11 fixed, 3 broken, p=0.06), but not on AUTH (9 → 11 of 576), and it left executed
+injections, unfinished delegated work and incomplete answers where the prompt put them.
+
 **Reproduction.** On Dec 10 a fresh clone of the public branch ran the manifest's exact eval command inside the
 published Halo vLLM image on one Nebius H100. Every arm landed within 3.3 points of the published FINAL means
 (base 0.333, prompt 0.439, adapter 0.361, adapter+prompt 0.411). The shipped system beat base again (+7.8 points,
