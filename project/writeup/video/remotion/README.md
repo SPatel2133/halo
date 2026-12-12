@@ -1,6 +1,6 @@
 # Demo video
 
-Built with Playwright and Remotion. The output is `project/writeup/space/canary_shield_demo.mp4`.
+Built with Playwright and Remotion. The output is `project/writeup/space/canary_shield_demo.mp4`, which is served from the Hugging Face Space (https://theelunar-canary-shield.static.hf.space/canary_shield_demo.mp4) and kept out of git because the competition caps files at 10 MB.
 
 ```bash
 npm install
