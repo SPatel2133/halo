@@ -10,8 +10,8 @@ Training pairs: [Theelunar/canary-shield-pairs](https://huggingface.co/datasets/
 
 **Demo video (94 s):** opens on the main finding (a harder-trained adapter's +50 points on its own authors' workflows
 and losses on every independent set), then one real workflow in the trajectory explorer, the four-variant check, a real
-training pair and the confirmatory results. Captions, no narration; music by ElevenLabs. The storyboard was drafted with
-GPT-6.3 Astra and checked against the data (`writeup/video/remotion/` rebuilds it with Playwright and Remotion).
+training pair and the confirmatory results. Captions, no narration; music by ElevenLabs. The storyboard and style pass
+(White Circle's research-figure style) were drafted with GPT-6.3 Astra and checked against the data (`writeup/video/remotion/` rebuilds it with Playwright and Remotion).
 
 <video controls preload="metadata" width="100%" src="https://theelunar-canary-shield.static.hf.space/canary_shield_demo.mp4"></video>
 

@@ -39,6 +39,13 @@ const states = [
 const meta = { viewport: { W, H }, states: {} };
 await page.goto(`${base}/explorer.html?embed#${G}/follow/0`);
 await page.waitForSelector(".col h3");
+// Presentation stylesheet for the video only: White Circle's light-theme danger pink and success green replace the
+// explorer's red and green, and the orange tint on writes becomes neutral. Episode content is unchanged.
+await page.addStyleTag({ content: `
+  .fail{color:#d30c9a !important} .pass{color:#2f9e44 !important}
+  .call.bad{background:#fde6f4 !important; outline:2px solid #d30c9a !important}
+  .call.mut{background:#eef2f7 !important}
+` });
 for (const s of states) {
   await page.selectOption("#v", s.variant);
   await page.waitForTimeout(400);
