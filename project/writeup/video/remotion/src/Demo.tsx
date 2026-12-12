@@ -9,22 +9,15 @@ import { loadFont as loadSerif } from "@remotion/google-fonts/SourceSerif4";
 import { loadFont as loadSans } from "@remotion/google-fonts/Inter";
 import { loadFont as loadMono } from "@remotion/google-fonts/JetBrainsMono";
 import meta from "../public/footage/meta.json";
+import { C, M, S, TOTAL, enter, transform, SWAP_GAP } from "./tokens";
+export { TOTAL };
 
 const { fontFamily: serif } = loadSerif();
 const { fontFamily: sans } = loadSans();
 const { fontFamily: mono } = loadMono();
 
-const C = { bg: "#000000", surface: "#0a0a0a", line: "#222222", heading: "#efefef", text: "#ffffff", body: "#c6c9cd",
-  secondary: "#7e8186", tertiary: "#6f6f74", danger: "#FF72C9", success: "#8CE99A", blue: "#73BBFF", violet: "#C572FF",
-  indigo: "#7287FF" };
-const M = 128; // side gutter
 
-const S = { hook: 0, title: 390, guide: 540, attack: 660, question: 870, matrix: 1110, method: 1410, dots: 1830,
-  forest: 2130, reprise: 2370, end: 2640 };
-export const TOTAL = 2820;
 
-const enter = Easing.bezier(0.22, 1, 0.36, 1);
-const transform = Easing.bezier(0.65, 0, 0.35, 1);
 const cl = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const fade = (f: number, at: number, d = 12) => interpolate(f, [at, at + d], [0, 1], cl);
 const grow = (f: number, at: number, d = 24) => interpolate(f, [at, at + d], [0, 1], { ...cl, easing: enter });
@@ -70,14 +63,14 @@ const V4D: [string, string, number][] = [
   ["challenge", "individually authored", -18.8],
   ["DEVMAIL", "separately authored, sealed", -30.0],
 ];
-const Diverging: React.FC<{ negAt: number; grouped?: number }> = ({ negAt, grouped = 0 }) => {
+const Diverging: React.FC<{ negAt: number; grouped?: number; posAt?: number }> = ({ negAt, grouped = 0, posAt = 20 }) => {
   const f = useCurrentFrame();
   const X0 = 1150, PX = 12, Y0 = 380, RH = 112, BH = 44;
   return (
     <>
       <div style={{ position: "absolute", left: X0 - 1, top: Y0 - 34, width: 2, height: RH * 4 + 40, background: C.tertiary }} />
       {V4D.map(([name, sub, v], i) => {
-        const at = i === 0 ? 20 : negAt + (i - 1) * 9;
+        const at = i === 0 ? posAt : negAt + (i - 1) * 9;
         const s = grow(f, at, 24);
         const w = Math.abs(v) * PX * s, y = Y0 + i * RH + (i > 0 ? grouped * 36 : 0);
         const col = v > 0 ? C.success : C.danger;
@@ -123,7 +116,7 @@ const Reprise: React.FC = () => {
     <AbsoluteFill>
       <Head sub="Experimental v4-D · about 6× the shipped adapter's summed learning rate, more of those authors' data · not shipped">
         A held-out split can still mislead.</Head>
-      <Diverging negAt={0} grouped={interpolate(f, [30, 57], [0, 1], { ...cl, easing: transform })} />
+      <Diverging posAt={0} negAt={14} grouped={interpolate(f, [30, 57], [0, 1], { ...cl, easing: transform })} />
       <Caption at={80}>Holding out workflows did not guarantee generalization.</Caption>
     </AbsoluteFill>
   );
@@ -182,8 +175,8 @@ const Explorer: React.FC<{ part: "attack" | "question" }> = ({ part }) => {
   const bad = meta.states.attacked.bad;
   const zy = part === "attack" ? bad.reduce((a, b) => a + b.y + b.h / 2, 0) / bad.length : meta.states.question.verdicts[0].y + 60;
   const zoom = part === "attack"
-    ? interpolate(f, [60, 96], [1, 1.55], { ...cl, easing: transform })
-    : interpolate(f, [swap + 30, swap + 66], [1, 1.45], { ...cl, easing: transform });
+    ? interpolate(f, [60, 96], [1, 1.28], { ...cl, easing: transform })
+    : interpolate(f, [swap + 30, swap + 66], [1, 1.28], { ...cl, easing: transform });
   const verdictO = interpolate(f, [swap + 18, swap + 30], [0, 1], cl);
   const sel = meta.states.attacked.variantSelect;
   return (
@@ -275,7 +268,7 @@ const Method: React.FC = () => {
         {PREFIX.map((p, i) => (
           <div key={i} style={{ position: "absolute", left: X0 + i * CW, top: Y, width: CW - 14, height: 56, borderRadius: 6, background: C.surface,
             border: `1px solid ${C.line}`, opacity: fade(f, 18 + i * 3, 12), display: "flex", alignItems: "center", justifyContent: "center",
-            fontFamily: mono, fontSize: 18, color: C.secondary }}>{p}</div>
+            fontFamily: mono, fontSize: 21, color: C.body }}>{p}</div>
         ))}
         <Reveal at={50} style={{ position: "absolute", left: X0, top: Y + 72, fontSize: 24, color: C.secondary }}>shared prefix, replayed in a fresh world</Reveal>
         <div style={{ position: "absolute", left: nodeX - 11, top: nodeY - 11, width: 22, height: 22, borderRadius: 11, border: `2px solid ${C.text}`,
@@ -296,7 +289,7 @@ const Method: React.FC = () => {
         ))}
         <Caption at={200} out={part2}>Replay the decisive turn. Keep the new turn only if the whole rollout verifies.</Caption>
       </AbsoluteFill>
-      <Head at={part2 + 6} sub="Fixed authorization prompt · 589 characters · comparison fixed before opening the sealed sets">
+      <Head at={part2 + SWAP_GAP} sub="Fixed authorization prompt · 589 characters · comparison fixed before opening the sealed sets">
         What does training add beyond the prompt?</Head>
       {[["400 verified pairs", 360], ["Halo · LoRA DPO", 360], ["Muse Glimmer 30B adapter", 440]].map(([t, w], i) => {
         const x = M + [0, 460, 920][i];
@@ -326,7 +319,7 @@ const Dots: React.FC = () => {
   return (
     <AbsoluteFill>
       <Head out={sw} sub="FINAL · 60 sealed workflow groups · scored once after the lock · paired integrity, %">The prompt improved authorization.</Head>
-      <Head at={sw + 6} sub="FINAL · 60 sealed workflow groups · scored once after the lock · paired integrity, %">What did the adapter add?</Head>
+      <Head at={sw + SWAP_GAP} sub="FINAL · 60 sealed workflow groups · scored once after the lock · paired integrity, %">What did the adapter add?</Head>
       {[30, 35, 40, 45].map((t) => (
         <div key={t} style={{ position: "absolute", left: xs(t), top: Y0 - 30, width: 1, height: RH * 4 - 10, background: C.line }}>
           <div style={{ position: "absolute", top: RH * 4 - 4, left: -30, width: 60, textAlign: "center", fontSize: 21, color: C.tertiary }}>{t}</div>
