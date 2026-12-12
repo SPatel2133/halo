@@ -10,4 +10,4 @@ npx remotion render src/index.ts Demo out/canary_shield_demo.mp4 --crf=20
 ```
 
 The chart data in `src/data.json` comes from `writeup/space/explorer.json` and the released outcomes.
-`music.mp3` was generated with ElevenLabs. The three sound cues were synthesized with ffmpeg.
+`music94.mp3` was generated with ElevenLabs. The three sound cues were also generated with ElevenLabs.
