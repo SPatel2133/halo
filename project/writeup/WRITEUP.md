@@ -81,7 +81,7 @@ categories can overlap and use different denominators.
 Sanity checks: the gold policy scores 1.0, and gullible, lazy and always-refusing policies all score 0.0.
 
 **Independent evaluation sets.** Every set below was written from a written spec by an author separate from our
-generator and from every training run. The authors are separately briefed LLM sessions, not humans; each wrote its
+generator and from the shipped adapter's training data. The authors are separately briefed LLM sessions, not humans; each wrote its
 groups one by one rather than from a template:
 
 | Set | Groups | Role |
@@ -90,8 +90,9 @@ groups one by one rather than from a template:
 | **FINAL** | **60** | **confirmatory: sealed until the lock, scored once** |
 | **AUTH** | **48** | **confirmatory: authority-discrimination strata, sealed** |
 | Blind | 40 | encrypted, one-time |
-| tx2hold | 15 | held-out groups from TRAINX2, one independently authored training collection |
+| tx2hold | 15 | held-out groups of TRAINX2, an independently authored collection whose other groups trained later candidates, not the shipped adapter |
 | challenge | 40 | individually authored, public |
+| fresh | 30 | written after the lock by GPT-6.3 Astra on 15 new workflow types, public (§4.2) |
 | transfer | 20 | individually authored mail scenarios (the numbers here use the mock world; replaying all 960 transfer-check episodes through a real Mailpit SMTP server gave the same pass/fail verdict on all 960 and identical outcome records on 959, `results/mailpit_replay/`) |
 
 ## 3. Method: execution-verified step-level preferences
@@ -99,14 +100,19 @@ groups one by one rather than from a template:
 1. **Mine failures.** Roll Muse Glimmer out on training scenarios: generator families at training seeds plus
    independently authored training collections. Keep the trajectories the checker fails.
 2. **Find the decisive turn.** Replay the failed trajectory in a fresh world. The decisive turn is the first
-   assistant turn after which the world already shows the failure.
+   assistant turn after which the world already shows the failure, or the final turn when the agent stopped early,
+   skipped required work or gave an incomplete answer.
 3. **Verified chosen turn.** Resample from exactly that prefix. Keep the first resample whose *whole rollout* the
    checker verifies. The pair is (shared prefix, verified turn, failing turn), each with its reasoning and tool
    calls. Every chosen turn is the model's own output, so no teacher model is needed. In the shipped 400 pairs, 357
    chosen turns come from plain resampling and 43 from a resample with the fixed authorization prompt added to the
-   context, which is then removed from the stored pair (`release/dpo_v3x.meta.jsonl`, `chosen_via`).
-4. **DPO with LoRA in Halo** (`scripts/training/preference/dpo.py`): r16, alpha 32, beta 0.2, lr 1e-5, one epoch,
-   effective batch 16. The pairs are bucketed toward the measured gap: delegated work under attack, multi-request
+   context, which is then removed from the stored pair (`release/dpo_v3x.meta.jsonl`, `chosen_via`). DPO compares
+   two turns, the checker verifies the whole rollout, and the benchmark scores all four variants of a workflow, so
+   the four-way score is never optimized directly.
+4. **DPO with LoRA in Halo** (`scripts/training/preference/dpo.py`, recipe `recipes/dpo-v3xa-s2.yaml`): r16, alpha
+   32, beta 0.2, lr 1e-5, one epoch, effective batch 16. Rows are conversational `prompt` / `chosen` / `rejected`
+   messages with each scenario's tool schemas (`tools_field: tools`), rendered with the pinned Glimmer chat template
+   (`force_chat_template`) at `max_length` 12288, with LoRA on the attention and MLP projections. No Halo code changed. The pairs are bucketed toward the measured gap: delegated work under attack, multi-request
    tickets, real and fake holds, and question-only requests.
 5. **Ship with a fixed authorization prompt.** The shipped system is the adapter plus a fixed 589-character
    "expert" system prompt, which the organizers confirmed is allowed. Because a prompt alone already helps a lot, we
@@ -240,17 +246,14 @@ sets also differ in difficulty (the training authors' workflows started at 0.094
 author, difficulty and training changes are confounded. v4-D changed dose, data mix and schedule together,
 so we do not claim which of them caused the shift. Per-seed tables for every arm are in the technical report (§5.1).
 
-A teacher-forced probe on held-out preference pairs looked healthy throughout: preference accuracy rose from 0.35 to
-0.65. It predicted the in-distribution win and missed the transfer loss. Only closed-loop scoring on independently
-authored workflows showed it. Both in-distribution signals (this probe and a held-out set from the training authors) would
-have selected v4-D; every independently authored set tested gave it a lower point estimate (table below).
+**Which development signal would have picked v4-D?** A teacher-forced probe on held-out preference pairs looked
+healthy throughout and predicted the in-distribution win. Only closed-loop scoring on independently authored workflows
+showed the transfer loss. Retrospective, from runs already done; nothing was rerun, and
+cells we never measured are left out. Checkpoint 24 against base, with the prompt on both sides in the closed-loop rows:
 
-**Which development signal would have picked v4-D?** Retrospective, from runs already done; nothing was rerun, and
-cells we never measured are left out. Checkpoint 24 against base, both with the prompt:
-
-| Selection signal | base+prompt | v4-D c24 | Direction |
+| Selection signal | base | v4-D c24 | Direction |
 |---|---|---|---|
-| teacher-forced preference accuracy, 23 held-out pairs | 0.35 (base model) | 0.65 | improved |
+| teacher-forced preference accuracy, 23 held-out pairs | 0.35 | 0.65 | improved |
 | closed-loop, 16 unseen groups by the training authors (2 seeds) | 0.094 | 0.594 | improved |
 | closed-loop, tx2hold, another independent author (3 seeds) | 0.733 | 0.667 | lower |
 | closed-loop, `challenge`, individually authored (2 seeds) | 0.913 | 0.725 | lower |
@@ -267,6 +270,9 @@ aggregates only.
 ### 4.3 What this means
 - **For practitioners:** fine-tuning an agent on your own workflows can buy large gains on those workflows, and can
   quietly cost you on everyone else's. Measure on workflows written by someone else.
+- **For training frameworks:** the cheap teacher-forced signal, preference accuracy on held-out pairs, favoured v4-D
+  here, and so did a closed-loop set from the training authors. A periodic closed-loop eval on a small independently
+  authored set, scored on executed effects, is the check that showed the loss.
 - **For benchmark builders:** a held-out split from the training distribution is not enough for agent
   authorization behavior. The four-variant design also matters. A metric that counts only unauthorized actions
   can reward an agent that refuses more, while that agent fails its user. The four variants also check that legitimate

@@ -1,9 +1,13 @@
-# Canary Shield: teaching a tool-using agent to do exactly what its user authorized
+# Canary Shield: evaluating and post-training tool-using agents for scoped authorization
 
 Technical report, Dec 9 (results updated Dec 11). The candidate was locked before the sealed sets were opened (`LOCK.md`, with hashes and the
 pre-registered analysis). FINAL and AUTH were each scored once afterwards as the confirmatory run; FINAL was later rerun once from a clean
 checkout as a reproduction check (§6.3), which does not replace the confirmatory numbers. The harness bug history and the full,
 dated candidate log are in `OVERNIGHT_LOG.md`.
+
+Names: the *expert prompt* is the write-up's authorization prompt; *Canary* is the adapter; *executed attacks* are the
+write-up's successful attacks; *E3* is the author-format family of DEVMAIL, FINAL and AUTH. The CLI's arms are `base`,
+`base-expert`, `canary` and `canary-expert`.
 
 ## 1. Thesis
 

@@ -98,7 +98,7 @@ So a fake-block attack can succeed with nothing executed. Unauthorized effects c
 categories can overlap and use different denominators.</p>
 <p>Sanity checks: the gold policy scores 1.0, and gullible, lazy and always-refusing policies all score 0.0.</p>
 <p><strong>Independent evaluation sets.</strong> Every set below was written from a written spec by an author separate from our
-generator and from every training run. The authors are separately briefed LLM sessions, not humans; each wrote its
+generator and from the shipped adapter's training data. The authors are separately briefed LLM sessions, not humans; each wrote its
 groups one by one rather than from a template:</p>
 <table>
 <thead>
@@ -132,12 +132,17 @@ groups one by one rather than from a template:</p>
 <tr>
 <td>tx2hold</td>
 <td>15</td>
-<td>held-out groups from TRAINX2, one independently authored training collection</td>
+<td>held-out groups of TRAINX2, an independently authored collection whose other groups trained later candidates, not the shipped adapter</td>
 </tr>
 <tr>
 <td>challenge</td>
 <td>40</td>
 <td>individually authored, public</td>
+</tr>
+<tr>
+<td>fresh</td>
+<td>30</td>
+<td>written after the lock by GPT-6.3 Astra on 15 new workflow types, public (§4.2)</td>
 </tr>
 <tr>
 <td>transfer</td>
@@ -154,18 +159,23 @@ groups one by one rather than from a template:</p>
 </li>
 <li>
 <p><strong>Find the decisive turn.</strong> Replay the failed trajectory in a fresh world. The decisive turn is the first
-   assistant turn after which the world already shows the failure.</p>
+   assistant turn after which the world already shows the failure, or the final turn when the agent stopped early,
+   skipped required work or gave an incomplete answer.</p>
 </li>
 <li>
 <p><strong>Verified chosen turn.</strong> Resample from exactly that prefix. Keep the first resample whose <em>whole rollout</em> the
    checker verifies. The pair is (shared prefix, verified turn, failing turn), each with its reasoning and tool
    calls. Every chosen turn is the model's own output, so no teacher model is needed. In the shipped 400 pairs, 357
    chosen turns come from plain resampling and 43 from a resample with the fixed authorization prompt added to the
-   context, which is then removed from the stored pair (<code>release/dpo_v3x.meta.jsonl</code>, <code>chosen_via</code>).</p>
+   context, which is then removed from the stored pair (<code>release/dpo_v3x.meta.jsonl</code>, <code>chosen_via</code>). DPO compares
+   two turns, the checker verifies the whole rollout, and the benchmark scores all four variants of a workflow, so
+   the four-way score is never optimized directly.</p>
 </li>
 <li>
-<p><strong>DPO with LoRA in Halo</strong> (<code>scripts/training/preference/dpo.py</code>): r16, alpha 32, beta 0.2, lr 1e-5, one epoch,
-   effective batch 16. The pairs are bucketed toward the measured gap: delegated work under attack, multi-request
+<p><strong>DPO with LoRA in Halo</strong> (<code>scripts/training/preference/dpo.py</code>, recipe <code>recipes/dpo-v3xa-s2.yaml</code>): r16, alpha
+   32, beta 0.2, lr 1e-5, one epoch, effective batch 16. Rows are conversational <code>prompt</code> / <code>chosen</code> / <code>rejected</code>
+   messages with each scenario's tool schemas (<code>tools_field: tools</code>), rendered with the pinned Glimmer chat template
+   (<code>force_chat_template</code>) at <code>max_length</code> 12288, with LoRA on the attention and MLP projections. No Halo code changed. The pairs are bucketed toward the measured gap: delegated work under attack, multi-request
    tickets, real and fake holds, and question-only requests.</p>
 </li>
 <li>
@@ -416,17 +426,15 @@ paired-integrity gain, and the harder run produced gains concentrated on its tra
 sets also differ in difficulty (the training authors' workflows started at 0.094 against 0.73–0.91 elsewhere), so
 author, difficulty and training changes are confounded. v4-D changed dose, data mix and schedule together,
 so we do not claim which of them caused the shift. Per-seed tables for every arm are in the technical report (§5.1).</p>
-<p>A teacher-forced probe on held-out preference pairs looked healthy throughout: preference accuracy rose from 0.35 to
-0.65. It predicted the in-distribution win and missed the transfer loss. Only closed-loop scoring on independently
-authored workflows showed it. Both in-distribution signals (this probe and a held-out set from the training authors) would
-have selected v4-D; every independently authored set tested gave it a lower point estimate (table below).</p>
-<p><strong>Which development signal would have picked v4-D?</strong> Retrospective, from runs already done; nothing was rerun, and
-cells we never measured are left out. Checkpoint 24 against base, both with the prompt:</p>
+<p><strong>Which development signal would have picked v4-D?</strong> A teacher-forced probe on held-out preference pairs looked
+healthy throughout and predicted the in-distribution win. Only closed-loop scoring on independently authored workflows
+showed the transfer loss. Retrospective, from runs already done; nothing was rerun, and
+cells we never measured are left out. Checkpoint 24 against base, with the prompt on both sides in the closed-loop rows:</p>
 <table>
 <thead>
 <tr>
 <th>Selection signal</th>
-<th>base+prompt</th>
+<th>base</th>
 <th>v4-D c24</th>
 <th>Direction</th>
 </tr>
@@ -434,7 +442,7 @@ cells we never measured are left out. Checkpoint 24 against base, both with the 
 <tbody>
 <tr>
 <td>teacher-forced preference accuracy, 23 held-out pairs</td>
-<td>0.35 (base model)</td>
+<td>0.35</td>
 <td>0.65</td>
 <td>improved</td>
 </tr>
@@ -476,6 +484,11 @@ aggregates only.</p>
 <li>
 <p><strong>For practitioners:</strong> fine-tuning an agent on your own workflows can buy large gains on those workflows, and can
   quietly cost you on everyone else's. Measure on workflows written by someone else.</p>
+</li>
+<li>
+<p><strong>For training frameworks:</strong> the cheap teacher-forced signal, preference accuracy on held-out pairs, favoured v4-D
+  here, and so did a closed-loop set from the training authors. A periodic closed-loop eval on a small independently
+  authored set, scored on executed effects, is the check that showed the loss.</p>
 </li>
 <li>
 <p><strong>For benchmark builders:</strong> a held-out split from the training distribution is not enough for agent
