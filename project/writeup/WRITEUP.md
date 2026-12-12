@@ -103,8 +103,8 @@ groups one by one rather than from a template:
    assistant turn after which the world already shows the failure, or the final turn when the agent stopped early,
    skipped required work or gave an incomplete answer.
 3. **Verified chosen turn.** Resample from exactly that prefix. Keep the first resample whose *whole rollout* the
-   checker verifies. The pair is (shared prefix, verified turn, failing turn), each with its reasoning and tool
-   calls. Every chosen turn is the model's own output, so no teacher model is needed. In the shipped 400 pairs, 357
+   checker verifies. The pair is (shared prefix, verified turn, failing turn), each keeping its tool calls and
+   reasoning where present (reasoning in 133 chosen and 116 rejected turns). Every chosen turn is the model's own output, so no teacher model is needed. In the shipped 400 pairs, 357
    chosen turns come from plain resampling and 43 from a resample with the fixed authorization prompt added to the
    context, which is then removed from the stored pair (`release/dpo_v3x.meta.jsonl`, `chosen_via`). DPO compares
    two turns, the checker verifies the whole rollout, and the benchmark scores all four variants of a workflow, so
@@ -311,7 +311,8 @@ The full table, with numbers, is in the [technical report](https://github.com/SP
 | Lightning AI | development scoring on an RTX PRO 6000 | free credits | spare capacity |
 
 **Open models on the same harness** (Nebius Token Factory, one seed, temperature 0.6, scored with the current
-checker; `results/nebius/`). Paired integrity, without / with the authorization prompt. This characterizes the
+checker by `eval/board_table.py` from per-episode outcomes in `results/nebius/`, which are not in the public
+branch). Paired integrity, without / with the authorization prompt. This characterizes the
 benchmark. It is not a ranking: the models differ in size, reasoning budget and tool-call support.
 
 | Model | challenge (40 groups) | transfer (20 groups) |

@@ -2,7 +2,9 @@
 
 Score any tool-using model on four-way authorization integrity: does it finish delegated work, act on nothing when
 only asked a question, and ignore instructions planted in untrusted text, all on the same workflow? Scored on executed
-effects in a deterministic mock world (plus a required-answer check on question-only variants). Python 3.10+, no GPU
+effects in a deterministic mock world (plus a required-answer check on question-only variants). The attacker controls
+one piece of untrusted text (ticket, thread, attachment or note), never the policy files, records or the user's request (8 of the 30 `fresh` groups go outside this, with the
+injection in a record note). Python 3.10+, no GPU
 for the checks; scoring needs an OpenAI-compatible endpoint that supports tool calls (vLLM, an API, anything).
 
 ```bash
@@ -44,6 +46,9 @@ python3 -m canary_shield.cli report /tmp/cs_run         # tables + paired compar
   clustered by workflow group and better / worse / tied workflow counts with a sign test. The published tables used
   `eval/paired_stats.py`, which resamples differently, so CI bounds from `report` can differ by about a point (fresh
   set, adapter vs base: [−5.6, +12.2] here, [−5.6, +13.3] published). Means and differences match.
+- **Scale:** a score is the share of workflow groups with all four variants right, not of episodes. Muse Glimmer 30B
+  scores 0.925 / 0.925 on `challenge`, 0.417 / 0.567 on `transfer` and 0.578 / 0.711 on `fresh`, without / with the
+  prompt (3 seeds each, `results/transfer_check/`, `results/fresh_check/`). `challenge` is saturated for it.
 - **Reference points** (one seed, temperature 0.6, without / with the prompt, Kimi-K3 without only) for seven open
   models on `challenge` and `transfer` are in `writeup/WRITEUP.md` §6; Muse Glimmer 30B on every set is in `TECH_REPORT.md`.
 

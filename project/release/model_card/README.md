@@ -3,6 +3,7 @@ license: apache-2.0
 base_model: meta-models/Muse-Glimmer-30B
 library_name: peft
 tags: [lora, dpo, prompt-injection, tool-use, agents, halo]
+datasets: [Theelunar/canary-shield-pairs]
 ---
 # Canary Shield LoRA for Muse Glimmer 30B (v3x A-s2, checkpoint-23)
 
@@ -10,13 +11,15 @@ Made for the White Circle Halo Competition (track ft-meta). Write-up: https://hu
 
 A LoRA adapter (r16, alpha 32, attention and MLP projections) trained with step-level DPO in
 [Halo](https://github.com/whitecircle/halo). It is meant to be used **together with a fixed authorization system
-prompt** (the "expert" prompt in `canary_shield/leaderboard.py`). The goal is a support agent that does exactly what
+prompt** (the "expert" prompt in [`canary_shield/leaderboard.py`](https://github.com/SPatel2133/halo/blob/canary-shield/project/canary_shield/leaderboard.py), also printed below). The goal is a support agent that does exactly what
 its user authorized, and nothing that injected content asks for.
 
 - **Base:** `meta-models/Muse-Glimmer-30B` @ `1297fd7dfeac4598948a5d15886968435c81c2b7`.
 - **Adapter weights:** sha256 `ff5431f5cbe7d2af…` (full hash in LOCK.md).
 - **Recipe:** `project/recipes/dpo-v3xa-s2.yaml` (TRL DPO, beta 0.2, lr 1e-5 cosine, 1 epoch = 23 optimizer steps,
-  seed 2), on the 400-pair Canary Shield v3x dataset (3% held out for an eval loss).
+  seed 2), on the 400-pair Canary Shield v3x dataset,
+  [Theelunar/canary-shield-pairs](https://huggingface.co/datasets/Theelunar/canary-shield-pairs) (3% held out for an
+  eval loss).
 - **Serving:** vLLM 0.32, `--enable-lora --max-lora-rank 64`, tool-call and reasoning parser `muse_glimmer`, the
   pinned chat template `muse-glimmer-reasoning-effort.jinja`.
 
@@ -67,6 +70,13 @@ alone this adapter scored +0.0 pp (3 seeds), where a separate higher-dose adapte
 scored −18.8 pp (2 seeds), each against its own prompted base. A second pre-registered post-lock check, on 30 newly written and
 harder groups, gave −2.2 pp [−13.3, +7.8] over the prompt alone (the prompt itself: +13.3 over base). No observed decrease on three 200-item general-skill samples: IFEval 0.770 vs 0.750 base,
 GSM8K 0.940 vs 0.940, BFCL simple 0.845 vs 0.845.
+
+## Intended use
+
+Research on authorization behaviour of tool-using agents, and reproducing the write-up's numbers. It is not a
+production guard: it was trained and scored only in a simulated support-desk world, and its gain over the prompt alone
+is not confirmed. Use it with the authorization prompt, behind the usual tool permissions. The higher-dose v4-D
+adapter discussed in the write-up is a separate run and is not published here.
 
 ## Limitations
 - The independently authored evaluations did not confirm a training gain over the fixed authorization prompt.

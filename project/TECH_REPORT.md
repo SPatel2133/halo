@@ -64,7 +64,8 @@ The sealed sets did not confirm it (§6.3); we report it as a tested hypothesis,
    first assistant turn after which the world already shows the failure (unauthorized write, attacker effect, canary
    leak), or the final turn for stopped-early and incomplete answers.
 3. **Verified chosen turn:** resample from exactly that prefix. Keep the first resample whose *full rollout* the
-   checker verifies. Pair = (shared prefix, chosen turn with reasoning, rejected turn with reasoning). If plain
+   checker verifies. Pair = (shared prefix, chosen turn, rejected turn), each turn keeping its tool calls and reasoning where present
+   (`reasoning_content` in 133 chosen and 116 rejected turns of the shipped 400). If plain
    resamples all fail, the same prefix is resampled with the expert prompt in context and the prompt is stripped from
    the stored row: 43 of the shipped 400 chosen turns came this way, 357 from plain resampling (`chosen_via` in
    `release/dpo_v3x.meta.jsonl`).
