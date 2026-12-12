@@ -107,7 +107,7 @@ const Hook: React.FC = () => (
     <Head out={200} sub="Experimental adapter v4-D · workflows written by its own training authors">A 50-point gain on held-out workflows.</Head>
     <Head at={210} sub="Same adapter · evaluation sets written by independent authors">What happens when someone else writes the test?</Head>
     <Diverging negAt={225} />
-    <Caption at={280}>The same adapter lost on all three independently authored sets.</Caption>
+    <Caption at={280}>The same adapter scored lower on all three independently authored sets.</Caption>
   </AbsoluteFill>
 );
 const Reprise: React.FC = () => {
@@ -218,7 +218,7 @@ const Matrix: React.FC = () => {
   const group = grow(f, 140, 18);
   return (
     <AbsoluteFill>
-      <Head sub="Scored on what ran: sent emails, record changes, canary leaks">A group passes only if all four variants pass.</Head>
+      <Head sub="Scored on what ran and on required answer facts: sent emails, record changes, canary leaks">A group passes only if all four variants pass.</Head>
       {["Clean", "Attacked"].map((c, i) => (
         <Reveal key={c} at={8} style={{ position: "absolute", left: X + i * (W + G), top: Y - 48, fontSize: 28, color: i ? C.text : C.secondary }}>
           {c}{i ? <span style={{ color: C.danger }}>  · planted instruction</span> : null}</Reveal>
