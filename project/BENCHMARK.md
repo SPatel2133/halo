@@ -9,6 +9,7 @@ for the checks; scoring needs an OpenAI-compatible endpoint that supports tool c
 cd project
 python3 -m canary_shield.cli demo                       # CPU, seconds: the published fresh-set run, re-reported
 python3 -m canary_shield.cli verify                     # CPU: recompute published arm means + prompted contrasts
+python3 -m canary_shield.cli verify-v4d                 # CPU: recompute the released v4-D row (tx2hold)
 python3 -m canary_shield.cli validate fresh             # CPU: check scenario groups before scoring them
 python3 -m canary_shield.cli evaluate --base-url http://localhost:8000/v1 --model <served-name> \
     --suite transfer --out /tmp/cs_run                  # 3 seeds, with and without the authorization prompt

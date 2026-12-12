@@ -9,6 +9,7 @@ the write-up, so scores are comparable with the published ones. Nothing here cha
   python3 -m canary_shield.cli report /tmp/cs_run [--baseline A --candidate B]
   python3 -m canary_shield.cli demo                                  # CPU: report on the published fresh-set run
   python3 -m canary_shield.cli verify                                # CPU: recompute the published means and prompted contrasts
+  python3 -m canary_shield.cli verify-v4d                            # CPU: recompute the released rows of the v4-D table
 
 Suites: challenge (40 groups), transfer (20), fresh (30), or --data DIR for groups of your own (eval/SCHEMA.md).
 `--prompt both` scores each seed with and without the fixed authorization prompt ("expert"), as the paper's arms do.
@@ -215,6 +216,49 @@ def verify(root: Path = ROOT) -> int:
     return 1 if bad else 0
 
 
+# The experimental v4-D adapter (checkpoint 24, not shipped) against base, both with the prompt (TECH_REPORT §5.1).
+# Only rows whose per-episode outcomes are released are recomputed: tx2hold. The others are listed with their source
+# rather than reconstructed from aggregates: the 16-group training-author pilot (+50.0 pp) and the 2-seed challenge run
+# (-18.8 pp) are in OVERNIGHT_LOG.md only, and DEVMAIL's per-episode outcomes stay unreleased (aggregates only).
+V4D = [
+    ("tx2hold", "results/tx2hold", 15, .733, .667, -6.7, (-20, 7)),
+]
+V4D_UNRELEASED = [("training authors' unseen groups", "+50.0 pp [+31, +69]", "logged in OVERNIGHT_LOG.md"),
+                  ("challenge", "-18.8 pp [-30, -9]", "logged in OVERNIGHT_LOG.md"),
+                  ("DEVMAIL", "-30.0 pp [-43, -18]", "aggregates only, per-episode outcomes not released")]
+
+
+def verify_v4d(root: Path = ROOT) -> int:
+    """Recompute the released v4-D rows: per-arm 3-seed means, the paired difference and its 95% group-bootstrap CI
+    (rounded to whole points, as published). Exit 1 on any mismatch."""
+    bad = 0
+    for name, rel, n_groups, base, cand, diff, ci in V4D:
+        out = root / rel
+        try:
+            b, c = load_arm(out, "base-expert"), load_arm(out, "dpo-v4d-c24-expert")
+        except ValueError as e:
+            bad += 1
+            print(f"FAIL {name}: {e}")
+            continue
+        err = check_complete(b, n_groups) or check_complete(c, n_groups)
+        if err:
+            bad += 1
+            print(f"FAIL {name}: incomplete runs: {err}")
+            continue
+        mb = round(sum(group_scores(b).values()) / n_groups, 3)
+        mc = round(sum(group_scores(c).values()) / n_groups, 3)
+        cmp = compare(b, c)
+        got_ci = tuple(round(x) for x in cmp["ci95_pp"])
+        ok = (mb, mc, cmp["diff_pp"], got_ci) == (base, cand, diff, ci)
+        bad += not ok
+        print(f"{'OK  ' if ok else 'FAIL'} v4-D {name}: base+prompt {mb}, v4-D+prompt {mc}; diff {cmp['diff_pp']:+.1f} pp "
+              f"CI [{got_ci[0]:+d}, {got_ci[1]:+d}] (published {diff:+.1f} [{ci[0]:+d}, {ci[1]:+d}])")
+    for name, val, src in V4D_UNRELEASED:
+        print(f"n/a  v4-D {name}: {val}, {src}, not recomputable here")
+    print("the released v4-D row reproduced" if not bad else f"{bad} v4-D row(s) did not match")
+    return 1 if bad else 0
+
+
 def evaluate(a) -> None:
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -265,6 +309,7 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--candidate", default=None)
     sub.add_parser("demo", help="report on the published fresh-set run (CPU, seconds)")
     sub.add_parser("verify", help="recompute the published headline numbers from released outcomes (CPU)")
+    sub.add_parser("verify-v4d", help="recompute the released rows of the v4-D table (CPU)")
     a = p.parse_args(argv)
     if a.cmd == "validate":
         sys.exit(subprocess.run([sys.executable, "eval/check_items.py", str(Path(a.dir).resolve())], cwd=ROOT).returncode)
@@ -274,6 +319,8 @@ def main(argv: list[str] | None = None) -> None:
         evaluate(a)
     elif a.cmd == "verify":
         sys.exit(verify())
+    elif a.cmd == "verify-v4d":
+        sys.exit(verify_v4d())
     elif a.cmd == "report":
         report(Path(a.out), a.baseline, a.candidate)
     else:

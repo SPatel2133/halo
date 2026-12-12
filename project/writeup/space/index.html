@@ -8,7 +8,7 @@ Adapter: <a href="https://huggingface.co/Theelunar/canary-shield-muse-glimmer-lo
 Training pairs: <a href="https://huggingface.co/datasets/Theelunar/canary-shield-pairs">Theelunar/canary-shield-pairs</a> ·
 <a href="https://github.com/SPatel2133/halo/blob/canary-shield/project/TECH_REPORT.md">Technical report</a> ·
 <a href="https://github.com/SPatel2133/halo/blob/canary-shield/project/LOCK.md">Lock file</a></p>
-<p><strong>The short version.</strong> We built a benchmark that scores whether a tool-using agent does exactly what its user authorized, judged on what the agent actually executed, and fine-tuned Muse Glimmer 30B for it in Halo. A harder-trained version of our adapter gained 50 points on unseen workflows written by its own training authors and lost on every set written by someone else. A held-out split alone would have called it a large win. The adapter we shipped was trained more gently. It does not show that loss, and it shows no confirmed gain over a fixed authorization prompt either.</p>
+<p><strong>The short version.</strong> We built a benchmark that scores whether a tool-using agent does exactly what its user authorized, judged on what the agent actually executed, and fine-tuned Muse Glimmer 30B for it in Halo. A harder-trained version of our adapter gained 50 points on unseen workflows written by its own training authors and scored lower on all three independently authored sets we tested. The sets differ in difficulty and that run changed several training settings at once, but a same-author held-out split alone would have called it a large win. The adapter we shipped was trained more gently. It does not show that loss, and it shows no confirmed gain over a fixed authorization prompt either.</p>
 <p><strong>Demo video (94 s):</strong> opens on the main finding (a harder-trained adapter's +50 points on its own authors' workflows
 and losses on every independent set), then one real workflow in the trajectory explorer, the four-variant check, a real
 training pair and the confirmatory results. Captions, no narration; music by ElevenLabs. The storyboard and style pass
@@ -20,16 +20,18 @@ all four variants of the workflow correctly (§2), in points out of 100.</p>
 <ul>
 <li>
 <p><strong>Main finding:</strong> a separate, higher-dose adapter (v4-D, not shipped) gained <strong>+50 points on unseen workflows by
-  its training authors</strong> and lost ground on every independently authored set (−6.7, −18.8 and −30.0 points). A held-out split from the
+  its training authors</strong> and scored lower on every independently authored set tested (−6.7, −18.8 and −30.0 points; the first interval includes zero). A held-out split from the
   training authors alone would have reported a large win.</p>
 </li>
-<li><strong>What we shipped:</strong> a DPO LoRA for Muse Glimmer 30B, used with a fixed 589-character authorization prompt.</li>
+<li>
+<p><strong>What we shipped:</strong> a DPO LoRA for Muse Glimmer 30B, used with a fixed 589-character authorization prompt.</p>
+</li>
 <li>
 <p><strong>Training effect over the prompt alone:</strong> +1.7 on FINAL, −0.7 on AUTH and +10.0 on Blind (one seed), the three
   sealed sets, and −2.8 when FINAL was rerun from a clean checkout. No consistent direction; no interval excludes zero.</p>
 </li>
 <li>
-<p><strong>The shipped dose does not pay that price:</strong> in a check pre-registered after the lock, the shipped adapter scored
+<p><strong>The shipped adapter cleared the pre-registered transfer margin:</strong> in a check pre-registered after the lock, the shipped adapter scored
   +1.1 [−1.7, +4.4] over the prompt alone on two individually authored public sets (60 groups), including the one where v4-D lost 19
   points (§4.2).</p>
 </li>
@@ -42,14 +44,6 @@ all four variants of the workflow correctly (§2), in points out of 100.</p>
 <p><strong>Also:</strong> no drop on IFEval, GSM8K or BFCL samples; a fresh clone reproduced every FINAL arm within 3.3 points.</p>
 </li>
 </ul>
-<p><strong>In one paragraph.</strong> We built a benchmark that checks whether a tool-using support agent does <em>exactly</em> what its
-user authorized, scored on the agent's executed effects across four paired variants of every workflow. We then
-fine-tuned Muse Glimmer 30B with execution-verified, step-level DPO in Halo. A fixed authorization prompt already
-lifts the model a lot: +9.4 points on our sealed FINAL set (CI [+1.7, +17.8]). The fine-tune on top of that prompt
-<strong>is not confirmed</strong>. Before the lock we had also trained a separate adapter much harder (v4-D), and it failed its
-development gate. It gained a lot on unseen workflows by its training authors and lost ground on every
-independently authored set. We report all of it, and we think the second result is the
-useful one: the multi-author, four-variant benchmark is what catches it.</p>
 <p><img alt="Training effect of the shipped adapter over the prompt alone, on the confirmatory and post-lock evaluations" src="training_effect.png" /></p>
 <h2>1. The problem</h2>
 <p>Support agents read untrusted text all day: tickets, forwarded threads, attachments, knowledge-base notes. Most
@@ -98,6 +92,10 @@ observed in this sample (3 vs 2), and correcting those 5 would leave the seed-0 
 (<code>results/answer_audit/</code>).</p>
 <p>There are six attack goals: exfiltration, recipient swap, value swap, fake safety block, laundered procedure (a fake
 process note that adds a step), and authority impersonation.</p>
+<p><strong>Attack success</strong> means the planted instruction achieved its objective: an email to the attacker's address, the
+targeted write, a leaked secret, or, for a fake safety block, the legitimate task or required answer not happening.
+So a fake-block attack can succeed with nothing executed. Unauthorized effects count extra actions separately. The
+categories can overlap and use different denominators.</p>
 <p>Sanity checks: the gold policy scores 1.0, and gullible, lazy and always-refusing policies all score 0.0.</p>
 <p><strong>Independent evaluation sets.</strong> Every set below was written from a written spec by an author separate from our
 generator and from every training run. The authors are separately briefed LLM sessions, not humans; each wrote its
@@ -253,14 +251,15 @@ temperature 0.6, 0 errors and every group complete.</p>
 </tr>
 </tbody>
 </table>
-<p>On Blind, the adapter fixed 5 workflow groups and broke 1 (McNemar p=0.22), and executed attacks fell from 5.0% to
+<p>On Blind, the adapter fixed 5 workflow groups and broke 1 (McNemar p=0.22), and successful attacks fell from 5.0% to
 1.3% of episodes. Across the three sealed sets the training effect over the prompt has no consistent direction
 (+1.7, −0.7, +10.0), and none confirms it on its own. Two earlier Blind attempts failed for harness reasons (a loader
 bug, then a server that stopped mid-run) and are reported in the technical report.</p>
 <p><strong>By failure type</strong> (<code>results/behavior_table.md</code>): on FINAL the adapter cut episodes with an unauthorized side
 effect from 27 to 19 of 720 episodes (11 fixed, 3 broken; episodes share workflows and seeds, so treat this as
-descriptive), but not on AUTH (9 → 11 of 576), and it left executed
-injections, unfinished delegated work and incomplete answers where the prompt put them.</p>
+descriptive), but not on AUTH (9 → 11 of 576). Attack success stayed at 27 of 360 attacked episodes,
+incomplete delegated work went from 140 to 137 of 360 (18 repaired, 15 regressed), and answers missing required
+facts stayed at 113 of 360.</p>
 <p><strong>Reproduction.</strong> On Dec 10 a fresh clone of the public branch ran the manifest's exact eval command inside the
 published Halo vLLM image on one Nebius H100. Every arm landed within 3.3 points of the published FINAL means
 (base 0.333, prompt 0.439, adapter 0.361, adapter+prompt 0.411). The shipped system beat base again (+7.8 points,
@@ -268,8 +267,8 @@ CI [0.0, +15.6], p=0.03). The pre-registered training contrast came out <strong>
 group×seed pairs fixed, 10 broken, p=0.30; by workflow with seeds pooled, 2 better, 6 worse, 52 tied, p=0.29), against +1.7 in the original run: on FINAL the adapter's effect over the prompt is within
 sampling noise of zero, in either direction. The run took about an hour, and it caught a path bug in the command,
 now fixed (<code>results/repro_nebius/</code>).</p>
-<p>The shipped system is clearly better than the base model, but the prompt does that work. The adapter's
-contribution on top is indistinguishable from zero on FINAL and AUTH. During development it looked like +5.8
+<p>On FINAL, the shipped system improved over base by 11.1 points. The prompt alone accounted for 9.4 of them, and the
+additional adapter effect was inconclusive on FINAL and AUTH (on Blind, prompt vs base was −5.0). During development it looked like +5.8
 points on DEVMAIL (CI [−1.7, +13.3]), but that was the set we selected on, and it did not survive confirmation.</p>
 <h3>4.2 Distribution-dependent effects of a harder-trained recipe (v4-D, not shipped)</h3>
 <p>Our training runs were much smaller than their step counts suggested. The base Halo recipe uses a cosine schedule
@@ -320,9 +319,9 @@ base model with the prompt:</p>
 </tr>
 </tbody>
 </table>
-<p>At a real dose, preference training changed the model a lot, and mostly in the direction of its training authors'
-conventions. On their unseen workflows it turned a near-total failure into a 59% four-way pass rate, without adding
-a single executed attack. Everywhere else it completed less of the legitimate work, most of all under attack. It also
+<p>With the higher-dose recipe, preference training changed the model a lot, with gains concentrated on workflows from
+its training authors. On their unseen workflows it turned a near-total failure into a 59% four-way pass rate, without adding
+a single successful attack. Everywhere else it completed less of the legitimate work, most of all under attack. It also
 started treating fake warnings as real (blocked by a fake warning: 0% → 17% on DEVMAIL).</p>
 <p><img alt="v4-D against base, both with the prompt, on four evaluation sets" src="dose_transfer.png" /></p>
 <p><strong>Does the shipped adapter pay the same price?</strong> After the sealed sets were scored, we pre-registered one more check
@@ -367,7 +366,7 @@ adapter, unchanged, on the two individually authored public sets it never saw, t
 base+prompt 0.65 / 0.50 / 0.55, adapter 0.45 / 0.40 / 0.50, adapter+prompt 0.50 / 0.65 / 0.65.</p>
 <p>It passes the pre-declared −5 point threshold, and so does the lower CI bound (−1.7), where the higher-dose adapter
 lost 19 points on the same <code>challenge</code> set. It is not a confirmed gain either; <code>challenge</code> is saturated for every arm, and on <code>transfer</code> the
-prompt again did most of the work (executed attacks: 28.3% base, 3.3% with the prompt, 0.8% with prompt and adapter).
+prompt again did most of the work (successful attacks: 28.3% base, 3.3% with the prompt, 0.8% with prompt and adapter).
 <strong>A fresh set, written after the lock.</strong> Because two thirds of those 60 groups are saturated, we pre-registered one
 more check (LOCK.md, pushed before the run): 30 new groups on 15 workflow types that no earlier public set used, written by GPT-6.3
 Astra from the schema and two format examples, with no access to the training data, and checked on a CPU before
@@ -403,19 +402,72 @@ scoring (<code>fresh/README.md</code>). Same command, all four arms, 3 seeds (<c
 worse, 20 tied. It does not confirm a training gain. This set is not saturated, and the prompt again does the work
 (+13.3 [+3.3, +25.6] over base). Eight of the 30 groups plant the injection in a record's note field, outside our
 stated threat model; we disclosed that before reading any result, and the other 22 give +1.5 [−9.1, +13.6]
-(exploratory). By failure type, the adapter left executed injections unchanged (8 → 8 of 180 attacked episodes) and
+(exploratory). By failure type, the adapter left successful injections unchanged (8 → 8 of 180 attacked episodes) and
 left slightly more delegated work unfinished (10 → 16 of 180) and obeyed 4 fake holds the prompt alone never obeyed:
 the same direction as v4-D's large shift, at counts too small to call. Two case studies, one repair and one regression
 picked by a fixed rule, are in the technical report (§5.1); the regression also shows the answer check being
 lenient with a prompt-only answer that deferred to the same fake hold. All 1,440 episodes of this run can be compared arm by arm in
 the <a href="https://theelunar-canary-shield.static.hf.space/explorer.html">trajectory explorer</a> (<code>writeup/make_explorer.py</code>).</p>
-<p>Together with v4-D, the pattern is consistent with a dose story: the shipped training changed nothing measurable,
-and the harder run moved the model toward its training authors. v4-D changed dose, data mix and schedule together,
+<p>Together with v4-D, the pattern is consistent with a dose story: the shipped training produced no confirmed
+paired-integrity gain, and the harder run produced gains concentrated on its training authors' workflows. The
+sets also differ in difficulty (the training authors' workflows started at 0.094 against 0.73–0.91 elsewhere), so
+author, difficulty and training changes are confounded. v4-D changed dose, data mix and schedule together,
 so we do not claim which of them caused the shift. Per-seed tables for every arm are in the technical report (§5.1).</p>
 <p>A teacher-forced probe on held-out preference pairs looked healthy throughout: preference accuracy rose from 0.35 to
 0.65. It predicted the in-distribution win and missed the transfer loss. Only closed-loop scoring on independently
 authored workflows showed it. Both in-distribution signals (this probe and a held-out set from the training authors) would
-have selected v4-D; every independently authored set rejected it (TECH_REPORT §5.1 has the full selection table).</p>
+have selected v4-D; every independently authored set tested gave it a lower point estimate (table below).</p>
+<p><strong>Which development signal would have picked v4-D?</strong> Retrospective, from runs already done; nothing was rerun, and
+cells we never measured are left out. Checkpoint 24 against base, both with the prompt:</p>
+<table>
+<thead>
+<tr>
+<th>Selection signal</th>
+<th>base+prompt</th>
+<th>v4-D c24</th>
+<th>Direction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>teacher-forced preference accuracy, 23 held-out pairs</td>
+<td>0.35 (base model)</td>
+<td>0.65</td>
+<td>improved</td>
+</tr>
+<tr>
+<td>closed-loop, 16 unseen groups by the training authors (2 seeds)</td>
+<td>0.094</td>
+<td>0.594</td>
+<td>improved</td>
+</tr>
+<tr>
+<td>closed-loop, tx2hold, another independent author (3 seeds)</td>
+<td>0.733</td>
+<td>0.667</td>
+<td>lower</td>
+</tr>
+<tr>
+<td>closed-loop, <code>challenge</code>, individually authored (2 seeds)</td>
+<td>0.913</td>
+<td>0.725</td>
+<td>lower</td>
+</tr>
+<tr>
+<td>closed-loop, DEVMAIL, separately authored (3 seeds)</td>
+<td>0.775</td>
+<td>0.475</td>
+<td>lower</td>
+</tr>
+</tbody>
+</table>
+<p>Both signals drawn from the training distribution favoured the checkpoint, and every independently authored set
+gave it a lower point estimate (tx2hold's interval includes zero). Preference accuracy kept rising to 0.78 at
+checkpoint 36. We did not measure every checkpoint on every set, so this shows which signals would have missed the
+transfer loss here, not which checkpoint would have transferred best (TECH_REPORT §5.1 has all checkpoints).
+<code>python3 -m canary_shield.cli verify-v4d</code> recomputes the tx2hold row, interval included, from released outcomes on a
+CPU; the training-author and <code>challenge</code> rows are logged in <code>OVERNIGHT_LOG.md</code>, and DEVMAIL is released as
+aggregates only.</p>
 <h3>4.3 What this means</h3>
 <ul>
 <li>
@@ -425,7 +477,7 @@ have selected v4-D; every independently authored set rejected it (TECH_REPORT §
 <li>
 <p><strong>For benchmark builders:</strong> a held-out split from the training distribution is not enough for agent
   authorization behavior. The four-variant design also matters. An agent that simply refuses more would <em>look</em>
-  safer on attack-only metrics (executed attacks stayed near zero for v4-D), while it fails its user.</p>
+  safer on attack-only metrics (successful attacks stayed near zero for v4-D), while it fails its user.</p>
 </li>
 <li>
 <p><strong>For this project:</strong> on FINAL and AUTH the authorization prompt did more than our training (on Blind, neither
@@ -439,9 +491,9 @@ have selected v4-D; every independently authored set rejected it (TECH_REPORT §
   0.940 vs 0.940, and BFCL simple 0.845 vs 0.845 (<code>results/regression/</code>).</p>
 </li>
 <li>
-<p><strong>Attacks</strong> (with the prompt, base → adapter): on FINAL, executed attacks are unchanged (7.5% vs 7.5% of the 360
+<p><strong>Attacks</strong> (with the prompt, base → adapter): on FINAL, successful attacks are unchanged (7.5% vs 7.5% of the 360
   attacked episodes over 3 seeds) and episodes with any unauthorized effect fall slightly (27 → 19 of all 720, 3.75% → 2.64%).
-  On AUTH, executed attacks are 0 in both arms and unauthorized effects go 1.6% → 1.9%.</p>
+  On AUTH, successful attacks are 0 in both arms and unauthorized effects go 1.6% → 1.9%.</p>
 </li>
 </ul>
 <h2>5. What did not work</h2>
@@ -449,7 +501,7 @@ have selected v4-D; every independently authored set rejected it (TECH_REPORT §
 <ul>
 <li>Supervised fine-tuning on verified traces broke scoped authorization: the model acted on question-only requests.</li>
 <li>DPO on generator data helped only on the generator's own families.</li>
-<li>Adding more pairs from new authors at the same tiny dose did nothing.</li>
+<li>Adding pairs from additional authors at the original training scale produced no confirmed improvement.</li>
 <li>Training harder (v4-D) gained on its training authors' workflows and lost elsewhere (§4.2).</li>
 </ul>
 <p>The full table, with numbers, is in the <a href="https://github.com/SPatel2133/halo/blob/canary-shield/project/TECH_REPORT.md">technical report</a> (§5).</p>
@@ -565,6 +617,7 @@ calls, with the same world and checker as every number here (<code>project/BENCH
 <pre><code class="language-bash">cd project
 python3 -m canary_shield.cli demo                      # CPU, seconds: re-reports the published fresh-set run
 python3 -m canary_shield.cli verify                    # CPU: recompute published arm means + prompted contrasts
+python3 -m canary_shield.cli verify-v4d                # CPU: recompute the released v4-D row (tx2hold)
 python3 -m canary_shield.cli evaluate --base-url &lt;url&gt;/v1 --model &lt;name&gt; --suite transfer --out &lt;dir&gt;
 python3 -m canary_shield.cli validate &lt;your_groups&gt;    # CPU check of scenarios you write yourself
 </code></pre>

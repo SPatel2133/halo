@@ -1,6 +1,10 @@
 # Canary Shield: map of this folder
 
-Canary Shield is a LoRA on Muse Glimmer 30B, trained with Halo DPO, that teaches a tool-using agent to carry out what its user authorized and nothing that a ticket, file or email tells it to do. Everything for the submission lives in `project/`. Outside it, the only changed files are `competition/submission.yaml` and `competition/SUBMISSION.md`.
+Canary Shield is an authorization benchmark and post-training study for tool-using support agents. It tests whether an agent completes delegated work, answers questions without making changes, and ignores instructions planted in tickets, files and emails, scored on what the agent actually executed. It includes a standalone evaluation CLI that works with any OpenAI-compatible endpoint, a deterministic checker, released results, and a Muse Glimmer 30B LoRA trained with Halo DPO. That adapter showed no confirmed gain over the fixed authorization prompt.
+
+**Try the benchmark** (CPU, seconds): `python3 -m canary_shield.cli demo`, then `verify` and `verify-v4d` to recompute the published numbers. `BENCHMARK.md` shows how to score your own model.
+
+Everything for the submission lives in `project/`. Outside it, the only changed files are `competition/submission.yaml` and `competition/SUBMISSION.md`.
 
 ## Start here
 
