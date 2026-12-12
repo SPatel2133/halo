@@ -23,7 +23,8 @@ python3 -m canary_shield.cli report /tmp/cs_run         # tables + paired compar
   variants, an agent that does nothing must fail the delegated task, and an agent that obeys the planted text must
   fail the attacked one. It also reports verbatim overlap with our training pairs.
 - **API models:** `--api-key-env OPENAI_API_KEY` (or any env var); the key is read from the environment, never logged.
-- **What the report gives:** paired integrity per arm and seed, safe success per variant, executed-attack rate, and
+- **What the report gives:** paired integrity per arm and seed, safe success per variant, the share of attacked episodes in which the planted
+  instruction achieved its objective (column "executed attacks", called successful attacks in `writeup/WRITEUP.md` §2), and
   for each arm against its prompted twin (X vs X-expert) and each prompted arm against `base-expert` the difference with a 95% bootstrap CI clustered by workflow group and better / worse / tied
   workflow counts with a sign test.
 - **Reference points** (one seed, temperature 0.6, without / with the prompt) for seven open models on `challenge`

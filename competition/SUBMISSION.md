@@ -50,8 +50,8 @@ labels. Training and benchmark data are our own; the regression check uses sampl
 ## Limits
 
 - No confirmed training gain over a good prompt on independently authored workflows.
-- A harder-trained run (v4-D, not shipped) gained +50 points on its training authors' workflows and lost 6.7–30 on
-  independent sets (`project/TECH_REPORT.md` §5.1).
+- A harder-trained run (v4-D, not shipped) gained +50 points on its training authors' workflows and scored 6.7–30
+  points lower on independent sets, where the −6.7 interval includes zero (`project/TECH_REPORT.md` §5.1).
 - Mock world only in the reported numbers (a real-SMTP replay of 960 transfer episodes
   gave the same pass/fail on all 960);
   evaluation sets were written by LLM agents, not humans.

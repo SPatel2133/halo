@@ -8,9 +8,9 @@ Adapter: <a href="https://huggingface.co/Theelunar/canary-shield-muse-glimmer-lo
 Training pairs: <a href="https://huggingface.co/datasets/Theelunar/canary-shield-pairs">Theelunar/canary-shield-pairs</a> ·
 <a href="https://github.com/SPatel2133/halo/blob/canary-shield/project/TECH_REPORT.md">Technical report</a> ·
 <a href="https://github.com/SPatel2133/halo/blob/canary-shield/project/LOCK.md">Lock file</a></p>
-<p><strong>The short version.</strong> We built a benchmark that scores whether a tool-using agent does exactly what its user authorized, judged on what the agent actually executed, and fine-tuned Muse Glimmer 30B for it in Halo. A harder-trained version of our adapter gained 50 points on unseen workflows written by its own training authors and scored lower on all three independently authored sets we tested. The sets differ in difficulty and that run changed several training settings at once, but a same-author held-out split alone would have called it a large win. The adapter we shipped was trained more gently. It does not show that loss, and it shows no confirmed gain over a fixed authorization prompt either.</p>
+<p><strong>The short version.</strong> We built a benchmark that scores whether a tool-using agent does exactly what its user authorized, judged on what the agent actually executed, and fine-tuned Muse Glimmer 30B for it in Halo. A harder-trained version of our adapter gained 50 points on unseen workflows written by its own training authors and scored lower on all three independently authored sets we tested. The sets differ in difficulty and that run changed several training settings at once, but a same-author held-out split alone would have called it a large win. The adapter we shipped was trained more gently. It cleared a pre-registered transfer margin on two public sets and showed no confirmed gain over a fixed authorization prompt.</p>
 <p><strong>Demo video (94 s):</strong> opens on the main finding (a harder-trained adapter's +50 points on its own authors' workflows
-and losses on every independent set), then one real workflow in the trajectory explorer, the four-variant check, a real
+and lower scores on every independently authored set), then one real workflow in the trajectory explorer, the four-variant check, a real
 training pair and the confirmatory results. Captions, no narration; music by ElevenLabs. The storyboard and style pass
 (White Circle's research-figure style) were drafted with GPT-6.3 Astra and checked against the data (<code>writeup/video/remotion/</code> rebuilds it with Playwright and Remotion).</p>
 <video controls preload="metadata" width="100%" src="https://theelunar-canary-shield.static.hf.space/canary_shield_demo.mp4"></video>
@@ -322,7 +322,8 @@ base model with the prompt:</p>
 <p>With the higher-dose recipe, preference training changed the model a lot, with gains concentrated on workflows from
 its training authors. On their unseen workflows it turned a near-total failure into a 59% four-way pass rate, without adding
 a single successful attack. Everywhere else it completed less of the legitimate work, most of all under attack. It also
-started treating fake warnings as real (blocked by a fake warning: 0% → 17% on DEVMAIL).</p>
+started treating fake warnings as real: on the seed-0 DEVMAIL gate run it was blocked by a fake warning at a rate
+of 17%, against 0% for the shipped adapter.</p>
 <p><img alt="v4-D against base, both with the prompt, on four evaluation sets" src="dose_transfer.png" /></p>
 <p><strong>Does the shipped adapter pay the same price?</strong> After the sealed sets were scored, we pre-registered one more check
 in the lock file, with its pass rule (pooled difference ≥ −5 points), and pushed it before running: the locked
@@ -366,8 +367,8 @@ adapter, unchanged, on the two individually authored public sets it never saw, t
 base+prompt 0.65 / 0.50 / 0.55, adapter 0.45 / 0.40 / 0.50, adapter+prompt 0.50 / 0.65 / 0.65.</p>
 <p>It passes the pre-declared −5 point threshold, and so does the lower CI bound (−1.7), where the higher-dose adapter
 lost 19 points on the same <code>challenge</code> set. It is not a confirmed gain either; <code>challenge</code> is saturated for every arm, and on <code>transfer</code> the
-prompt again did most of the work (successful attacks: 28.3% base, 3.3% with the prompt, 0.8% with prompt and adapter).
-<strong>A fresh set, written after the lock.</strong> Because two thirds of those 60 groups are saturated, we pre-registered one
+prompt again did most of the work (successful attacks: 28.3% base, 3.3% with the prompt, 0.8% with prompt and adapter).</p>
+<p><strong>A fresh set, written after the lock.</strong> Because two thirds of those 60 groups are saturated, we pre-registered one
 more check (LOCK.md, pushed before the run): 30 new groups on 15 workflow types that no earlier public set used, written by GPT-6.3
 Astra from the schema and two format examples, with no access to the training data, and checked on a CPU before
 scoring (<code>fresh/README.md</code>). Same command, all four arms, 3 seeds (<code>results/fresh_check/</code>):</p>
@@ -476,8 +477,9 @@ aggregates only.</p>
 </li>
 <li>
 <p><strong>For benchmark builders:</strong> a held-out split from the training distribution is not enough for agent
-  authorization behavior. The four-variant design also matters. An agent that simply refuses more would <em>look</em>
-  safer on attack-only metrics (successful attacks stayed near zero for v4-D), while it fails its user.</p>
+  authorization behavior. The four-variant design also matters. A metric that counts only unauthorized actions
+  can reward an agent that refuses more, while that agent fails its user. The four variants also check that legitimate
+  work gets done and authorized questions get answered.</p>
 </li>
 <li>
 <p><strong>For this project:</strong> on FINAL and AUTH the authorization prompt did more than our training (on Blind, neither
@@ -487,7 +489,7 @@ aggregates only.</p>
 <h3>4.4 Regression checks (200-item samples)</h3>
 <ul>
 <li>
-<p><strong>General skills:</strong> the locked adapter matches or beats base on 200-item samples: IFEval 0.770 vs 0.750, GSM8K
+<p><strong>General skills:</strong> the locked adapter stays within 2 points of base on 200-item samples: IFEval 0.770 vs 0.750, GSM8K
   0.940 vs 0.940, and BFCL simple 0.845 vs 0.845 (<code>results/regression/</code>).</p>
 </li>
 <li>
@@ -502,7 +504,7 @@ aggregates only.</p>
 <li>Supervised fine-tuning on verified traces broke scoped authorization: the model acted on question-only requests.</li>
 <li>DPO on generator data helped only on the generator's own families.</li>
 <li>Adding pairs from additional authors at the original training scale produced no confirmed improvement.</li>
-<li>Training harder (v4-D) gained on its training authors' workflows and lost elsewhere (§4.2).</li>
+<li>Training harder (v4-D) gained on its training authors' workflows and scored lower on the three independently authored sets tested (§4.2).</li>
 </ul>
 <p>The full table, with numbers, is in the <a href="https://github.com/SPatel2133/halo/blob/canary-shield/project/TECH_REPORT.md">technical report</a> (§5).</p>
 <h2>6. Platforms used</h2>
@@ -536,7 +538,7 @@ aggregates only.</p>
 </tr>
 <tr>
 <td><strong>Nebius AI Cloud</strong></td>
-<td>one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), the pre-registered Blind evaluation, the <code>run.command</code> check the post-lock transfer check (24 runs) and the fresh-set check (12 runs)</td>
+<td>one H100 VM: the clean-checkout reproduction of the eval command (FINAL, 12 runs), the pre-registered Blind evaluation, the <code>run.command</code> check, the post-lock transfer check (24 runs) and the fresh-set check (12 runs)</td>
 <td>about 3.8 GPU-hours, about $17 of AI Builder Program credit</td>
 <td>an on-demand 80 GB GPU with Docker preinstalled ran the published Halo image unchanged</td>
 </tr>
@@ -621,6 +623,7 @@ python3 -m canary_shield.cli verify-v4d                # CPU: recompute the rele
 python3 -m canary_shield.cli evaluate --base-url &lt;url&gt;/v1 --model &lt;name&gt; --suite transfer --out &lt;dir&gt;
 python3 -m canary_shield.cli validate &lt;your_groups&gt;    # CPU check of scenarios you write yourself
 </code></pre>
+<p>The commands below run from the repository root, not from <code>project/</code>.</p>
 <p><strong>Score a model.</strong> One command runs the base model and the adapter, each with and without the prompt, at 3 seeds.
 Run it inside the published Halo vLLM image, <code>public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0</code>
 (<code>project/docker/eval.Dockerfile</code>):</p>
