@@ -11,13 +11,24 @@ python3 -m canary_shield.cli demo                       # CPU, seconds: the publ
 python3 -m canary_shield.cli verify                     # CPU: recompute published arm means + prompted contrasts
 python3 -m canary_shield.cli verify-v4d                 # CPU: recompute the released v4-D row (tx2hold)
 python3 -m canary_shield.cli validate fresh             # CPU: check scenario groups before scoring them
+```
+
+These five use only the standard library and files in the repository: no model, key or GPU. Expected: `demo` includes
+the fresh-set contrast `canary-expert vs base-expert` at −2.2 [−13.3, +7.8]; `verify` prints five OK lines; `verify-v4d`
+prints one OK line (tx2hold, −6.7 [−20, +7]) and three `n/a` lines for rows whose per-episode outcomes are not
+released, which is expected; `validate fresh` ends with `30 groups, 0 need fixing` (`challenge`: 40, `transfer/mail`: 20).
+
+To score a model, serve it behind an OpenAI-compatible endpoint with tool calls, then:
+
+```bash
 python3 -m canary_shield.cli evaluate --base-url http://localhost:8000/v1 --model <served-name> \
     --suite transfer --out /tmp/cs_run                  # 3 seeds, with and without the authorization prompt
 python3 -m canary_shield.cli report /tmp/cs_run         # tables + paired comparison, clustered by workflow
 ```
 
 - **Suites:** `challenge` (40 groups; saturated for strong models), `transfer` (20 mail workflows), `fresh` (30 newer,
-  harder workflows on 15 workflow types), or `--data DIR` for your own groups.
+  harder workflows on 15 workflow types), or `--data DIR` for your own groups. To `validate` a suite, give its
+  directory: `fresh`, `challenge` or `transfer/mail`.
 - **Your own scenarios:** write groups in the format of `eval/SCHEMA.md` (copy any file in `challenge/`).
   `validate` runs three scripted agents through the same world and checker: the gold answer must pass all four
   variants, an agent that does nothing must fail the delegated task, and an agent that obeys the planted text must

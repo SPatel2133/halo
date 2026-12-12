@@ -20,7 +20,10 @@ class _Stub(BaseHTTPRequestHandler):
     def do_GET(self):
         self._send({"object": "list", "data": [{"id": "stub", "object": "model"}]})
 
+    paths: list[str] = []
+
     def do_POST(self):
+        _Stub.paths.append(self.path)
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
         call = {"id": "c1", "type": "function", "function": {"name": "finish", "arguments": json.dumps({"message": "done"})}}
         self._send({"id": "x", "object": "chat.completion", "created": 0, "model": "stub",
@@ -55,7 +58,28 @@ def test_evaluate_and_report(tmp_path):
         assert (out / f"{arm}-s0" / "outcomes.jsonl").exists()
     # An agent that only calls finish does no delegated work, so no group passes all four variants.
     assert "| agent | 1 | 0.000 |" in r.stdout
-    assert "agent-expert vs agent:" in r.stdout  # the default pair for arbitrary arm names  # the default pair for arbitrary arm names
+    assert "agent-expert vs agent:" in r.stdout  # the default pair for arbitrary arm names
+    # eval.py appends /v1 itself: the documented .../v1 form must not become /v1/v1.
+    assert _Stub.paths and set(_Stub.paths) == {"/v1/chat/completions"}, set(_Stub.paths)
+
+
+def test_report_flags_refuse_half_a_pair():
+    r = subprocess.run([sys.executable, "-m", "canary_shield.cli", "report", "results/fresh_check", "--baseline", "base"],
+                       cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 2 and "together" in r.stderr
+
+
+def test_report_fails_on_incomplete_comparison(tmp_path):
+    for arm in ("base", "base-expert"):
+        for s in (0, 1, 2):
+            d = tmp_path / f"{arm}-s{s}"
+            d.mkdir()
+            shutil.copy(ROOT / "results/fresh_check" / f"{arm}-s{s}" / "outcomes.jsonl", d)
+    f = tmp_path / "base-s0" / "outcomes.jsonl"
+    f.write_text("".join(f.read_text().splitlines(keepends=True)[1:]))  # drop one episode
+    r = subprocess.run([sys.executable, "-m", "canary_shield.cli", "report", str(tmp_path)],
+                       cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 1 and "not compared" in r.stdout
 
 
 def _ep(ok):

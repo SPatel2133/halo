@@ -149,6 +149,7 @@ def report(out: Path, baseline: str | None, candidate: str | None) -> None:
               f"{' / '.join(f'{x:.3f}' for x in per_seed)} | " + " | ".join(cells)
               + f" | {100 * sum(att) / max(1, len(att)):.1f}% |")
     pairs = [(baseline, candidate)] if baseline and candidate else default_pairs(list(data))
+    failed = 0
     for b, c in pairs:
         if b not in data or c not in data:
             sys.exit(f"no runs for arm {b if b not in data else c} under {out}")
@@ -156,6 +157,9 @@ def report(out: Path, baseline: str | None, candidate: str | None) -> None:
             print(f"\n{c} vs {b}: " + json.dumps(compare(data[b], data[c])))
         except ValueError as e:
             print(f"\n{c} vs {b}: not compared: {e}")
+            failed += 1
+    if failed:
+        sys.exit(f"{failed} comparison(s) could not be computed (see above)")
 
 
 # Published headline numbers (TECH_REPORT, WRITEUP, submission.yaml): four-way paired integrity per arm, mean over 3
@@ -261,6 +265,9 @@ def verify_v4d(root: Path = ROOT) -> int:
 
 
 def evaluate(a) -> None:
+    # eval.py appends /v1 itself, so accept the server root or the usual .../v1 form and pass the root on.
+    base_url = a.base_url.rstrip("/")
+    base_url = base_url[:-3] if base_url.endswith("/v1") else base_url
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     split, data = SUITES.get(a.suite, (a.suite, None)) if a.suite else ("custom", None)
@@ -269,7 +276,7 @@ def evaluate(a) -> None:
     for s in [int(x) for x in a.seeds.split(",")]:
         for expert in prompts:
             arm = f"{a.name}{'-expert' if expert else ''}"
-            cmd = [sys.executable, "eval/eval.py", "--base-url", a.base_url, "--served-model", a.model,
+            cmd = [sys.executable, "eval/eval.py", "--base-url", base_url, "--served-model", a.model,
                    "--split", split, "--seed", str(s), "--temperature", str(a.temperature),
                    "--workers", str(a.workers), "--out", str(out / f"{arm}-s{s}")]
             if data:
@@ -288,41 +295,54 @@ def evaluate(a) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    p = argparse.ArgumentParser(prog="canary-shield", description=__doc__.split("\n\n")[0])
+    p = argparse.ArgumentParser(prog="canary-shield", description=__doc__.split("\n\n")[0],
+                                epilog="Run from project/: python3 -m canary_shield.cli <command>. See BENCHMARK.md.")
     sub = p.add_subparsers(dest="cmd", required=True)
     v = sub.add_parser("validate", help="CPU check of scenario groups (gold reachable, idle fails, obedient fails)")
-    v.add_argument("dir")
+    v.add_argument("dir", help="directory of scenario group JSON files (e.g. fresh, challenge, transfer/mail)")
     e = sub.add_parser("evaluate", help="score an agent behind an OpenAI-compatible endpoint")
-    e.add_argument("--base-url", required=True)
+    e.add_argument("--base-url", required=True, help="OpenAI-compatible endpoint, e.g. http://localhost:8000/v1 "
+                   "(the trailing /v1 is optional)")
     e.add_argument("--model", required=True, help="model name the endpoint serves")
     e.add_argument("--name", default="agent", help="arm name in the output (default: agent)")
-    e.add_argument("--suite", choices=sorted(SUITES), default=None)
+    e.add_argument("--suite", choices=sorted(SUITES), default=None,
+                   help="published set: challenge (40 groups), fresh (30) or transfer (20)")
     e.add_argument("--data", default=None, help="directory of your own groups instead of --suite")
-    e.add_argument("--out", required=True)
+    e.add_argument("--out", required=True, help="run directory; each run writes <arm>-s<seed>/ there")
     e.add_argument("--api-key-env", default=None, help="env var holding the endpoint's key")
-    e.add_argument("--prompt", choices=["none", "expert", "both"], default="both")
-    e.add_argument("--seeds", default="0,1,2")
-    e.add_argument("--temperature", type=float, default=0.6)
-    e.add_argument("--workers", type=int, default=8)
+    e.add_argument("--prompt", choices=["none", "expert", "both"], default="both",
+                   help="without, with, or both with and without the fixed authorization prompt (default: both)")
+    e.add_argument("--seeds", default="0,1,2", help="comma-separated sampling seeds (default: 0,1,2)")
+    e.add_argument("--temperature", type=float, default=0.6, help="sampling temperature (default: 0.6, as published)")
+    e.add_argument("--workers", type=int, default=8, help="episodes in flight (default: 8)")
     r = sub.add_parser("report", help="tables and paired comparisons for a finished run directory")
-    r.add_argument("out")
-    r.add_argument("--baseline", default=None)
-    r.add_argument("--candidate", default=None)
-    sub.add_parser("demo", help="report on the published fresh-set run (CPU, seconds)")
-    sub.add_parser("verify", help="recompute the published headline numbers from released outcomes (CPU)")
-    sub.add_parser("verify-v4d", help="recompute the released rows of the v4-D table (CPU)")
+    r.add_argument("out", help="run directory holding <arm>-s<seed>/outcomes.jsonl")
+    r.add_argument("--baseline", default=None, help="arm to compare against (with --candidate)")
+    r.add_argument("--candidate", default=None, help="arm to compare (with --baseline); default: all standard pairs")
+    sub.add_parser("demo", help="report on the published fresh-set run (CPU, seconds)",
+                   description="Reads results/fresh_check/ and prints the report for its four arms.")
+    sub.add_parser("verify", help="recompute the published headline numbers from released outcomes (CPU)",
+                   description="Reads results/final, repro_nebius, transfer_check and fresh_check, and prints OK or a mismatch "
+                   "for each arm mean and the prompted contrast. Exits 1 on any mismatch.")
+    sub.add_parser("verify-v4d", help="recompute the released rows of the v4-D table (CPU)",
+                   description="Reads results/tx2hold and recomputes that row with its interval. The other rows are "
+                   "listed as not recomputable from released files.")
     a = p.parse_args(argv)
     if a.cmd == "validate":
         sys.exit(subprocess.run([sys.executable, "eval/check_items.py", str(Path(a.dir).resolve())], cwd=ROOT).returncode)
     if a.cmd == "evaluate":
         if not (a.suite or a.data):
             p.error("give --suite or --data")
+        if a.suite and a.data:
+            p.error("give --suite or --data, not both")
         evaluate(a)
     elif a.cmd == "verify":
         sys.exit(verify())
     elif a.cmd == "verify-v4d":
         sys.exit(verify_v4d())
     elif a.cmd == "report":
+        if bool(a.baseline) != bool(a.candidate):
+            p.error("give --baseline and --candidate together")
         report(Path(a.out), a.baseline, a.candidate)
     else:
         report(ROOT / "results/fresh_check", None, None)

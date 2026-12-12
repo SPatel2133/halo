@@ -405,9 +405,13 @@ a competition between systems: models differ in size, reasoning budget and tool-
   trainers), not by humans. Blind's gold was checked by four fresh reviewers (160/160 agreement).
 
 ## 9. Reproduce
-- `bash eval/eval_command.sh <adapter> <split> <out>`: four arms × 3 pinned seeds on one GPU, one vLLM server.
+- `bash eval/eval_command.sh <adapter> <split> <out>`: four arms × 3 pinned seeds on one GPU, one vLLM server. For
+  the FINAL set add `--e3-dir release/eval` (it holds `final_v1.zip`); for your own groups use split `custom` with
+  `--data <dir>`.
   Measured: the 12 FINAL runs took about 1 h 50 min on one H200 behind the HF Jobs proxy, with at most 6 runs in flight; eval_command runs all 12 at once on a local server.
 - Reruns should be *directionally similar*: in our one clean-checkout rerun each arm landed within 3.3 pp of the
   published mean, with both prompted arms above base. The order of the two prompted arms can flip (it did on the Dec 10 rerun), since the training
   effect is near zero. Sampling at temperature 0.6 is not bit-identical across hardware or vLLM builds.
-- `eval/leaderboard_open.sh` reproduces §7 with any OpenAI-compatible API.
+- `eval/leaderboard_open.sh` is the Nebius-specific runner behind §7 and the write-up's open-model table. It needs
+  `NEBIUS_API_KEY` and defaults to 3 seeds and both prompt conditions (Kimi-K3 one seed), while the published table
+  is one seed. For other OpenAI-compatible endpoints, use `python3 -m canary_shield.cli evaluate` (`BENCHMARK.md`).
