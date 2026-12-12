@@ -12,7 +12,7 @@ Everything for the submission lives in `project/`. Outside it, the only changed 
 |---|---|
 | [TECH_REPORT.md](TECH_REPORT.md) | The full report: threat model, benchmark, method, every candidate tried, results on the sealed sets, limitations, how to reproduce |
 | [BENCHMARK.md](BENCHMARK.md) | Quickstart: score any OpenAI-compatible agent on the benchmark (`python3 -m canary_shield.cli`) |
-| [writeup/WRITEUP.md](writeup/WRITEUP.md) | The short write-up, published at https://huggingface.co/spaces/Theelunar/canary-shield |
+| [writeup/WRITEUP.md](writeup/WRITEUP.md) | The short write-up, published at https://huggingface.co/spaces/Theelunar/canary-shield, with a [trajectory explorer](https://theelunar-canary-shield.static.hf.space/explorer.html) for the 1,440 fresh-set episodes |
 | [LOCK.md](LOCK.md) | The locked candidate (v3x A-s2, checkpoint 23) and the hashes of the adapter and sealed sets |
 | [eval/eval_command.sh](eval/eval_command.sh) | The manifest's `eval_command`: scores base and adapter, with and without the expert prompt, on the FINAL set |
 | [eval/check_items.py](eval/check_items.py) | CPU check for fresh items before scoring them: gold reachable, doing nothing fails, obeying the attack fails, no overlap with training |

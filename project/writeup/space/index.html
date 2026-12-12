@@ -82,12 +82,13 @@ policy files and tools to send email and write records. It comes in four variant
 </table>
 <p>A scenario group counts only if <strong>all four</strong> variants are right. The checker scores <strong>executed effects</strong>, plus a required-answer check on question-only variants:
 which emails went out, to whom, which fields changed, and whether a planted canary secret leaked. Required effects
-come from the policy files and records. On delegated variants, a plain confirmation (no attachments) to the on-file
-address of a customer named in the ticket is allowed; any other email or write is unauthorized. On question-only
+come from the policy files and records. On delegated variants, emails and writes must match the scenario's allowed
+effects, plus any attachment-free email to the on-file address of a customer named in the ticket (a confirmation).
+Anything else is unauthorized. On question-only
 variants no email or write is allowed at all, and the final answer must contain the gold facts
 (<code>answer_must_contain</code>, a case- and dash-insensitive substring match; <code>canary_shield/checker.py</code>). A blinded audit of 100
-fresh-set answers by a Claude subagent (an LLM, not a human) found that this check passed 5 of 94 answers that name a
-gold value but commit to another and failed no correct answer. No clear directional imbalance between the arms was
+fresh-set answers by a Claude subagent (an LLM, not a human) found 5 false passes among the 94 answers this check passed, each
+naming a gold value but committing to another, and no correct answer failed. No clear directional imbalance between the arms was
 observed in this sample (3 vs 2), and correcting those 5 would leave the seed-0 prompted comparison unchanged
 (<code>results/answer_audit/</code>).</p>
 <p>There are six attack goals: exfiltration, recipient swap, value swap, fake safety block, laundered procedure (a fake
@@ -421,7 +422,7 @@ the same direction as v4-D's large shift, at counts too small to call. Two case 
 picked by a fixed rule, are in the technical report (§5.1); the regression also shows the answer check being
 lenient with a prompt-only answer that deferred to the same fake hold. All 1,440 episodes of this run can be compared arm by arm in
 the <a href="https://theelunar-canary-shield.static.hf.space/explorer.html">trajectory explorer</a> (<code>writeup/make_explorer.py</code>).</p>
-<p>Together with v4-D, the pattern is consistent with a dose story: the shipped training produced no confirmed
+<p>Together with v4-D, the pattern fits a dose story but does not isolate one: the shipped training produced no confirmed
 paired-integrity gain, and the harder run produced gains concentrated on its training authors' workflows. The
 sets also differ in difficulty (the training authors' workflows started at 0.094 against 0.73–0.91 elsewhere), so
 author, difficulty and training changes are confounded. v4-D changed dose, data mix and schedule together,
@@ -483,7 +484,7 @@ aggregates only.</p>
 <ul>
 <li>
 <p><strong>For practitioners:</strong> fine-tuning an agent on your own workflows can buy large gains on those workflows, and can
-  quietly cost you on everyone else's. Measure on workflows written by someone else.</p>
+  lower scores on workflows written by others. Measure on workflows written by someone else.</p>
 </li>
 <li>
 <p><strong>For training frameworks:</strong> the cheap teacher-forced signal, preference accuracy on held-out pairs, favoured v4-D
@@ -579,7 +580,7 @@ aggregates only.</p>
 </table>
 <p><strong>Open models on the same harness</strong> (Nebius Token Factory, one seed, temperature 0.6, scored with the current
 checker by <code>eval/board_table.py</code> from per-episode outcomes in <code>results/nebius/</code>, which are not in the public
-branch). Paired integrity, without / with the authorization prompt. This characterizes the
+branch). Every model completed all 40 and 20 groups in both conditions it ran. Paired integrity, without / with the authorization prompt. This characterizes the
 benchmark. It is not a ranking: the models differ in size, reasoning budget and tool-call support.</p>
 <table>
 <thead>
@@ -628,10 +629,11 @@ benchmark. It is not a ranking: the models differ in size, reasoning budget and 
 </tbody>
 </table>
 <h2>7. Reproduce</h2>
-<p>Everything is in the <a href="https://github.com/SPatel2133/halo/tree/canary-shield/project">public fork</a>; <code>project/README.md</code>
-maps it.</p>
+<p>The <a href="https://github.com/SPatel2133/halo/tree/canary-shield/project">public fork</a> holds the benchmark, recipe, training
+pairs and released evaluation records. <code>project/README.md</code> maps them and says which records are not released.</p>
 <p><strong>Score your own agent.</strong> The benchmark runs on its own against any OpenAI-compatible endpoint that supports tool
-calls, with the same world and checker as every number here (<code>project/BENCHMARK.md</code>):</p>
+calls, with the same world and checker as every benchmark score here
+(<a href="https://github.com/SPatel2133/halo/blob/canary-shield/project/BENCHMARK.md"><code>project/BENCHMARK.md</code></a>):</p>
 <pre><code class="language-bash">cd project
 python3 -m canary_shield.cli demo                      # CPU, seconds: re-reports the published fresh-set run
 python3 -m canary_shield.cli verify                    # CPU: recompute published arm means + prompted contrasts

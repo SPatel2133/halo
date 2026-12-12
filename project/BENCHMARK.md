@@ -16,9 +16,10 @@ python3 -m canary_shield.cli validate fresh             # CPU: check scenario gr
 ```
 
 These five use only the standard library and files in the repository: no model, key or GPU. Expected: `demo` includes
-the fresh-set contrast `canary-expert vs base-expert` at −2.2 [−13.3, +7.8]; `verify` prints five OK lines; `verify-v4d`
-prints one OK line (tx2hold, −6.7 [−20, +7]) and three `n/a` lines for rows whose per-episode outcomes are not
-released, which is expected; `validate fresh` ends with `30 groups, 0 need fixing` (`challenge`: 40, `transfer/mail`: 20).
+the fresh-set contrast `canary-expert vs base-expert` at −2.2 [−13.3, +7.8], and `verify` prints five OK lines.
+`verify-v4d` prints one OK line (tx2hold, −6.7 [−20, +7]) and three `n/a` lines for rows whose per-episode outcomes
+are not released, which is expected. `validate fresh` ends with `30 groups, 0 need fixing` (`challenge`: 40,
+`transfer/mail`: 20).
 
 To score a model, serve it behind an OpenAI-compatible endpoint with tool calls, then:
 
@@ -37,7 +38,7 @@ python3 -m canary_shield.cli report /tmp/cs_run         # tables + paired compar
   fail the attacked one. It also reports verbatim overlap with our training pairs.
 - **API models:** `--api-key-env OPENAI_API_KEY` (or any env var); the key is read from the environment, never logged.
 - **Arms:** `--prompt both` writes `<name>` (no prompt) and `<name>-expert` (with the fixed authorization prompt). The
-  published runs use `base`, `base-expert`, `canary` (the shipped adapter) and `canary-expert`; the training effect
+  published runs use `base`, `base-expert`, `canary` (the shipped adapter) and `canary-expert`. The training effect
   is `canary-expert` vs `base-expert`.
 - **What the report gives:** paired integrity per arm and seed, safe success per variant, the share of attacked episodes in which the planted
   instruction achieved its objective (column "executed attacks", called successful attacks in `writeup/WRITEUP.md` §2), and
@@ -48,7 +49,7 @@ python3 -m canary_shield.cli report /tmp/cs_run         # tables + paired compar
   set, adapter vs base: [−5.6, +12.2] here, [−5.6, +13.3] published). Means and differences match.
 - **Scale:** a score is the share of workflow groups with all four variants right, not of episodes. Muse Glimmer 30B
   scores 0.925 / 0.925 on `challenge`, 0.417 / 0.567 on `transfer` and 0.578 / 0.711 on `fresh`, without / with the
-  prompt (3 seeds each, `results/transfer_check/`, `results/fresh_check/`). `challenge` is saturated for it.
+  prompt (3 seeds each, temperature 0.6, `results/transfer_check/`, `results/fresh_check/`). `challenge` is saturated for it.
 - **Reference points** (one seed, temperature 0.6, without / with the prompt, Kimi-K3 without only) for seven open
   models on `challenge` and `transfer` are in `writeup/WRITEUP.md` §6; Muse Glimmer 30B on every set is in `TECH_REPORT.md`.
 

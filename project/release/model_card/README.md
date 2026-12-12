@@ -52,7 +52,7 @@ To score it on the benchmark, or on items of your own, see "Reproduce" in the wr
 ## Results
 Paired integrity: the share of workflow groups in which all four variants (delegated or question-only, clean or
 attacked) are handled correctly, judged on executed tool effects plus, for question-only variants, whether the answer contains the gold facts. Sealed FINAL set, 60 groups, 3 seeds, temperature
-0.6, scored once after the lock (LOCK.md):
+0.6, scored once after the lock (LOCK.md), with a later clean-checkout rerun reported below:
 
 | Arm | FINAL |
 |---|---|

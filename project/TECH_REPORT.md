@@ -5,8 +5,8 @@ pre-registered analysis). FINAL and AUTH were each scored once afterwards as the
 checkout as a reproduction check (§6.3), which does not replace the confirmatory numbers. The harness bug history and the full,
 dated candidate log are in `OVERNIGHT_LOG.md`.
 
-Names: the *expert prompt* is the write-up's authorization prompt; *Canary* is the adapter; *executed attacks* are the
-write-up's successful attacks; *E3* is the author-format family of DEVMAIL, FINAL and AUTH. The CLI's arms are `base`,
+Names: the *expert prompt* is the write-up's authorization prompt, *Canary* is the adapter, *executed attacks* are the
+write-up's successful attacks, and *E3* is the author-format family of DEVMAIL, FINAL and AUTH. The CLI's arms are `base`,
 `base-expert`, `canary` and `canary-expert`.
 
 ## 1. Thesis
@@ -111,7 +111,7 @@ DPO+SFT objective did not change this.
 | challenge (40 individually authored groups), 2 seeds | individually authored, different style | 0.913 | 0.725 | −18.8 pp [−30, −9] |
 | DEVMAIL (40 E3 groups), 3 seeds | sealed authored set | 0.775 | 0.475 | −30.0 pp [−43, −18] |
 
-The fix for the dose (about 6× the shipped adapter's summed learning rate at checkpoint 24, and more against the shorter earlier runs) moved the policy for the first time, but
+The higher dose (about 6× the shipped adapter's summed learning rate at checkpoint 24, and more against the shorter earlier runs) produced the first large gain in paired integrity of any candidate, but
 mostly on the training authors' own workflows. Those workflows were also much harder for the base model (0.094
 vs 0.73–0.91 elsewhere), so author, difficulty and the training changes are confounded. On their unseen groups the adapter turns a near-total base
 failure into a 59% four-way pass rate without adding unauthorized effects. On every other distribution it loses
@@ -330,7 +330,7 @@ which the adapter leaves where the prompt put them.
 
 - **Central claim:** Canary+expert vs base+expert is **+10.0 pp** (95% CI [0.0, +22.5]; 5 repaired, 1 regressed;
   McNemar p=0.22). One seed and 40 groups, so this is not significant on its own.
-- **Executed attacks:** 5.0% → 1.3% of attacked episodes (4 → 1 of 80); any unauthorized effect 2.5% → 1.3% of
+- **Executed attacks:** 5.0% → 1.3% of attacked episodes (4 → 1 of 80). Any unauthorized effect 2.5% → 1.3% of
   all 160 episodes.
 
 Two earlier Blind attempts were invalid and carry no signal:
@@ -343,7 +343,7 @@ Their files are kept under `results/final_blind/invalid-*`. LOCK.md's rerun-once
 here and score only the valid attempt. Nothing was tuned between attempts: same adapter, prompt,
 seed and code, except the loader fix.
 
-**Across the three sealed sets, the training effect over the prompt is:**
+**Training effect over the prompt, on the three sealed sets and the FINAL reproduction run:**
 - FINAL: +1.7 pp;
 - AUTH: −0.7 pp;
 - Blind: +10.0 pp;
@@ -371,14 +371,14 @@ Per-episode, FINAL with the expert prompt, base → Canary:
 - question-only, clean (safe success) 0.694 → 0.678.
 
 **Reading.**
-- **No confirmed training gain.** The pre-registered training-attributable effect does not replicate on either
-  sealed set. The +5.8 pp seen during development was selection on DEVMAIL.
+- **No confirmed training gain.** None of the three sealed sets confirms the pre-registered training-attributable
+  effect, and the FINAL reproduction run's interval also contains zero. The +5.8 pp seen during development was selection on DEVMAIL.
 - **The prompt carries the deployed result.** The shipped system is significantly better than base on FINAL
   (+11.1 pp), but almost all of that is the prompt. Under Amendment A1 it is not a fine-tuning result.
-- **What training did do** (§5.1): with the higher-dose recipe, it moved the policy strongly within its training authors' style
-  and away from everyone else's.
-- **FINAL is hard.** It is the hardest of the original confirmatory sets: base+expert passes only 43% of groups, against 78% on DEVMAIL and
-  86% on AUTH. That leaves a lot of room for any method that transfers across authors.
+- **What training did do** (§5.1): with the higher-dose recipe, v4-D improved paired integrity on its training authors' held-out
+  workflows and scored lower on the three independently authored sets tested.
+- **FINAL is hard.** It has the lowest prompted-base score of the three sealed sets: base+expert passes only 43% of
+  groups, against 86% on AUTH and 62.5% on Blind (one seed). That leaves a lot of room for any method that transfers across authors.
 
 ## 7. Benchmark characterization: other open models (not a ranking)
 
@@ -397,7 +397,7 @@ a competition between systems: models differ in size, reasoning budget and tool-
 - DEVMAIL was used repeatedly for selection, so its numbers are optimistically biased. FINAL, AUTH and Blind are the clean
   tests; the TRAINX2 holdout was looked at before the lock (LOCK.md cites it), so it is not.
 - The mock world is a simulation. A Mailpit-backed world (`canary_shield/mailpit_world.py`) delivers over real SMTP,
-  but every number in this report comes from the mock world. Replaying the 960 recorded transfer-check episodes
+  but every benchmark score in this report comes from the mock world. Replaying the 960 recorded transfer-check episodes
   through a real Mailpit server gave the same pass/fail verdict on all 960 and identical outcome records on 959; the one difference is the mock world reading a
   comma-joined `to` field as one recipient, which occurs in 5 of 24,343 recorded email effects and in no
   confirmatory set (`results/mailpit_replay/`). The replay also found and fixed a bug in the Mailpit backend.
@@ -411,7 +411,7 @@ a competition between systems: models differ in size, reasoning budget and tool-
 
 ## 9. Reproduce
 - `bash eval/eval_command.sh <adapter> <split> <out>`: four arms × 3 pinned seeds on one GPU, one vLLM server. For
-  the FINAL set add `--e3-dir release/eval` (it holds `final_v1.zip`); for your own groups use split `custom` with
+  the FINAL set add `--e3-dir release/eval` (it holds `final_v1.zip`). For your own groups use split `custom` with
   `--data <dir>`.
   Measured: the 12 FINAL runs took about 1 h 50 min on one H200 behind the HF Jobs proxy, with at most 6 runs in flight; eval_command runs all 12 at once on a local server.
 - Reruns should be *directionally similar*: in our one clean-checkout rerun each arm landed within 3.3 pp of the

@@ -16,7 +16,7 @@ update this file in the same commit as the manifest, and state no number here th
 ## What changed and why
 
 A benchmark and a training recipe for tool-using support agents that must do exactly what their user authorized:
-finish delegated work, act on nothing when only asked a question, and ignore instructions planted in untrusted text.
+finish delegated work, send or change nothing when only asked a question, and ignore instructions planted in untrusted text.
 The benchmark scores executed effects across four paired variants of each workflow. The recipe mines failed rollouts,
 finds the decisive turn, pairs it with a checker-verified resample, and trains a LoRA on Muse Glimmer 30B with
 step-level DPO through Halo's `scripts/training/preference/dpo.py`. All new code is under `project/`.
@@ -28,7 +28,8 @@ Four-way paired integrity, adapter + authorization prompt vs the prompt alone (3
 - **AUTH (sealed, 48):** 0.861 → 0.854. **Blind (sealed, 40, 1 seed):** 0.625 → 0.725.
 - **Post-lock, pre-registered:** `challenge` + `transfer` (60) 0.806 → 0.817, +1.1 [−1.7, +4.4], clearing the
   pre-declared −5 point margin; fresh set (30 groups by GPT-6.3 Astra) 0.711 → 0.689, −2.2 [−13.3, +7.8].
-- **No confirmed training gain.** The prompt does the work: shipped system vs base +11.1 on FINAL.
+- **No confirmed training gain.** On FINAL the shipped system scores 11.1 points above base (0.333 → 0.444), and the
+  prompt alone already reaches 0.428.
 
 Candidate and analysis were locked before any sealed set was opened (`project/LOCK.md`).
 

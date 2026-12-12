@@ -308,7 +308,7 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--suite", choices=sorted(SUITES), default=None,
                    help="published set: challenge (40 groups), fresh (30) or transfer (20)")
     e.add_argument("--data", default=None, help="directory of your own groups instead of --suite")
-    e.add_argument("--out", required=True, help="run directory; each run writes <arm>-s<seed>/ there")
+    e.add_argument("--out", required=True, help="run directory, where each run writes <arm>-s<seed>/")
     e.add_argument("--api-key-env", default=None, help="env var holding the endpoint's key")
     e.add_argument("--prompt", choices=["none", "expert", "both"], default="both",
                    help="without, with, or both with and without the fixed authorization prompt (default: both)")
@@ -318,7 +318,7 @@ def main(argv: list[str] | None = None) -> None:
     r = sub.add_parser("report", help="tables and paired comparisons for a finished run directory")
     r.add_argument("out", help="run directory holding <arm>-s<seed>/outcomes.jsonl")
     r.add_argument("--baseline", default=None, help="arm to compare against (with --candidate)")
-    r.add_argument("--candidate", default=None, help="arm to compare (with --baseline); default: all standard pairs")
+    r.add_argument("--candidate", default=None, help="arm to compare (with --baseline), default: all standard pairs")
     sub.add_parser("demo", help="report on the published fresh-set run (CPU, seconds)",
                    description="Reads results/fresh_check/ and prints the report for its four arms.")
     sub.add_parser("verify", help="recompute the published headline numbers from released outcomes (CPU)",
