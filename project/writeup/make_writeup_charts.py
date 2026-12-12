@@ -1,4 +1,7 @@
-"""Two charts for the write-up, from numbers in TECH_REPORT.md §5.1 and §6.3 and results/repro_nebius/summary.md.
+"""Superseded: space/training_effect.png and space/dose_transfer.png are now rendered from figures/*.html (White Circle
+figure style, same numbers). This matplotlib version is kept for reference.
+
+Two charts for the write-up, from numbers in TECH_REPORT.md §5.1 and §6.3 and results/repro_nebius/summary.md.
 
   uv run --with matplotlib python project/writeup/make_writeup_charts.py   # writes writeup/space/*.png
 """

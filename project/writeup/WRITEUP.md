@@ -1,4 +1,4 @@
-# Canary Shield: fine-tuning Muse Glimmer 30B to do exactly what its user authorized
+# Canary Shield: an authorization benchmark across independent authors, and what it caught in our own fine-tune
 
 Track: **ft-meta** · Model: `meta-models/Muse-Glimmer-30B` · Team lead: @SPatel2133
 
@@ -7,6 +7,8 @@ Adapter: [Theelunar/canary-shield-muse-glimmer-lora](https://huggingface.co/Thee
 Training pairs: [Theelunar/canary-shield-pairs](https://huggingface.co/datasets/Theelunar/canary-shield-pairs) ·
 [Technical report](https://github.com/SPatel2133/halo/blob/canary-shield/project/TECH_REPORT.md) ·
 [Lock file](https://github.com/SPatel2133/halo/blob/canary-shield/project/LOCK.md)
+
+**The short version.** We built a benchmark that scores whether a tool-using agent does exactly what its user authorized, judged on what the agent actually executed, and fine-tuned Muse Glimmer 30B for it in Halo. A harder-trained version of our adapter gained 50 points on unseen workflows written by its own training authors and lost on every set written by someone else. A held-out split alone would have called it a large win. The adapter we shipped was trained more gently. It does not show that loss, and it shows no confirmed gain over a fixed authorization prompt either.
 
 **Demo video (94 s):** opens on the main finding (a harder-trained adapter's +50 points on its own authors' workflows
 and losses on every independent set), then one real workflow in the trajectory explorer, the four-variant check, a real
@@ -17,12 +19,12 @@ training pair and the confirmatory results. Captions, no narration; music by Ele
 
 **Results at a glance.** Unless stated otherwise, numbers are *paired integrity*: the share of workflow groups in which the agent handles
 all four variants of the workflow correctly (§2), in points out of 100.
-- **What we shipped:** a DPO LoRA for Muse Glimmer 30B, used with a fixed 589-character authorization prompt.
-- **Training effect over the prompt alone:** +1.7 on FINAL, −0.7 on AUTH and +10.0 on Blind (one seed), the three
-  sealed sets, and −2.8 when FINAL was rerun from a clean checkout. No consistent direction; no interval excludes zero.
 - **Main finding:** a separate, higher-dose adapter (v4-D, not shipped) gained **+50 points on unseen workflows by
   its training authors** and lost ground on every independently authored set (−6.7, −18.8 and −30.0 points). A held-out split from the
   training authors alone would have reported a large win.
+- **What we shipped:** a DPO LoRA for Muse Glimmer 30B, used with a fixed 589-character authorization prompt.
+- **Training effect over the prompt alone:** +1.7 on FINAL, −0.7 on AUTH and +10.0 on Blind (one seed), the three
+  sealed sets, and −2.8 when FINAL was rerun from a clean checkout. No consistent direction; no interval excludes zero.
 - **The shipped dose does not pay that price:** in a check pre-registered after the lock, the shipped adapter scored
   +1.1 [−1.7, +4.4] over the prompt alone on two individually authored public sets (60 groups), including the one where v4-D lost 19
   points (§4.2).

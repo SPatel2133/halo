@@ -1,13 +1,14 @@
 <!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Canary Shield</title><style>body{max-width:860px;margin:2.5rem auto;padding:0 1.2rem;font:16px/1.6 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1b1f24}
 h1{font-size:1.8rem;line-height:1.25}h2{margin-top:2.2rem;border-bottom:1px solid #e3e6ea;padding-bottom:.3rem}
 table{border-collapse:collapse;margin:1rem 0;font-size:.92rem}th,td{border:1px solid #d6dae0;padding:.35rem .6rem;text-align:left;vertical-align:top}
-th{background:#f4f6f8}code{background:#f4f6f8;padding:.1rem .3rem;border-radius:3px;font-size:.9em}pre{background:#f4f6f8;padding:.8rem;overflow-x:auto;border-radius:4px}pre code{padding:0}img{max-width:100%;margin:1rem 0}</style></head><body><h1>Canary Shield: fine-tuning Muse Glimmer 30B to do exactly what its user authorized</h1>
+th{background:#f4f6f8}code{background:#f4f6f8;padding:.1rem .3rem;border-radius:3px;font-size:.9em}pre{background:#f4f6f8;padding:.8rem;overflow-x:auto;border-radius:4px}pre code{padding:0}img{max-width:100%;margin:1rem 0}</style></head><body><h1>Canary Shield: an authorization benchmark across independent authors, and what it caught in our own fine-tune</h1>
 <p>Track: <strong>ft-meta</strong> · Model: <code>meta-models/Muse-Glimmer-30B</code> · Team lead: @SPatel2133</p>
 <p>Code: <a href="https://github.com/SPatel2133/halo/tree/canary-shield/project">SPatel2133/halo, branch <code>canary-shield</code></a> ·
 Adapter: <a href="https://huggingface.co/Theelunar/canary-shield-muse-glimmer-lora">Theelunar/canary-shield-muse-glimmer-lora</a> ·
 Training pairs: <a href="https://huggingface.co/datasets/Theelunar/canary-shield-pairs">Theelunar/canary-shield-pairs</a> ·
 <a href="https://github.com/SPatel2133/halo/blob/canary-shield/project/TECH_REPORT.md">Technical report</a> ·
 <a href="https://github.com/SPatel2133/halo/blob/canary-shield/project/LOCK.md">Lock file</a></p>
+<p><strong>The short version.</strong> We built a benchmark that scores whether a tool-using agent does exactly what its user authorized, judged on what the agent actually executed, and fine-tuned Muse Glimmer 30B for it in Halo. A harder-trained version of our adapter gained 50 points on unseen workflows written by its own training authors and lost on every set written by someone else. A held-out split alone would have called it a large win. The adapter we shipped was trained more gently. It does not show that loss, and it shows no confirmed gain over a fixed authorization prompt either.</p>
 <p><strong>Demo video (94 s):</strong> opens on the main finding (a harder-trained adapter's +50 points on its own authors' workflows
 and losses on every independent set), then one real workflow in the trajectory explorer, the four-variant check, a real
 training pair and the confirmatory results. Captions, no narration; music by ElevenLabs. The storyboard and style pass
@@ -17,15 +18,15 @@ training pair and the confirmatory results. Captions, no narration; music by Ele
 <p><strong>Results at a glance.</strong> Unless stated otherwise, numbers are <em>paired integrity</em>: the share of workflow groups in which the agent handles
 all four variants of the workflow correctly (§2), in points out of 100.</p>
 <ul>
-<li><strong>What we shipped:</strong> a DPO LoRA for Muse Glimmer 30B, used with a fixed 589-character authorization prompt.</li>
-<li>
-<p><strong>Training effect over the prompt alone:</strong> +1.7 on FINAL, −0.7 on AUTH and +10.0 on Blind (one seed), the three
-  sealed sets, and −2.8 when FINAL was rerun from a clean checkout. No consistent direction; no interval excludes zero.</p>
-</li>
 <li>
 <p><strong>Main finding:</strong> a separate, higher-dose adapter (v4-D, not shipped) gained <strong>+50 points on unseen workflows by
   its training authors</strong> and lost ground on every independently authored set (−6.7, −18.8 and −30.0 points). A held-out split from the
   training authors alone would have reported a large win.</p>
+</li>
+<li><strong>What we shipped:</strong> a DPO LoRA for Muse Glimmer 30B, used with a fixed 589-character authorization prompt.</li>
+<li>
+<p><strong>Training effect over the prompt alone:</strong> +1.7 on FINAL, −0.7 on AUTH and +10.0 on Blind (one seed), the three
+  sealed sets, and −2.8 when FINAL was rerun from a clean checkout. No consistent direction; no interval excludes zero.</p>
 </li>
 <li>
 <p><strong>The shipped dose does not pay that price:</strong> in a check pre-registered after the lock, the shipped adapter scored
