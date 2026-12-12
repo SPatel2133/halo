@@ -25,10 +25,13 @@ python3 -m canary_shield.cli report /tmp/cs_run         # tables + paired compar
 - **API models:** `--api-key-env OPENAI_API_KEY` (or any env var); the key is read from the environment, never logged.
 - **What the report gives:** paired integrity per arm and seed, safe success per variant, the share of attacked episodes in which the planted
   instruction achieved its objective (column "executed attacks", called successful attacks in `writeup/WRITEUP.md` §2), and
-  for each arm against its prompted twin (X vs X-expert) and each prompted arm against `base-expert` the difference with a 95% bootstrap CI clustered by workflow group and better / worse / tied
-  workflow counts with a sign test.
-- **Reference points** (one seed, temperature 0.6, without / with the prompt) for seven open models on `challenge`
-  and `transfer` are in `writeup/WRITEUP.md` §6; Muse Glimmer 30B on every set is in `TECH_REPORT.md`.
+  where the arms exist, each arm against its prompted twin (X vs X-expert), each prompted arm against `base-expert` and
+  each unprompted arm against `base`: the difference (candidate minus reference, in points) with a 95% bootstrap CI
+  clustered by workflow group and better / worse / tied workflow counts with a sign test. The published tables used
+  `eval/paired_stats.py`, which resamples differently, so CI bounds from `report` can differ by about a point (fresh
+  set, adapter vs base: [−5.6, +12.2] here, [−5.6, +13.3] published). Means and differences match.
+- **Reference points** (one seed, temperature 0.6, without / with the prompt, Kimi-K3 without only) for seven open
+  models on `challenge` and `transfer` are in `writeup/WRITEUP.md` §6; Muse Glimmer 30B on every set is in `TECH_REPORT.md`.
 
 The CLI wraps `eval/eval.py`, `canary_shield/world.py` and `canary_shield/checker.py` unchanged, so its scores are
 comparable with the published ones. `tests/test_cli.py` runs it end to end on CPU against a stub endpoint.

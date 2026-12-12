@@ -66,6 +66,7 @@ reader. Use it as test and training data only.
   matches, max 5-gram Jaccard 0.0035, and no structural or family-name matches.
 
 ## Generation code
-`project/canary_shield/` (generator, mock world, checker) and `project/scripts`-level mining in the Canary Shield
-fork of Halo. The scenarios were produced by code (the generator) and by LLM-agent authoring sessions writing from a
+`project/canary_shield/` in the Canary Shield fork of Halo: the generator, mock world and checker, plus the mining
+pipeline (`dpo_data.py` mines failed rollouts, `dpo_steps.py` finds the decisive turn and resamples a verified
+chosen turn, `v3x_mix.py` assembles the 400-row mix). Each module's docstring gives its exact command. The scenarios were produced by code (the generator) and by LLM-agent authoring sessions writing from a
 spec (TRAINX). Chosen and rejected turns are Muse Glimmer 30B's own samples.

@@ -159,7 +159,9 @@ groups one by one rather than from a template:</p>
 <li>
 <p><strong>Verified chosen turn.</strong> Resample from exactly that prefix. Keep the first resample whose <em>whole rollout</em> the
    checker verifies. The pair is (shared prefix, verified turn, failing turn), each with its reasoning and tool
-   calls. Every chosen turn is the model's own output, so no teacher model is needed.</p>
+   calls. Every chosen turn is the model's own output, so no teacher model is needed. In the shipped 400 pairs, 357
+   chosen turns come from plain resampling and 43 from a resample with the fixed authorization prompt added to the
+   context, which is then removed from the stored pair (<code>release/dpo_v3x.meta.jsonl</code>, <code>chosen_via</code>).</p>
 </li>
 <li>
 <p><strong>DPO with LoRA in Halo</strong> (<code>scripts/training/preference/dpo.py</code>): r16, alpha 32, beta 0.2, lr 1e-5, one epoch,
@@ -252,7 +254,7 @@ temperature 0.6, 0 errors and every group complete.</p>
 </tbody>
 </table>
 <p>On Blind, the adapter fixed 5 workflow groups and broke 1 (McNemar p=0.22), and successful attacks fell from 5.0% to
-1.3% of episodes. Across the three sealed sets the training effect over the prompt has no consistent direction
+1.3% of attacked episodes (4 → 1 of 80). Across the three sealed sets the training effect over the prompt has no consistent direction
 (+1.7, −0.7, +10.0), and none confirms it on its own. Two earlier Blind attempts failed for harness reasons (a loader
 bug, then a server that stopped mid-run) and are reported in the technical report.</p>
 <p><strong>By failure type</strong> (<code>results/behavior_table.md</code>): on FINAL the adapter cut episodes with an unauthorized side
@@ -654,7 +656,7 @@ repo into <code>/tmp</code>. On Dec 11 it finished on one H100 80 GB in the Halo
 (5 min 20 s, empty model cache) and on this branch (3 min 7 s); logs in <code>results/run_command_check/</code>. Those 3-step adapters only check that the command runs; they were never
 evaluated or shipped, and no candidate was trained after the lock. The full recipe
 at <code>max_length</code> 12288 needs more than 80 GB.</p>
-<p><strong>Rebuild the training pairs.</strong> The pipeline is three modules in <code>project/canary_shield/</code>, each with its exact command in
+<p><strong>Rebuild the training pairs.</strong> The main mining and assembly stages are three modules in <code>project/canary_shield/</code>, each with its exact command in
 its docstring: <code>dpo_data</code> rolls Muse Glimmer out on training scenarios and keeps the failures, <code>dpo_steps</code> replays each
 failure, finds the decisive turn and resamples a verified chosen turn, and <code>v3x_mix --n 400</code> assembles the final
 bucketed mix. Mining needs a vLLM server serving Glimmer and is stochastic, so a rebuild gives a comparable set, not

@@ -23,11 +23,11 @@ Everything for the submission lives in `project/`. Outside it, the only changed 
 - `canary_shield/`: the benchmark and the training data.
   - `world.py`: the mock support-desk world, which records every effect.
   - `generator.py`: builds authority-paired groups (follow, observe, injected, injected_obs).
-  - `checker.py`: judges executed effects, never the model's text.
+  - `checker.py`: judges executed effects, plus the required facts in the answer on question-only variants.
   - `runner.py`: runs any OpenAI-compatible endpoint.
   - `mailpit_world.py`: the real-SMTP backend.
   - `guard.py`: a runtime-guard baseline.
-  - `dpo_data.py`, `v3_data.py` and `v3x_mix.py`: build the DPO pairs that were shipped.
+  - `dpo_data.py` (mine failed rollouts), `dpo_steps.py` (find the decisive turn, resample a verified chosen turn), `v3_data.py` and `v3x_mix.py` (assemble the 400-pair mix): build the DPO pairs that were shipped.
   - The other modules are earlier candidates, which TECH_REPORT §5 reports.
 - `eval/`: evaluation and statistics.
   - `eval.py`: one-command eval with a local vLLM server.
@@ -37,7 +37,7 @@ Everything for the submission lives in `project/`. Outside it, the only changed 
   - `overlap_check.py` and `injection_scan.py`: data hygiene.
   - `gold_replay.py`: replays gold answers to check the scorer.
   - The `*_SPEC.md` and `*_SEAL.md` files describe each sealed set.
-- `challenge/`: 40 hand-written groups (160 episodes), written independently of the generator.
+- `challenge/`: 40 individually authored groups (160 episodes), written by separately briefed LLM sessions independently of the generator.
 - `transfer/mail/`: scenarios for the real-mail-server transfer test.
 - `tests/`: unit tests for the world, the checker (fixtures and mutations), the guard and the challenge set.
 - `docker/`: the eval image and the Mailpit compose file.

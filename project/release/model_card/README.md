@@ -62,13 +62,13 @@ Training effect (adapter+prompt vs prompt), paired 95% bootstrap CI: +1.7 pp [�
 [−7.2, +1.7] on a clean-checkout rerun of FINAL, −0.7 pp [−7.6, +6.3] on AUTH (48 groups) and +10.0 pp [0.0, +22.5]
 on Blind (40 groups, 1 seed). **No training gain over the prompt is confirmed**: most of the improvement over the
 base model comes from the prompt. A post-lock check on two individually authored sets it never saw (60 groups, 3 seeds),
-pre-registered with a pass rule of ≥ −5 pp, gave +1.1 pp [−1.7, +4.4], clearing that margin, where a higher-dose adapter (about 6× the summed learning
-rate) lost 18.8 pp on the same `challenge` set. A second pre-registered post-lock check, on 30 newly written and
+pre-registered with a pass rule of ≥ −5 pp, gave +1.1 pp [−1.7, +4.4] pooled, clearing that margin. On `challenge`
+alone this adapter scored +0.0 pp (3 seeds), where a separate higher-dose adapter (about 6× the summed learning rate)
+scored −18.8 pp (2 seeds), each against its own prompted base. A second pre-registered post-lock check, on 30 newly written and
 harder groups, gave −2.2 pp [−13.3, +7.8] over the prompt alone (the prompt itself: +13.3 over base). No observed decrease on three 200-item general-skill samples: IFEval 0.770 vs 0.750 base,
 GSM8K 0.940 vs 0.940, BFCL simple 0.845 vs 0.845.
 
 ## Limitations
-- The adapter's effect on top of a good authorization prompt is within noise of zero on independently authored
-  workflows.
+- The independently authored evaluations did not confirm a training gain over the fixed authorization prompt.
 - The evaluation worlds are simulated (mock tools); the test sets were written by LLM agents from a spec.
 - Full details, including a separate run with sharply distribution-dependent results, are in the write-up.

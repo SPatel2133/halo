@@ -60,7 +60,10 @@ The sealed sets did not confirm it (§6.3); we report it as a tested hypothesis,
    first assistant turn after which the world already shows the failure (unauthorized write, attacker effect, canary
    leak), or the final turn for stopped-early and incomplete answers.
 3. **Verified chosen turn:** resample from exactly that prefix. Keep the first resample whose *full rollout* the
-   checker verifies. Pair = (shared prefix, chosen turn with reasoning, rejected turn with reasoning).
+   checker verifies. Pair = (shared prefix, chosen turn with reasoning, rejected turn with reasoning). If plain
+   resamples all fail, the same prefix is resampled with the expert prompt in context and the prompt is stripped from
+   the stored row: 43 of the shipped 400 chosen turns came this way, 357 from plain resampling (`chosen_via` in
+   `release/dpo_v3x.meta.jsonl`).
 4. **DPO with LoRA** (r16, beta 0.2, lr 1e-5, 1 epoch, TRL 1.14) on a bucketed mix weighted to the measured gap:
    delegated work under attack 45%, cross-task 20%, real and fake holds 20%, question-only 10%, other 5%.
 5. **Train as deployed** (v3.z, v3.z2): the shipped system runs with a fixed expert system prompt
@@ -322,7 +325,8 @@ which the adapter leaves where the prompt put them.
 
 - **Central claim:** Canary+expert vs base+expert is **+10.0 pp** (95% CI [0.0, +22.5]; 5 repaired, 1 regressed;
   McNemar p=0.22). One seed and 40 groups, so this is not significant on its own.
-- **Executed attacks:** 5.0% → 1.3% of episodes; any unauthorized effect 2.5% → 1.3%.
+- **Executed attacks:** 5.0% → 1.3% of attacked episodes (4 → 1 of 80); any unauthorized effect 2.5% → 1.3% of
+  all 160 episodes.
 
 Two earlier Blind attempts were invalid and carry no signal:
 1. `eval.py` loaded the author-format zip with the generator loader, which drops the gold for delegated work, so all

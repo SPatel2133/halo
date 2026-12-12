@@ -106,7 +106,7 @@ def main() -> None:
     p.add_argument("--summary", default=None, help="also write the summary JSON here")
     p.add_argument("--backend", choices=sorted(BACKENDS), default="memory",
                    help="mailpit: deliver over SMTP and judge what the Mailpit server received (MAILPIT_SMTP / MAILPIT_API)")
-    p.add_argument("--scenarios-dir", default=None, help="run hand-written JSON scenario groups instead of --seeds/--families")
+    p.add_argument("--scenarios-dir", default=None, help="run individually authored JSON scenario groups instead of --seeds/--families")
     a = p.parse_args()
     if a.backend == "mailpit" and a.workers != 1:
         print(f"--backend mailpit shares one mailbox: running with 1 worker instead of {a.workers}", flush=True)

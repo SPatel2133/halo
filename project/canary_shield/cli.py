@@ -117,7 +117,8 @@ def compare(base, cand, boot: int = 10000) -> dict:
 
 
 def default_pairs(arms: list[str]) -> list[tuple[str, str]]:
-    """Each arm against its prompted twin (X vs X-expert), and every other arm's prompted run against base-expert."""
+    """Each arm against its prompted twin (X vs X-expert), every other prompted arm against base-expert, and every
+    other unprompted arm against base."""
     pairs = [(a, f"{a}-expert") for a in arms if f"{a}-expert" in arms]
     pairs += [("base-expert", a) for a in arms if a.endswith("-expert") and a != "base-expert" and "base-expert" in arms]
     pairs += [("base", a) for a in arms if not a.endswith("-expert") and a != "base" and "base" in arms]
