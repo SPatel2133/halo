@@ -23,13 +23,20 @@ step-level DPO through Halo's `scripts/training/preference/dpo.py`. All new code
 
 ## Result
 
-Four-way paired integrity, adapter + authorization prompt vs the prompt alone (3 seeds unless noted):
-- **FINAL (sealed, 60 groups):** 0.428 → 0.444, +1.7 [−3.9, +7.2]; clean-checkout rerun 0.439 → 0.411.
-- **AUTH (sealed, 48):** 0.861 → 0.854. **Blind (sealed, 40, 1 seed):** 0.625 → 0.725.
-- **Post-lock, pre-registered:** `challenge` + `transfer` (60) 0.806 → 0.817, +1.1 [−1.7, +4.4], clearing the
-  pre-declared −5 point margin; fresh set (30 groups by GPT-6.3 Astra) 0.711 → 0.689, −2.2 [−13.3, +7.8].
-- **No confirmed training gain.** On FINAL the shipped system scores 11.1 points above base (0.333 → 0.444), and the
-  prompt alone already reaches 0.428.
+Four-way paired integrity, adapter + authorization prompt against the prompt alone, at 3 seeds unless noted:
+
+| Set | prompt alone | adapter + prompt | Δ [95% CI] |
+|---|---|---|---|
+| FINAL, sealed, 60 groups | 0.428 | 0.444 | +1.7 [−3.9, +7.2] |
+| FINAL, clean-checkout rerun | 0.439 | 0.411 | |
+| AUTH, sealed, 48 groups | 0.861 | 0.854 | |
+| Blind, sealed, 40 groups, 1 seed | 0.625 | 0.725 | |
+| `challenge` + `transfer`, post-lock, 60 groups | 0.806 | 0.817 | +1.1 [−1.7, +4.4] |
+| fresh set by GPT-6.3 Astra, post-lock, 30 groups | 0.711 | 0.689 | −2.2 [−13.3, +7.8] |
+
+The training produced no confirmed gain. The `challenge` + `transfer` check cleared its pre-declared −5 point margin.
+On FINAL the shipped system scores 11.1 points above base, 0.444 against 0.333, and the prompt alone already reaches
+0.428.
 
 Candidate and analysis were locked before any sealed set was opened (`project/LOCK.md`).
 
@@ -51,11 +58,12 @@ labels. Training and benchmark data are our own; the regression check uses sampl
 ## Limits
 
 - No confirmed training gain over a good prompt on independently authored workflows.
-- A harder-trained run (v4-D, not shipped) gained +50 points on its training authors' workflows and scored 6.7–30
-  points lower on independent sets, where the −6.7 interval includes zero (`project/TECH_REPORT.md` §5.1).
-- Mock world only in the reported numbers (a real-SMTP replay of 960 transfer episodes
-  gave the same pass/fail on all 960);
-  evaluation sets were written by LLM agents, not humans.
+- A harder-trained run, v4-D, which we did not ship, gained +50 points on its training authors' workflows and scored
+  6.7–30 points lower on independent sets. The −6.7 interval includes zero. Section 5.1 of `project/TECH_REPORT.md`
+  has the details.
+- The reported numbers use the mock world. A replay of 960 transfer episodes through a real SMTP server gave the same
+  pass/fail verdict on all 960.
+- LLM agents wrote the evaluation sets.
 
 ## Acknowledgment
 
