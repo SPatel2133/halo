@@ -12,6 +12,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Best-use tracks: modal, nebius, openrouter, white-circle
 - Team lead: @SPatel2133
 - Branch of the public fork that holds the final code: canary-shield
+- X post: https://x.com/im_satyam2/status/2132334584532746589
 
 ## What changed and why
 

@@ -135,7 +135,7 @@ finetune:
   generated_with: ["vLLM (self-hosted): meta-models/Muse-Glimmer-30B", "Devin: Devin agent, underlying model not exposed by Cognition (TRAINX scenario authoring)"]    # models that generated the data, each as "<service>: <model>"
   eval_command: "bash project/eval/eval_command.sh Theelunar/canary-shield-muse-glimmer-lora final /tmp/cs_eval --e3-dir project/release/eval"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "project/release/eval/final_v1.zip"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/im_satyam2/status/2132334584532746589"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
