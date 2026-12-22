@@ -53,6 +53,8 @@ Guard each upstream signature a replacement is written for with `verify_upstream
 
 Assign a class's `forward` only through `patch_layer_forward` (`halo/models/gradient_checkpointing.py`). transformers checkpoints a `GradientCheckpointingLayer` inside the wrapper it puts around the class's `forward`, so a bare `cls.forward = ...` on such a layer runs it unchecked with no error. The helper wraps the replacement the same way. `tests/cpu/conventions/test_class_forwards_through_helper.py` fails on a bare class-level assignment under `halo/`; a patch on one instance (`backbone.forward = ...`) is not affected.
 
+The same module patches `GradientCheckpointingLayer.__call__` at import. A reentrant checkpoint's outputs carry a gradient only if a positional input does, so a frozen patch embedding would cut every tower block behind it. A layer that holds a trainable parameter, or is fed a gradient outside its positional inputs, therefore takes a detached alias of its first floating input, and one with no float to alias raises. With nothing trainable and no gradient arriving, a layer takes no new input.
+
 ## Declare the head transform
 
 The chunked GRPO log-probs (`use_chunked_grpo_logprobs`) and the chunked distillation loss of teacher distillation and self-distillation (`use_chunked_distillation_loss`) compute logits from the backbone's hidden state instead of calling `*ForCausalLM.forward`, as does the PP stage seam. Whatever that forward applies around `lm_head` (a hidden-state scale, a logit scale or division, a softcap, a vocabulary cut) has to be declared, or the chunked path refuses the family.

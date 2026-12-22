@@ -91,7 +91,8 @@ writer ranks, main-first ordering and the output-FS probe (`filesystem.py`), the
 lives in the leaves above. It imports only `halo.env`, `halo.log` and `halo.hardware`, and the
 parallelism strategies in `halo/distributed/` import it, never the reverse.
 
-The rank-0 gather is a sum-reduce over the existing ring. A per-peer send connects every peer to rank 0, and
+The rank-0 gather (`gather_on_rank0`, and `combine_across_ranks` over it) is a sum-reduce over the existing ring.
+Use it in place of `dist.gather_object`, which sends point to point under NCCL. A per-peer send connects every peer to rank 0, and
 NCCL keeps those buffers for the run: about 0.3 GiB per NVLink peer within one NVLink domain, 2.94 GiB on
 rank 0 of 8 GPUs against 0.75 GiB over the ring.
 
